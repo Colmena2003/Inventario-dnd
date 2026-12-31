@@ -1,6 +1,7 @@
 // «Tiendas» (C-7; escaparate y trueque desde el 2026-12-12; rediseño 2026-12-21): la lista de tiendas, agrupada por
 // ciudad con la reputación de la party en cada una, y cada tienda con la portada de su escena, su vendedor y lo que vende. Al entrar en una, su escaparate
-// (tiendas/Escaparate.tsx) y, por la pestaña del borde, el trueque (tiendas/Trueque.tsx); el Máster las crea y edita
+// (tiendas/Escaparate.tsx) y, por la pestaña del borde, el trueque (tiendas/Trueque.tsx), los dos en la misma ventana
+// (tiendas/VentanaTienda.tsx); el Máster las crea y edita
 // con tiendas/CrearTienda.tsx. Los tratos de regateo de antes siguen saliendo aquí para responderlos. Dominio en
 // domain/tiendas.ts y accionesTiendas.ts.
 import { useEffect, useState } from 'react';
@@ -10,9 +11,8 @@ import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
 import { MiniEscena } from './tiendas/Escena';
-import { Escaparate } from './tiendas/Escaparate';
 import { HistorialTiendas } from './tiendas/Historial';
-import { Trueque } from './tiendas/Trueque';
+import { VentanaTienda } from './tiendas/VentanaTienda';
 import { TarjetaTrato } from './TratoEnDirecto';
 import '../styles/tiendas.css';
 import { Imagen } from './Imagen';
@@ -93,8 +93,8 @@ export function Tiendas({ abrir }: { abrir?: string }) {
 
       <HistorialTiendas />
 
-      {abierta && !editar && !trueque && <Escaparate t={abierta} onEditar={() => setEditar(abierta.id)} onCerrar={() => setVer(null)} onTrueque={() => setTrueque(true)} />}
-      {abierta && !editar && trueque && <Trueque t={abierta} onVolver={() => setTrueque(false)} onCerrar={() => { setTrueque(false); setVer(null); }} />}
+      {/* Una sola ventana para el escaparate y el trueque: al cambiar de cara no se reinicia (tiendas/VentanaTienda.tsx) */}
+      {abierta && !editar && <VentanaTienda key={abierta.id} t={abierta} en={trueque ? 'trueque' : 'escaparate'} onEn={(c) => setTrueque(c === 'trueque')} onEditar={() => setEditar(abierta.id)} onCerrar={() => { setTrueque(false); setVer(null); }} />}
       {editar && <CrearTienda t={editar === 'nueva' ? undefined : tiendas.find((x) => x.id === editar)} onCerrar={() => setEditar(null)} />}
     </main>
   );

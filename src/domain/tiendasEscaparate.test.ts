@@ -31,6 +31,13 @@ const cargar = async () => {
 };
 
 describe('Escaparate de tiendas: datos (fase 1)', () => {
+  it('la tienda guarda la imagen de fondo que pone el Máster', () => {
+    const e = hacer(e0, { tipo: 'guardar-tienda', tiendaId: 'fondo', datos: { nombre: 'Fondo', vendedor: { nombre: 'Brunilda' }, fondoUrl: ' https://x/fondo.webp ', articulos: [] } });
+    expect(e.tiendas!.find((t) => t.id === 'fondo')!.fondoUrl).toBe('https://x/fondo.webp');
+    const sin = hacer(e, { tipo: 'guardar-tienda', tiendaId: 'fondo', datos: { nombre: 'Fondo', vendedor: { nombre: 'Brunilda' }, articulos: [] } });
+    expect(sin.tiendas!.find((t) => t.id === 'fondo')!.fondoUrl).toBeUndefined();
+  });
+
   it('la tienda guarda ciudad, diseño, frase y vendedor escrito; sin vendedor no se guarda', () => {
     const e = forja();
     const t = e.tiendas![0];

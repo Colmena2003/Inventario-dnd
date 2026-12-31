@@ -20,6 +20,10 @@ import {
   type LineaAyuda, type NivelReputacion, type RequisitoTrastienda, type Servicio, type Tienda, type Trato,
 } from './tiendas';
 import { DESHACIBLES_TIENDAS, TIPOS_TIENDAS, type NombreAccionTiendas } from './tiposTiendas';
+import {
+  dadosValidos, filaSecreta, idSecretoTiradas, motivoTirar, reiniciarRondas, repartirConfig, resolverTiradas, tratoDeTirada,
+  type ConfigTirada, type CuerpoTirarEnTienda,
+} from './tiradasTienda';
 import type { EntradaRegistro, Estado, Objeto, Personaje } from './tipos';
 
 export type DatosTienda = Omit<Tienda, 'id' | 'creada' | 'actualizada'>;
@@ -65,7 +69,17 @@ export type CuerpoAccionTiendas =
    *  rechaza o contraoferta; al aceptarlo se paga y, si es curación o identificar, se hace solo. */
   | { tipo: 'contratar-servicio'; tratoId: string; tiendaId: string; personajeId: string; servicioId: string; pagaCon: Trato['pagaCon']; objetoId?: string }
   /** La app del Máster repone las tiendas al empezar un día nuevo del reloj (artículos con `repone`). */
-  | { tipo: 'reponer-tiendas'; dia: number };
+  | { tipo: 'reponer-tiendas'; dia: number }
+  // ── Tiradas de habilidad (2026-12-25, tiradasTienda.ts) ──
+  /** El Máster pone las tiradas de una tienda: la lista entera, con lo secreto (va a su fila aparte). */
+  | { tipo: 'configurar-tiradas-tienda'; tiendaId: string; tiradas: ConfigTirada[] }
+  /** El Máster reinicia intentos (de una tirada o de todas, de un personaje o de todos) y/o quita los descuentos y
+   *  recargos ganados con ellas. */
+  | { tipo: 'reiniciar-tiradas-tienda'; tiendaId: string; tiradaId?: string; personajeId?: string; intentos?: boolean; efectos?: boolean }
+  /** Un jugador hace una tirada (los dados ya tirados al prepararla: prepararTiradaTienda). Queda esperando al Máster. */
+  | CuerpoTirarEnTienda
+  /** La app del Máster resuelve las tiradas que esperan (la única que sabe la CD). */
+  | { tipo: 'resolver-tiradas-tienda' };
 
 export type TipoAccionTiendas = CuerpoAccionTiendas['tipo'];
 const mismosTipos: [TipoAccionTiendas] extends [NombreAccionTiendas] ? ([NombreAccionTiendas] extends [TipoAccionTiendas] ? true : never) : never = true;
@@ -163,8 +177,17 @@ export function motivoAccionTiendas(e: Estado, a: CuerpoAccionTiendas, rol: Rol)
       const x = trato(e, idAyuda(a.truequeId, a.personajeId));
       return x && x.estado !== 'propuesto' ? 'Ese trueque ya terminó' : null;
     }
-    case 'sincronizar-trueques': case 'reponer-tiendas':
+    case 'sincronizar-trueques': case 'reponer-tiendas': case 'resolver-tiradas-tienda':
       return dm ? null : 'Eso lo hace la app del Máster';
+    case 'configurar-tiradas-tienda': case 'reiniciar-tiradas-tienda':
+      return dm ? null : 'Las tiradas de la tienda las pone el Máster';
+    case 'tirar-en-tienda': {
+      if (!suyo(rol, a.personajeId)) return 'Solo tiras por tu personaje';
+      const x = trato(e, a.tratoId);
+      // La misma acción otra vez no cuenta dos veces (el reductor no hace nada)
+      if (x) return x.tiradaTienda && x.personajeId === a.personajeId ? null : 'Esa tirada ya existe';
+      return motivoTirar(e, a);
+    }
     case 'borrar-trato': {
       const x = trato(e, a.tratoId);
       if (!x) return null;
@@ -207,7 +230,7 @@ function limpiarTienda(d: DatosTienda, trastienda: boolean): DatosTienda {
     nombre, articulos, ...(servicios.length ? { servicios } : {}), ...(rebajas.length ? { rebajas } : {}), ...(Number.isFinite(d.repuestaDia) ? { repuestaDia: Math.floor(d.repuestaDia!) } : {}), ...(d.vendedorId ? { vendedorId: d.vendedorId } : {}), ...(vendedor ? { vendedor } : {}), ...(d.abierta ? { abierta: true } : {}),
     ...(ventaPct !== VENTA_PCT ? { ventaPct } : {}), ...(d.notas?.trim() ? { notas: d.notas.trim().slice(0, 2000) } : {}),
     ...(texto(d.ciudad, 80) ? { ciudad: texto(d.ciudad, 80) } : {}), ...(d.diseno && DISENOS.includes(d.diseno) && d.diseno !== 'taller' ? { diseno: d.diseno } : {}),
-    ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
+    ...(texto(d.frase, 400) ? { frase: texto(d.frase, 400) } : {}), ...(texto(d.fondoUrl, 2000) ? { fondoUrl: texto(d.fondoUrl, 2000) } : {}), ...(requisito ? { requisito } : {}), ...(d.de ? { de: d.de } : {}),
   };
 }
 
@@ -521,7 +544,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         const madre = tienda(e, a.datos.de);
         if (!madre || madre.de) throw new ErrorAccion('Esa trastienda no es de ninguna tienda');
       }
-      const t: Tienda = { ...limpiarTienda(a.datos, !!a.datos.de), id: a.tiendaId, ...(antes?.mapa && !a.datos.de ? { mapa: antes.mapa } : {}), ...(antes?.enCriatura && !a.datos.de ? { enCriatura: antes.enCriatura } : {}), creada: antes?.creada ?? a.fecha, actualizada: a.fecha };
+      const t: Tienda = { ...limpiarTienda(a.datos, !!a.datos.de), id: a.tiendaId, ...(antes?.mapa && !a.datos.de ? { mapa: antes.mapa } : {}), ...(antes?.enCriatura && !a.datos.de ? { enCriatura: antes.enCriatura } : {}), ...(antes?.tiradas && !a.datos.de ? { tiradas: antes.tiradas } : {}), ...(antes?.efectos && !a.datos.de ? { efectos: antes.efectos } : {}), creada: antes?.creada ?? a.fecha, actualizada: a.fecha };
       let r = conTiendas(e, antes ? (e.tiendas ?? []).map((x) => (x.id === t.id ? t : x)) : [...(e.tiendas ?? []), t]);
       if (a.trastienda !== undefined) {
         if (t.de) throw new ErrorAccion('Una trastienda no tiene trastienda');
@@ -683,6 +706,55 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
       }
       // Lo cerrado sale de la tienda y de las ayudas en el mismo paso
       return sincronizarTrueques(r, a.fecha);
+    }
+    case 'configurar-tiradas-tienda': {
+      const t = tienda(e, a.tiendaId);
+      if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
+      let rep: ReturnType<typeof repartirConfig>;
+      try { rep = repartirConfig(a.tiradas, t.tiradas); } catch (err) { throw new ErrorAccion((err as Error).message); }
+      const { tiradas: _t, ...sin } = t;
+      const nueva: Tienda = { ...sin, ...(rep.publico.length ? { tiradas: rep.publico } : {}), actualizada: a.fecha };
+      const fila = filaSecreta(e.tiendas ?? [], t.id);
+      let l = (e.tiendas ?? []).map((x) => (x.id === t.id ? nueva : x));
+      if (rep.secreto.length) {
+        // Lo secreto, en su fila: nunca abierta, el servidor no la manda a los jugadores (como la trastienda cerrada)
+        const f: Tienda = fila ? { ...fila, secretoTiradas: rep.secreto, actualizada: a.fecha } : { id: idSecretoTiradas(t.id), nombre: `${t.nombre} · tiradas`, de: t.id, articulos: [], secretoTiradas: rep.secreto, creada: a.fecha, actualizada: a.fecha };
+        l = fila ? l.map((x) => (x.id === f.id ? f : x)) : [...l, f];
+      } else if (fila) l = l.filter((x) => x.id !== fila.id);
+      return conTiendas(e, l);
+    }
+    case 'reiniciar-tiradas-tienda': {
+      const t = tienda(e, a.tiendaId);
+      if (!t || t.de) throw new ErrorAccion('Esa tienda ya no existe');
+      if (!a.intentos && !a.efectos) return e;
+      let x: Tienda = t;
+      if (a.intentos) {
+        if (a.tiradaId && !t.tiradas?.some((y) => y.id === a.tiradaId)) throw new ErrorAccion('Esa tirada ya no está');
+        x = { ...x, tiradas: reiniciarRondas(t.tiradas ?? [], a.tiradaId, a.personajeId) };
+      }
+      if (a.efectos) {
+        const quedan = (t.efectos ?? []).filter((y) => (a.tiradaId && y.tiradaId !== a.tiradaId) || (a.personajeId && y.personajeId !== a.personajeId));
+        const { efectos: _f, ...sin } = x;
+        x = quedan.length ? { ...sin, efectos: quedan } : sin;
+      }
+      return conTiendas(e, (e.tiendas ?? []).map((y) => (y.id === t.id ? { ...x, actualizada: a.fecha } : y)));
+    }
+    case 'tirar-en-tienda': {
+      if (trato(e, a.tratoId)) return e;
+      const t = tienda(e, a.tiendaId);
+      const x = t?.tiradas?.find((y) => y.id === a.tiradaId);
+      if (!t || !x) throw new ErrorAccion('Esa tirada ya no está');
+      if (!dadosValidos(x.criterio, a)) throw new ErrorAccion('Esa tirada no vale');
+      return ponerTrato(e, tratoDeTirada(e, a, a.fecha));
+    }
+    case 'resolver-tiradas-tienda': {
+      const { estado, notas } = resolverTiradas(e, a.fecha);
+      let r = estado;
+      for (const n of notas) {
+        const pj = e.personajes.find((p) => p.id === n.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
+        r = nota(r, { ...a, id: `${a.id}:${n.tratoId}`, quien: n.rechazada ? a.quien : { ...a.quien, actor: pj } }, n.texto);
+      }
+      return r;
     }
     case 'pedir-trastienda': {
       const t = tienda(e, a.tiendaId);

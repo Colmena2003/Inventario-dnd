@@ -67,6 +67,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   que perdía lo escrito; botones de espectador; foco de los menús. Sin SQL. Propuesto sin aplicar (necesita SQL y permiso):
   `aplicar_accion` que conteste «choque» antes que «permiso», y que una acción de monedas no deje escribir otros campos de la
   ficha ajena. Dudas de diseño para la dueña en el registro.
+- **2026-12-26 · Mejora integral de la Tienda (rama `cofre/tienda-mejoras`).** Ocho mejoras pedidas por la dueña, sin SQL.
+  Ventana única para escaparate y trueque (`tiendas/VentanaTienda.tsx`: las dos caras montadas, conserva búsqueda, cesta y
+  desplazamiento). Rareza con nombre y color (`RarezaTienda.tsx`, reutiliza `GemaRareza`). Resumen animado al acabar un trato,
+  compra o servicio (`domain/resumenTrato.ts` + `ResumenTrueque.tsx`, solo visual y después de la acción; cubre cerrado,
+  rechazado, cancelado y fallos con su causa). Fondo de la tienda (`Tienda.fondoUrl`, lo pone el Máster en el editor o en el
+  escaparate; en campañas sin almacén de imágenes solo caben imágenes diminutas). Editor: vaciar (todo, estantería o
+  trastienda; `domain/tiendaEditor.ts`), descripción de servicios, objeto nuevo con el editor completo (`CrearObjetoTienda.tsx`,
+  `EditorObjeto` en modo `ficha`). Tiradas de habilidad (`domain/tiradasTienda.ts`, acciones `configurar-tiradas-tienda`,
+  `reiniciar-tiradas-tienda`, `tirar-en-tienda`, `resolver-tiradas-tienda`): d20 contra CD o d100 contra %, habilitadas por
+  personaje, límite de intentos, descuento o recargo automático (`Tienda.efectos`) y texto; lo secreto en la fila
+  `<tienda>~tiradas` que no llega a los jugadores; la tirada del jugador va en un Trato suyo y la resuelve la app del Máster
+  (`ResolverTiradasTienda`). Probado con Máster y jugadora a la vez en campañas locales de princesas.
 
 - **2026-12-26 · Rasgos de clase, dotes y especies (rama `cofre/rasgos-dotes`).** Siete fallos de la revisión de reglas:
   lo «una vez por turno» gastado en el turno de otro (Ataque furtivo en una reacción, Colossus Slayer, Forma lunar) ya acaba al

@@ -1,0 +1,77 @@
+/* Tiradas de habilidad en las tiendas (prefijo tdh-): ui/tiendas/TiradasTienda.tsx (jugador y ventana del resultado) y
+   ui/tiendas/ConfigTiradas.tsx (editor del Máster). Dominio en domain/tiradasTienda.ts. */
+
+/* ── La zona del jugador ── */
+.tdh-zona { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--borde-suave); border-radius: 3px; background: rgba(0, 0, 0, .28); font-family: var(--f-datos); }
+.tdh-zona > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tdh-zona h3 { margin: 0; font: 600 14px var(--f-titulo); letter-spacing: .07em; color: var(--oro-claro); }
+.tdh-efecto { font-size: 14px; color: var(--texto-2); }
+.tdh-efecto b.mas { color: var(--ok); }
+.tdh-efecto b.menos { color: var(--no); }
+.tdh-carta { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--t-3e321f); border-radius: 2px; background: var(--t-0e0b09); }
+.tdh-carta > svg { width: 30px; height: 30px; fill: var(--oro); }
+.tdh-carta strong { display: block; font: 600 15px var(--f-titulo); color: var(--texto); }
+.tdh-carta small { display: block; font-size: 13px; color: var(--texto-3); }
+.tdh-carta small.tdh-ultimo { color: var(--texto-2); }
+.tdh-carta .btn { white-space: nowrap; }
+.tdh-ver { padding: 0 2px; border: 0; background: none; color: var(--oro-claro); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ── La ventana del resultado ── */
+.dialogo.tdh-ventana { width: 520px; gap: 16px; z-index: 45; text-align: center; }
+.tdh-velo { z-index: 44; }
+.tdh-ventana > header small { font: 15px var(--f-datos); color: var(--texto-3); }
+.tdh-mesa { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 6px 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
+.tdh-dado { position: relative; width: 108px; height: 108px; display: grid; place-items: center; }
+.tdh-dado svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--t-3e321f); }
+.tdh-dado span { position: relative; font: 700 40px var(--f-texto); color: var(--t-f1dfb0); text-shadow: 0 2px 6px #000; }
+.tdh-dado.gira svg { animation: tdh-gira .6s linear infinite; }
+.tdh-dado.otro { width: 64px; height: 64px; opacity: .55; }
+.tdh-dado.otro span { font-size: 24px; }
+@keyframes tdh-gira { to { transform: rotate(360deg); } }
+.tdh-cuenta { margin: 0; font: 18px var(--f-datos); color: var(--texto-2); }
+.tdh-cuenta b { font: 700 26px var(--f-texto); color: var(--oro-claro); }
+.tdh-veredicto { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--borde-suave); border-radius: 3px; background: rgba(0, 0, 0, .3); animation: pop .25s ease-out; }
+.tdh-veredicto h3 { margin: 0; font: 700 24px var(--f-titulo); letter-spacing: .08em; }
+.tdh-veredicto.exito { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.tdh-veredicto.exito h3 { color: var(--ok); }
+.tdh-veredicto.fallo { border-color: color-mix(in srgb, var(--no) 45%, transparent); }
+.tdh-veredicto.fallo h3, .tdh-veredicto.rechazo h3 { color: var(--no); }
+.tdh-veredicto blockquote { margin: 0; font: italic 17px var(--f-texto); color: var(--texto); }
+.tdh-veredicto .tdh-cambio { font: 600 16px var(--f-datos); color: var(--oro-claro); }
+.tdh-espera { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 16px var(--f-datos); color: var(--texto-2); }
+.tdh-espera i { display: inline-flex; gap: 5px; }
+.tdh-espera i::before, .tdh-espera i::after, .tdh-espera i span { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--oro); animation: tdh-punto 1.2s ease-in-out infinite; }
+.tdh-espera i span { animation-delay: .2s; }
+.tdh-espera i::after { animation-delay: .4s; }
+@keyframes tdh-punto { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.tdh-ventana .acciones { justify-content: center; }
+@media (prefers-reduced-motion: reduce) {
+  .tdh-dado.gira svg, .tdh-veredicto, .tdh-espera i::before, .tdh-espera i::after, .tdh-espera i span { animation: none; }
+}
+
+/* ── El editor del Máster ── */
+.tdh-config { display: flex; flex-direction: column; gap: 10px; font-family: var(--f-datos); }
+.tdh-config > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tdh-config h3 { margin: 0; font: 600 14px var(--f-titulo); letter-spacing: .07em; color: var(--oro-claro); }
+.tdh-config > p { margin: 0; font-size: 14px; color: var(--texto-3); text-align: left; }
+.tdh-fila { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--t-3e321f); border-radius: 3px; background: var(--t-0e0b09); }
+.tdh-fila.off { opacity: .85; }
+.tdh-linea { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.tdh-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tdh-campo > span { font: 600 12px var(--f-titulo); letter-spacing: .07em; color: var(--t-c9b27a, #c9b27a); }
+.tdh-campo.ancho { flex: 1; min-width: 180px; }
+.tdh-config input, .tdh-config select {
+  box-sizing: border-box; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--borde-suave); border-radius: 2px; background: var(--t-0b0907);
+  color: var(--texto); font: 15px var(--f-datos);
+}
+.tdh-config input[type="number"] { width: 76px; }
+.tdh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tdh-desenlace { display: grid; grid-template-columns: 70px 120px 76px minmax(0, 1fr); align-items: center; gap: 8px; }
+.tdh-desenlace > b { font: 600 13px var(--f-titulo); letter-spacing: .06em; }
+.tdh-desenlace > b.exito { color: var(--ok); }
+.tdh-desenlace > b.fallo { color: var(--no); }
+.tdh-quien { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--texto-3); }
+.tdh-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tdh-efectos { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--texto-2); }
+.tdh-efectos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tdh-efectos ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
