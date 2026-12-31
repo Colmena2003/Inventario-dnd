@@ -8,6 +8,7 @@ import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoD
 import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { competenciasEquipo } from '../../../domain/competenciasEquipo';
+import { competentesEn } from '../../../domain/decisiones';
 import { herramientasDeClase } from '../../../domain/herramientasOrigen';
 import { hoja } from '../../../domain/hoja';
 import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
@@ -121,7 +122,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
       {!!nueva?.elige && (
         <section className="se-parte">
           <h4>Habilidad de multiclase</h4>
-          <ElegirHabilidades cuantas={nueva.elige} de={habilidadesMulti(elegida.clase, HABILIDADES).filter((h) => !antes.competencias?.habilidades?.includes(h))} valor={d.habilidades} onCambio={(habilidades) => onCambio({ ...d, habilidades })} />
+          <ElegirHabilidades cuantas={nueva.elige} de={habilidadesMulti(elegida.clase, HABILIDADES).filter((h) => !competentesEn(antes).includes(h))} valor={d.habilidades} onCambio={(habilidades) => onCambio({ ...d, habilidades })} />
         </section>
       )}
       {instrumento && (

@@ -16,7 +16,7 @@ import type { Edicion } from './ediciones';
 import { rasgoPersonalizado, validarHabilidad } from './habilidades';
 import { conEleccionDeOrigen, soloLoDeSuNivel } from './elegirRaza';
 import { hoja } from './hoja';
-import { conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, opcionDeMas, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
+import { competentesEn, conExpertoSiYa, eleccionesTexto, esRasgoDeOpcion, expertoDe, motivoExperto, opcionDeMas, origenesDeRegla, rasgoDeOpcionTexto, rasgoExperto, rasgoQueSigue, rasgosQueQuita, reglaDeTitulo, reglasDe, sinMenus, subDeClase, textoSinOpciones, tituloEleccion } from './decisiones';
 import { idMaestria } from './maestrias';
 import { ajustarUsosPorNivel } from './rasgosAuto';
 import { DESCRIPCION_MAX } from './registro';
@@ -366,7 +366,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora));
     }
   }
-  if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
+  if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto, d.habilidades); if (m) falta.push(m); }
   for (const x of g.conjurosRasgo) {
     if (d.deAntes && esDeSavant(x.id) && !d.conjurosRasgo?.[x.id]) continue;
     falta.push(...faltaConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelPj, cat.conjuros));
@@ -578,7 +578,8 @@ export function clasesParaSubir(cat: Catalogo, p: Personaje): { clase: EntradaCl
 export function faltaMulticlase(p: Personaje, clase: EntradaClase, d: DecisionesNivel): string[] {
   if (entradaDe(p, clase) || !nivelTotal(p)) return [];
   const { elige } = competenciasMulticlase(clase, clase.version);
-  const tiene = new Set(p.competencias?.habilidades ?? []);
+  // Las de la raza y el trasfondo también cuentan: elegir una que ya tiene no le da nada
+  const tiene = new Set(competentesEn(p));
   return (d.habilidades ?? []).filter((h) => !tiene.has(h)).length === elige ? [] : [`${clase.nombre}: elige ${elige === 1 ? 'una habilidad' : `${elige} habilidades`}`];
 }
 

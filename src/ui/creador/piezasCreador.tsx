@@ -405,7 +405,7 @@ export function ElegirDoteDeRaza({ dotes, valor, onCambio, antes, nivel, lanza, 
 /** Experto: duplica el bonificador en competencias que ya se tienen. Hasta que no estén elegidas, queda bloqueado. */
 export function DecisionExperto({ g, antes, d, onCambio }: { g: Ganancia; antes?: Personaje; d: DecisionesNivel; onCambio: (d: DecisionesNivel) => void }) {
   const ex = g.experto!;
-  const ok = antes ? opcionesExperto(antes, ex.herramientas) : { habilidades: [] as Habilidad[], herramientas: false };
+  const ok = antes ? opcionesExperto(antes, ex.herramientas, d.habilidades) : { habilidades: [] as Habilidad[], herramientas: false };
   const elegidas = d.experto ?? [];
   const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
   const nombre = (k: string) => (k === HERRAMIENTAS_LADRON ? 'Herramientas de ladrón' : NOMBRE_HAB[k as Habilidad] ?? k);
@@ -537,7 +537,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
     <>
       {g.eligeSubclase && <Bloque titulo={g.clase.tituloSubclase ?? 'Subclase'} ok={!!g.subclase}><DecisionSubclase cat={cat} g={g} d={d} onCambio={onCambio} /></Bloque>}
       {g.experto && (
-        <Bloque titulo="Experto" ok={!motivoExperto(antes, g.experto.cuantas, g.experto.herramientas, d.experto)} nota={`Elige ${g.experto.cuantas} competencias que ya tengas: tu bonificador de competencia se duplica en ellas.`}>
+        <Bloque titulo="Experto" ok={!motivoExperto(antes, g.experto.cuantas, g.experto.herramientas, d.experto, d.habilidades)} nota={`Elige ${g.experto.cuantas} competencias que ya tengas: tu bonificador de competencia se duplica en ellas.`}>
           <DecisionExperto g={g} antes={antes} d={d} onCambio={onCambio} />
         </Bloque>
       )}
