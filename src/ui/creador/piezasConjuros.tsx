@@ -28,7 +28,8 @@ function componentes(x: EntradaConjuro) {
 
 /** La tarjeta de un conjuro del compendio; `accion` y `clase` cambian su botón y su aspecto (la ficha marca lo que ya tiene). */
 export function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar, accion, clase }: { x: EntradaConjuro; on: boolean; bloqueo: string | null; abierta: boolean; onAbrir: () => void; onAlternar: () => void; accion?: string; clase?: string }) {
-  const tirada = x.tiradas?.[0];
+  // El dado que se enseña es el del daño o la cura; la tirada de ataque (1d20) solo dice «Ataque»
+  const tirada = x.tiradas?.find((t) => t.tipo !== 'ataque'), ataca = x.tiradas?.some((t) => t.tipo === 'ataque');
   return (
     <article className={`cw-c2 ${on ? 'on' : ''} ${abierta ? 'abierta' : ''} ${bloqueo && !on ? 'cerrada' : ''} ${clase ?? ''}`}>
       <button type="button" className="cw-c2-abrir" onClick={onAbrir} aria-label={`Ver ${x.nombre}`}>
@@ -46,6 +47,7 @@ export function Tarjeta({ x, on, bloqueo, abierta, onAbrir, onAlternar, accion, 
         <footer>
           {x.conjuro.concentracion && <i className="conc">Concentración</i>}
           {x.conjuro.ritual && <i className="rit">Ritual</i>}
+          {ataca && <i>Ataque</i>}
           {tirada && <i>{tirada.formula}{tirada.etiqueta ? ` ${tirada.etiqueta}` : ''}</i>}
           {x.salvacion && <i>Salv. {x.salvacion.car.toUpperCase()}</i>}
         </footer>
