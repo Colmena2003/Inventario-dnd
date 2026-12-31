@@ -126,6 +126,18 @@ describe('los de la subclase que se aprenden como los demás', () => {
     expect(q.habilidades!.filter((h) => h.conjuro && h.conjuro.nivel > 0 && h.preparado)).toHaveLength(9);
   });
 
+  it('[5.5e] Evocation Savant: con los dos del nivel ya elegidos, uno que no es de evocación dice qué queda (auditoría 2026-12-31)', () => {
+    // «choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free»
+    const { cat, clase, p, de } = sube('clase:wizard-2024', 3, 'subclase:wizard-evoker-2024');
+    const g = gananciaDeNivel(clase, 3, p, 'subclase:wizard-evoker-2024');
+    expect(cat.clases.find((c) => c.id === 'clase:wizard-2024')!.subclases!.find((s) => s.id === 'subclase:wizard-evoker-2024')!.rasgos!.find((r) => r.nombre === 'Evocation Savant')!.descripcion).toMatch(/from the Evocation school/);
+    let d: DecisionesNivel = {};
+    for (const x of ['Misty Step', 'Alter Self']) d = aprender(magiaDeNivel(cat, g, p, d), d, de(x));
+    const m = magiaDeNivel(cat, g, p, d);
+    expect(motivoAprender(m, de('Hold Person'))).toMatch(/^Te queda por aprender: de evocación/);
+    expect(motivoAprender(m, de('Shatter'))).toBeNull();
+  });
+
   it('[5e] Additional Magical Secrets: dos de cualquier lista, junto al conjuro del nivel', () => {
     const { cat, g, p, de } = sube('clase:bard', 6, 'subclase:bard-lore');
     let d: DecisionesNivel = {};

@@ -244,6 +244,9 @@ export function motivoAprender(m: MagiaNivel, x: EntradaConjuro): string | null 
   if (m.libre && x.conjuro.nivel > 0) return null;
   const truco = x.conjuro.nivel === 0, valen = m.huecos.filter((h) => h.acepta(x));
   if (casar(m.huecos, [...puestosDe(m), x])) return null;
+  // Lo que queda libre solo admite otra cosa (los de Erudito de evocación, de una escuela): decirlo, no mandar olvidar
+  const libres = m.huecos.filter((h) => !h.puesto && h.tipo !== 'cambio' && h.truco === truco);
+  if (libres.length && !libres.some((h) => h.acepta(x))) return `Te queda por aprender: ${libres.map((h) => h.titulo.charAt(0).toLowerCase() + h.titulo.slice(1)).filter((t, i, l) => l.indexOf(t) === i).join(' o ')}`;
   const queda = m.tiene.some((y) => y.cambio && !y.motivo && !y.olvidado && (y.nivel === 0) === truco && !m.huecos.some((h) => h.tipo === 'cambio' && h.sale?.id !== y.h.id && h.id === `cambio|${y.cambio!.id}`));
   if (queda) return truco ? 'Olvida antes un truco de los tuyos' : 'Olvida antes un conjuro de los tuyos';
   return valen.length ? (truco ? 'Ya has elegido todos los trucos' : 'Ya has elegido todos los conjuros') : 'No es de lo que aprendes ahora';
