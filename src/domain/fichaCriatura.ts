@@ -15,6 +15,7 @@ import { plantillaDe, plantillaPropia } from './plantilla';
 import { modificador } from './reglas';
 import { norm } from './texto';
 import { reglasMesaDe } from './reglasMesa';
+import { tamanoDe } from './distancias';
 import type { DisparoPasiva,
   AtaqueCriatura, Caracteristica, Criatura, EfectoTemporal, GastoCriatura, Habilidad, HabilidadCriatura, Instancia,
   Estado, ParteDanoCriatura, SalvacionCriatura,
@@ -344,9 +345,12 @@ export function sincronizarDefensas(e: Estado, soloCriatura?: string): Estado {
   if (!e.instancias?.length) return e;
   const visibles = reglasMesaDe(e).defensasMonstruos === 'visibles';
   let cambia = false;
-  const instancias = e.instancias.map((i) => {
-    if (soloCriatura && i.criaturaId !== soloCriatura) return i;
-    const c = plantillaPropia(e, i) && plantillaDe(e, i);
+  const instancias = e.instancias.map((i0) => {
+    if (soloCriatura && i0.criaturaId !== soloCriatura) return i0;
+    const c = plantillaPropia(e, i0) && plantillaDe(e, i0);
+    // El tamaño, siempre (no es un secreto: se ve en el mapa); los jugadores lo necesitan para medir el alcance
+    const i = c ? conTamanoVisto(i0, c) : i0;
+    if (i !== i0) cambia = true;
     // Sin su plantilla (un jugador no la recibe) se queda como está: solo el Máster la pone al día
     if (visibles && !c) return i;
     const nuevas = visibles && c ? defensasPublicas(c) : {};
@@ -357,4 +361,13 @@ export function sincronizarDefensas(e: Estado, soloCriatura?: string): Estado {
     return hay ? { ...resto, defensasVistas: nuevas } : resto;
   });
   return cambia ? { ...e, instancias } : e;
+}
+
+/** La instancia con el tamaño de su plantilla a la vista (`tamanoVisto`) si no es mediana; sin él si lo es. */
+function conTamanoVisto(i: Instancia, c: Criatura): Instancia {
+  const t = tamanoDe(c.tamano);
+  const visto = t && t !== 'mediano' ? c.tamano : undefined;
+  if (i.tamanoVisto === visto) return i;
+  const { tamanoVisto: _t, ...resto } = i;
+  return visto ? { ...resto, tamanoVisto: visto } : resto;
 }

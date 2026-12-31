@@ -179,7 +179,8 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond, mods),
-    tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), (i.forma ? null : espacioDeTexto(i.espacio)) ?? espacioCriatura(c)),
+    // Sin plantilla (un jugador con una criatura oculta o desconocida), el tamaño que copió la mesa (`tamanoVisto`)
+    tamano: tamanoDe(c?.tamano ?? i.tamanoVisto), espacio: espacioDe(tamanoDe(c?.tamano ?? i.tamanoVisto), (i.forma ? null : espacioDeTexto(i.espacio)) ?? espacioCriatura(c)),
     // Las condiciones que dan resistencia a todo (Petrificado [5e]) cuentan como en un personaje; la criatura es de la mesa:
     // con la edición de la campaña
     // Las de su ficha, las de sus pasivas y las de los efectos que lleva (un conjuro que le da resistencia), una vez

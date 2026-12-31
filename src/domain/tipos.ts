@@ -1592,6 +1592,11 @@ export interface Instancia {
    */
   defensasVistas?: { resistencias?: string[]; inmunidades?: string[]; condiciones?: string[] };
   creada: number;
+  /**
+   * El tamaño de su plantilla («Grande»), copiado por la mesa (fichaCriatura.ts, `sincronizarDefensas`): un jugador no recibe
+   * la fila del bestiario de una criatura oculta o desconocida y sin él la vería mediana (y mediría mal el alcance).
+   */
+  tamanoVisto?: string;
 }
 
 /**

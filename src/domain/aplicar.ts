@@ -16,6 +16,7 @@ import { sumarCombate } from './records';
 import { igualDatos } from './igual';
 import { reaccionarPv } from './automatizacion';
 import { resistenciasIgnoradas } from './pasivasDote';
+import { protegidoDeConjuro } from './inmuneConjuro';
 
 export type Aplicacion = Extract<EntradaRegistro, { tipo: 'aplicacion' }>;
 
@@ -87,6 +88,18 @@ export function danoDeConjuro(e: Estado, entradaId?: string, vueltas = 0): boole
   return x?.tipo === 'lanzamiento' ? !x.lanzamiento.rasgo : x?.tipo === 'tirada' && danoDeConjuro(e, x.respondeA, vueltas + 1);
 }
 
+/** El conjuro del que sale ese daño (su nombre en inglés), mirando hacia atrás desde la tirada; sin conjuro, ''. */
+export function conjuroDeDano(e: Estado, entradaId?: string): string {
+  const lista = e.registro ?? [];
+  for (let id = entradaId, vueltas = 0; id && vueltas <= 5; vueltas++) {
+    const x = lista.find((r) => r.id === id);
+    if (x?.tipo === 'lanzamiento') return x.lanzamiento.rasgo ? '' : x.lanzamiento.nombre ?? '';
+    if (x?.tipo !== 'tirada') return '';
+    id = x.respondeA;
+  }
+  return '';
+}
+
 /** Los tipos cuya resistencia ignora ese daño por las dotes de quien lo hace (Elemental Adept, Poisoner…). */
 export function danoIgnora(e: Estado, entradaId?: string): string[] {
   const lista = e.registro ?? [];
@@ -153,6 +166,8 @@ export function previa(e: Estado, id: string, cantidad: number, o: { cura?: bool
   const a = actorDe(e, id);
   if (!a) return null;
   if (o.cura) return { hecho: Math.max(0, Math.min(cantidad, a.pvMax - a.pvActual)), defensa: null };
+  // Shield o el Brooch of Shielding contra Magic Missile: «you take no damage» (inmuneConjuro.ts)
+  if (protegidoDeConjuro(e, id, conjuroDeDano(e, o.respondeA))) return { hecho: 0, defensa: null };
   const magico = danoMagico(e, o.respondeA);
   const plateado = danoPlateado(e, o.respondeA);
   const ignora = danoIgnora(e, o.respondeA);
@@ -197,6 +212,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
   const plateado = danoPlateado(e, pet.respondeA ?? entrada.respondeA);
   const conjuro = danoDeConjuro(e, pet.respondeA ?? entrada.respondeA);
   const ignora = danoIgnora(e, pet.respondeA ?? entrada.respondeA);
+  const nombreConjuro = pet.cura ? '' : conjuroDeDano(e, pet.respondeA ?? entrada.respondeA);
   const noLetal = !pet.cura && golpeNoLetal(e, pet.respondeA ?? entrada.respondeA);
   // [5e] Un crítico a quien está a 0 PV son dos fallos de salvación de muerte: lo dice la tirada de daño
   const critico = !pet.cura && danoCriticoDe(e, pet.tiradaId ?? entrada.tiradaId);
@@ -209,6 +225,7 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
     let defensa: ObjetivoAplicado['defensa'] | null = null;
     let partes: ParteAplicada[] | undefined;
     if (pet.cura) r = curarActor(r, o.id, o.cantidad);
+    else if (protegidoDeConjuro(r, o.id, nombreConjuro)) { /* Shield contra Magic Missile: no le entra nada (inmuneConjuro.ts) */ }
     else if (o.partes?.length) {
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
       const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro, ignora)!;
