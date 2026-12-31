@@ -98,7 +98,8 @@ export function AnimacionResumen({ r, onFin }: { r: ResumenTrato; onFin: () => v
 
   const t = (estado.tiendas ?? []).find((y) => y.id === r.tiendaId);
   const madre = t?.de ? (estado.tiendas ?? []).find((y) => y.id === t.de) ?? t : t;
-  const vendedor = (madre && vendedorDe(estado, madre)?.nombre.split(' ')[0]) || madre?.nombre || 'La tienda';
+  // El vendedor, con su nombre entero: «Madre Gothel» se quedaba en «Madre» (auditoría 2026-12-31)
+  const vendedor = (madre && vendedorDe(estado, madre)?.nombre) || madre?.nombre || 'La tienda';
   const pj = estado.personajes.find((p) => p.id === r.personajeId)?.nombre.split(' ')[0] ?? 'Alguien';
   const yo = !esDm && rol?.tipo === 'jugador' && rol.personajeId === r.personajeId;
   const hecho = r.fin === 'cerrado';

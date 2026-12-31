@@ -170,7 +170,7 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
       // Cerrada: se llama a la puerta y el Máster decide (PuertaTrastienda.tsx)
       if (!pj) { avisar('Elige tu personaje para llamar'); return; }
       if (llamadaDe(estado.tratos ?? [], t.id, pj.id)) { avisar('Ya has llamado: espera al Máster'); return; }
-      if (!hacerTiendas({ tipo: 'pedir-trastienda', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id })) avisar(`Llamas a la puerta: ${vendedor?.nombre.split(' ')[0] ?? 'el vendedor'} lo pensará`);
+      if (!hacerTiendas({ tipo: 'pedir-trastienda', tratoId: crypto.randomUUID(), tiendaId: t.id, personajeId: pj.id })) avisar(`Llamas a la puerta: ${vendedor?.nombre ?? 'el vendedor'} lo pensará`);
       return;
     }
     setPestana(z === activa && z !== 'trastienda' ? 'todo' : z);
