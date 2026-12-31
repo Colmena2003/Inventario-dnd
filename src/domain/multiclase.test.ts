@@ -14,7 +14,9 @@ import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from '
 import { hoja } from './hoja';
 import { espaciosMax, pacto } from './conjuros';
 import { competenciasMulticlase, motivosMulticlase, principalesDe, requisitoDe, textoPrincipales } from './multiclase';
-import { catalogoDe } from './progresion';
+import { catalogoDe, faltaEnNivel, faltaMulticlase, gananciaDeNivel, nivelEnFicha } from './progresion';
+import { competentesEn, opcionesExperto } from './decisiones';
+import { alAzar } from './subirPrueba';
 import { nivelTotal } from './reglas';
 import type { Personaje } from './tipos';
 
@@ -151,4 +153,38 @@ describe('características principales de la clase [5e]', () => {
     expect(baseDeMetodo('estandar', de(c14, 'Fighter'))).toMatchObject({ fue: 15, con: 14, des: 13 });
     expect(baseDeMetodo('estandar')).toMatchObject({ fue: 15, des: 14 });
   });
+});
+
+describe('entrar como pícaro siendo de otra clase (auditoría 2026-12-31)', () => {
+  // Guerrero 5 humano variante con Atletismo de la raza e Intimidación del trasfondo (Soldier)
+  const guerrero = (edicion: '2014' | '2024'): Personaje => ({
+    ...e0.personajes[0], edicion, clases: [{ clase: 'Guerrero', nivel: 5 }], fue: 16, des: 14, con: 14, int: 10, sab: 12, car: 8,
+    competencias: { salvaciones: ['fue', 'con'], habilidades: ['acrobacias', 'supervivencia'] },
+    habilidades: [{ id: 'r1', nombre: 'Human (Variant)', tipo: 'raza', mecanica: 'texto', descripcion: '', modificadores: [{ objetivo: 'compHab', texto: 'atletismo' }] }],
+  });
+  for (const edicion of ['2014', '2024'] as const) {
+    const cat = edicion === '2014' ? c14 : catalogoDe(todo, '2024');
+    const picaro = cat.clases.find((c) => c.ingles === 'Rogue')!;
+    it(`${edicion}: la habilidad de multiclase no puede ser una que ya da la raza`, () => {
+      const p = guerrero(edicion);
+      expect(competentesEn(p)).toContain('atletismo');
+      expect(faltaMulticlase(p, picaro, { habilidades: ['atletismo'] })).not.toEqual([]);
+      expect(faltaMulticlase(p, picaro, { habilidades: ['sigilo'] })).toEqual([]);
+    });
+    it(`${edicion}: Expertise («two of your skill proficiencies») puede recaer en la habilidad que gana en ese mismo nivel`, () => {
+      // 2014: «choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with thieves' tools»
+      // 2024: «You gain Expertise in two of your skill proficiencies of your choice»
+      expect(picaro.rasgos!.find((r) => r.nombre === 'Expertise')!.descripcion).toMatch(/two of your skill proficiencies/);
+      const p = guerrero(edicion);
+      const g = gananciaDeNivel(picaro, 1, p);
+      expect(g.experto).toBeTruthy();
+      expect(opcionesExperto(p, false, ['sigilo']).habilidades).toContain('sigilo');
+      const d = { ...alAzar(cat, picaro, 1, p), habilidades: ['sigilo' as const], experto: ['sigilo', 'atletismo'] };
+      expect(faltaEnNivel(cat, g, d, p).filter((m) => /Experto/.test(m))).toEqual([]);
+      const tras = nivelEnFicha(p, cat, picaro, d, ids);
+      const h = hoja(e0, tras);
+      expect(h.habilidades.sigilo.pericia).toBe(true);
+      expect(h.habilidades.atletismo.pericia).toBe(true);
+    });
+  }
 });

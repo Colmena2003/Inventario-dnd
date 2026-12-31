@@ -27,7 +27,7 @@ import { limiteCargaDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranu
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
 import { listaCon } from './texto';
-import type { Caracteristica, Estado, Habilidad, HabilidadPj, Modificador, Personaje } from './tipos';
+import type { Caracteristica, Estado, Habilidad, HabilidadPj, Modificador, Objeto, Personaje } from './tipos';
 
 /** Una clase adicional del personaje (multiclase): su nivel y lo decidido en cada uno de ellos, con su propia progresión. */
 export interface ClaseExtra {
@@ -724,7 +724,12 @@ export interface OpcionesCrear {
 function equiparLoQueSePueda(e: Estado, pjId: string, actor: string): Estado {
   let r = e;
   const suyo = (x: { propietario: { tipo: string; id?: string } }) => x.propietario.tipo === 'personaje' && x.propietario.id === pjId;
-  for (const o of e.objetos.filter((x) => suyo(x) && !x.dentroDe && x.ranuraEquipo)) {
+  // En «Cuerpo a cuerpo», primero un arma (el primer hueco es la mano del arma), luego el escudo y luego las demás armas: el
+  // kit del clérigo o el paladín de 2024 trae «Shield, Mace» y, con el escudo delante, la ficha se quedaba sin ataque
+  const lista = e.objetos.filter((x) => suyo(x) && !x.dentroDe && x.ranuraEquipo);
+  const arma = lista.find((x) => x.tipo !== 'escudo' && ranuraDe(x) === 'cuerpoACuerpo');
+  const orden = (x: Objeto) => (x.tipo === 'escudo' ? 1 : x !== arma && ranuraDe(x) === 'cuerpoACuerpo' ? 2 : 0);
+  for (const o of [...lista].sort((a, b) => orden(a) - orden(b))) {
     const ranura = ranuraDe(o)!;
     const usados = new Set(r.objetos.filter((x) => suyo(x) && x.equipadoEn?.ranura === ranura).map((x) => x.equipadoEn!.indice));
     const indice = Array.from({ length: RANURAS[ranura] }, (_, i) => i).find((i) => !usados.has(i));

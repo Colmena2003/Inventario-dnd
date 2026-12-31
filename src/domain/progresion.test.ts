@@ -244,6 +244,27 @@ describe('creador guiado', () => {
     expect(r.objetos.some((o) => o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-nuevo' && o.nombre === 'Longsword')).toBe(true);
   });
 
+  it('el arma va en la mano del arma aunque el escudo llegue antes (kit del clérigo o el paladín de 2024; auditoría 2026-12-31)', () => {
+    // Cleric 2024: «(A) Chain Shirt, Shield, Mace, Holy Symbol…»; Paladin 2024: «(A) Chain Mail, Shield, Longsword…»: el escudo va delante
+    const obj = (nombre: string) => c24.objetos.find((o) => o.nombre === nombre && o.version === '2024')!.id;
+    const b: Borrador = {
+      ...estandar(), edicion: '2024', nombre: 'Tiana', claseId: 'clase:fighter-2024', razaId: 'raza:human-2024', raza: { habilidades: ['perspicacia'] }, doteRaza: { doteId: 'dote:alert-2024' },
+      trasfondoId: 'trasfondo:soldier-2024', trasfondo: { reparto: { fue: 2, con: 1 } },
+      inicial: { opciones: { 'clase:fighter-2024:0': 'C', 'trasfondo:soldier-2024:0': 'B' }, categorias: {} },
+      niveles: [{ habilidades: ['percepcion', 'supervivencia'], elecciones: { 'Fighting Style': [{ nombre: 'Defense' }], ...MAESTRIAS } }],
+      equipo: [{ compendioId: obj('Shield'), cantidad: 1 }, { compendioId: obj('Mace'), cantidad: 1 }], po: 100,
+    };
+    expect(Object.values(pendientes(e0, b, c24)).flat()).toEqual([]);
+    const r = crearPersonajeGuiado(e0, b, c24, { id: 'pj-nuevo', ids, actor: 'DM' });
+    const de = (nombre: string) => r.objetos.find((o) => o.nombre === nombre && o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-nuevo');
+    expect(de('Mace')?.equipadoEn).toEqual({ ranura: 'cuerpoACuerpo', indice: 0 });
+    expect(de('Shield')?.equipadoEn).toEqual({ ranura: 'cuerpoACuerpo', indice: 1 });
+    const h = hoja(r, r.personajes.find((x) => x.id === 'pj-nuevo')!);
+    expect(h.ataques.find((a) => a.indice === 0)?.objeto.nombre).toBe('Mace');
+    // Sin armadura, Defense no suma: 10 + DES + escudo
+    expect(h.ca.total).toBe(10 + h.mod.des + 2);
+  });
+
   it('avisa por pestaña: habilidad repetida con el trasfondo, nombre y compra por puntos', () => {
     const b: Borrador = { ...guerrero14, nombre: '', niveles: [{ ...guerrero14.niveles[0], habilidades: ['atletismo', 'percepcion'] }] };
     const f = pendientes(e0, b, c14);

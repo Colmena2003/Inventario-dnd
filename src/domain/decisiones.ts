@@ -561,11 +561,14 @@ export function opcionDeMas(e: EleccionClase, o: OpcionClase, p: Personaje | und
 /** Las que ya tienen Experto. */
 export const conPericia = (p: Personaje): Habilidad[] => [...new Set([...(p.competencias?.pericia ?? []), ...compMods(p, 'pericia')])];
 
-/** Entre qué se puede elegir Experto: solo competencias que se tengan y que aún no sean Experto. */
-export function opcionesExperto(p: Personaje, herramientas: boolean): { habilidades: Habilidad[]; herramientas: boolean } {
+/**
+ * Entre qué se puede elegir Experto: solo competencias que se tengan y que aún no sean Experto. `ganadas` son las que da el
+ * mismo nivel (la habilidad del pícaro al entrar como multiclase: «choose two of your skill proficiencies»).
+ */
+export function opcionesExperto(p: Personaje, herramientas: boolean, ganadas: readonly Habilidad[] = []): { habilidades: Habilidad[]; herramientas: boolean } {
   const ya = new Set(conPericia(p));
   const tieneHerr = (p.habilidades ?? []).some((h) => h.origen?.endsWith(':expertise') && h.descripcion?.includes('herramientas de ladrón'));
-  return { habilidades: competentesEn(p).filter((h) => !ya.has(h)), herramientas: herramientas && !tieneHerr };
+  return { habilidades: [...new Set([...competentesEn(p), ...ganadas])].filter((h) => !ya.has(h)), herramientas: herramientas && !tieneHerr };
 }
 
 /**
@@ -587,9 +590,9 @@ export function conExpertoSiYa(rasgo: HabilidadPj, x: { descripcion: string }, p
 }
 
 /** Por qué no vale esa elección de Experto, o null. */
-export function motivoExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean, elegidas: string[] = []): string | null {
+export function motivoExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean, elegidas: string[] = [], ganadas: readonly Habilidad[] = []): string | null {
   if (!p) return 'Experto: primero elige tus competencias';
-  const ok = opcionesExperto(p, herramientas);
+  const ok = opcionesExperto(p, herramientas, ganadas);
   const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
   if (validas < cuantas) return 'Experto: primero elige tus competencias (no tienes suficientes)';
   if (elegidas.length !== cuantas || new Set(elegidas).size !== cuantas) return `Experto: elige ${cuantas} competencias`;
