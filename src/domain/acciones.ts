@@ -201,7 +201,7 @@ export type CuerpoAccion =
   | { tipo: 'anotar-tirada'; entrada: EntradaRegistro; tirada: Tirada; objeto?: string; rasgo?: string; regla?: boolean }
   | { tipo: 'confirmar-impacto'; entrada: EntradaRegistro; atacante?: string }
   // Quien ataca le pide la salvación de un efecto de su golpe (Topple) al objetivo (trasGolpe.ts)
-  | { tipo: 'salvar-efecto'; ataqueId: string; efectoId: string }
+  | { tipo: 'salvar-efecto'; ataqueId: string; efectoId: string; /** Su daño, ya tirado. */ dano?: Tirada }
   | { tipo: 'vaciar-registro' }
   | { tipo: 'reiniciar-records'; de?: string }
   // ── Bestiario ──
@@ -939,7 +939,7 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'salvar-efecto': {
       const motivo = motivoSalvarEfecto(e, a.ataqueId, a.efectoId);
       if (motivo) throw new ErrorAccion(motivo);
-      return salvarEfecto(e, a.ataqueId, a.efectoId, a.fecha);
+      return salvarEfecto(e, a.ataqueId, a.efectoId, a.fecha, a.dano);
     }
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {

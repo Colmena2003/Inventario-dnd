@@ -2,9 +2,11 @@
 // impactos, vaciar el registro y los récords.
 
 import { useMemo } from 'react';
-import { forzarModo, QUIEN_DM, type Tirada } from '../../domain/dados';
+import { criticoDe, forzarModo, QUIEN_DM, type Tirada } from '../../domain/dados';
 import { crearEntrada, type EntradaSinFirma, type LineaChat, type NuevaEntrada } from '../../domain/registro';
 import { conRepresalias } from '../../domain/devolverGolpe';
+import { tirarEfecto } from '../../domain/efectosAtaque';
+import { reglasMesaDe } from '../../domain/reglasMesa';
 import type { EntradaRegistro } from '../../domain/tipos';
 import { esperarTirada, propias, tiradaParada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -27,8 +29,8 @@ export interface AreaRegistro {
   anotarTirada: (t: Tirada, extra?: ExtraTirada, o?: { regla?: boolean }) => Promise<EntradaRegistro>;
   /** Confirma si el ataque de ese mensaje impacta o falla (quien atacó o el DM). */
   confirmarImpacto: (entradaId: string, impacta: boolean) => void;
-  /** Le pide al objetivo la salvación de un efecto del golpe (Topple); la tira quien lo lleva. */
-  pedirSalvacion: (ataqueId: string, efectoId: string) => void;
+  /** Le pide al objetivo la salvación de un efecto del golpe (Topple), con su daño ya tirado si lo hace; la tira quien lo lleva. */
+  pedirSalvacion: (ataqueId: string, efectoId: string) => Promise<void>;
   vaciarRegistro: () => void;
   /**
    * Pone a cero los récords: los de un personaje (su jugador o el DM; los del DM, solo el DM) o, sin
@@ -88,7 +90,16 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
     };
 
     /** Un efecto de un golpe que pide salvar (Topple): se le pide a su objetivo. */
-    const pedirSalvacion = (ataqueId: string, efectoId: string) => { b.hacer({ tipo: 'salvar-efecto', ataqueId, efectoId }, { avisar: true }); };
+    const pedirSalvacion = async (ataqueId: string, efectoId: string) => {
+      const x = b.estado.registro?.find((y) => y.id === ataqueId), ef = x?.tipo === 'tirada' ? x.efectos?.find((y) => y.id === efectoId) : undefined;
+      if (x?.tipo !== 'tirada' || !ef) return;
+      // Antes de lanzar los dados: la acción lo vuelve a mirar todo al llegar
+      const m = x.quien && x.quien !== QUIEN_DM ? b.sinPermiso({ personajeId: x.quien }) : b.rol?.tipo === 'dm' ? null : 'Solo el DM decide este ataque';
+      if (m) { avisarPermiso(m); return; }
+      const dano = tirarEfecto(x.tirada, ef, { critico: criticoDe(x.tirada) === 'exito', mesa: reglasMesaDe(b.estado).critico });
+      if (dano?.dados.length) { lanzarDados(dano); await esperarTirada(dano.id); }
+      b.hacer({ tipo: 'salvar-efecto', ataqueId, efectoId, ...(dano ? { dano } : {}) }, { avisar: true });
+    };
 
     // Con el chat dentro, vaciarlo borra la conversación de todos: solo lo hace el DM
     const vaciarRegistro = () => {

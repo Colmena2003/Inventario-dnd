@@ -18,7 +18,10 @@ function copia(): string {
   e.mesa = { activa: 'esc-prado' };
   const pj = (e.personajes as { id: string; habilidades?: unknown[] }[]).find((p) => p.id === blanca)!;
   pj.habilidades = [...(pj.habilidades ?? []), { id: 'h-topple', compendioId: 'maestria:battleaxe', nombre: 'Battleaxe (Topple)', tipo: 'clase' }];
-  for (const o of e.objetos as { nombre: string; armaBase?: string }[]) if (/Hoja del Alba/.test(o.nombre)) o.armaBase = 'battleaxe';
+  for (const o of e.objetos as { nombre: string; armaBase?: string; efectosAtaque?: unknown[] }[]) if (/Hoja del Alba/.test(o.nombre)) {
+    o.armaBase = 'battleaxe';
+    o.efectosAtaque = [{ id: 'ef-veneno', nombre: 'Veneno', disparo: 'impacto', tipo: 'salvacion', formula: '2d10', etiqueta: 'veneno', salvacion: { car: 'con', cd: 30, mitad: true } }];
+  }
   // Con todos los dados a 10 y CA 5 siempre le da, y con Constitución 10 nunca supera la CD
   e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-lobo-f', nombre: 'Lobo', actitud: 'agresiva', tamano: 'Mediano', ca: 5, pv: 60, caracteristicas: { fue: 1, des: 1, con: 10, int: 3, sab: 1, car: 6 }, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
   e.instancias = [{ id: 'lobo-1', criaturaId: 'c-lobo-f', nombre: 'Lobo 1', numero: 1, pvActual: 60, pvMax: 60, condiciones: [], creada: 1 }];
@@ -77,6 +80,11 @@ test('Topple: quien ataca pide la salvación, el Máster la tira y el lobo cae s
   await expect(pedir).toHaveCount(0);
   await dm.locator('.mesa-tv-pend.salv').getByRole('button', { name: /^Tirar/ }).click({ timeout: 30_000 });
   await expect(ficha(jug, 'ficha-lobo').locator('[aria-label*="erribado"], [title*="erribado"]').first()).toBeAttached({ timeout: 30_000 });
+  // El veneno: sus 2d10 (10 y 10) se tiran al pedirla y le llegan enteros al fallar
+  await jug.locator('.mesa-tv-pend').getByRole('button', { name: 'Veneno: que salve' }).click();
+  await dm.locator('.mesa-tv-pend.salv').getByRole('button', { name: /^Tirar/ }).click({ timeout: 30_000 });
+  await expect(ficha(dm, 'ficha-lobo')).toContainText('40', { timeout: 30_000 });
+  if (process.env.CAPTURA) { await dm.keyboard.press('r'); await dm.waitForTimeout(800); await dm.screenshot({ path: process.env.CAPTURA.replace('.png', '-dm.png') }); }
   // El daño del golpe sigue ahí, sin haberse perdido
   await expect(jug.locator('.mesa-tv-pend').getByRole('button', { name: /^Tirar daño/ })).toBeVisible();
 });
