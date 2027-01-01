@@ -11,6 +11,7 @@ import { CamposDuracion } from '../camposEditor';
 import { UI } from '../iconos';
 import { iconoCar } from '../iconosEleccion';
 import { Icono } from '../piezas';
+import { EntradaNumero } from '../EntradaNumero';
 
 /** Las columnas de la tabla de la clase que se está escribiendo: las fórmulas las pueden nombrar. */
 export const Escalas = createContext<EscalaCasera[]>([]);
@@ -55,7 +56,7 @@ export function CampoFormula({ valor = '', onCambio, numero, titulo, ejemplo }: 
           {tramos.map((x, i) => (
             <li key={i}>
               <span>Desde el nivel</span>
-              <input type="number" min={1} max={20} disabled={!i} aria-label={`${titulo}: desde qué nivel`} value={Number.isNaN(x.desde) ? '' : x.desde} onChange={(e) => poner(i, { desde: Number(e.target.value) || 1 })} />
+              <EntradaNumero min={1} max={20} disabled={!i} aria-label={`${titulo}: desde qué nivel`} value={Number.isNaN(x.desde) ? '' : x.desde} onChange={(e) => poner(i, { desde: Number(e.target.value) || 1 })} />
               <input aria-label={`${titulo}: cuánto`} value={x.valor} placeholder={ejemplo ?? '1d6'} onChange={(e) => poner(i, { valor: e.target.value.replace(/\|/g, '') })} />
               <button type="button" className="ibtn" aria-label="Quitar este nivel" disabled={!i} onClick={() => onCambio(tramos.length === 2 ? tramos[0].valor : deTramos(tramos.filter((_, j) => j !== i)))}><Icono d={UI.cruz} size={12} /></button>
             </li>
@@ -188,7 +189,7 @@ export function FilaPasiva({ m, onCambio, onQuitar, conNivel }: { m: PasivaCaser
 export function DesdeNivel({ valor, onCambio }: { valor?: number; onCambio: (n: number | undefined) => void }) {
   if (valor == null) return <button type="button" className="hb-desde" onClick={() => onCambio(5)}>Llega más tarde…</button>;
   return (
-    <span className="hb-desde">Desde el nivel <input type="number" aria-label="Desde qué nivel" min={1} max={20} value={valor} onChange={(e) => onCambio(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} />
+    <span className="hb-desde">Desde el nivel <EntradaNumero aria-label="Desde qué nivel" min={1} max={20} value={valor} onChange={(e) => onCambio(Math.min(20, Math.max(1, Number(e.target.value) || 1)))} />
       <button type="button" className="enlace" onClick={() => onCambio(undefined)}>quitar</button></span>
   );
 }

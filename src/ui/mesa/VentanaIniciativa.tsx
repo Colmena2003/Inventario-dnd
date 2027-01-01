@@ -24,6 +24,7 @@ import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { Esquinas } from '../piezas';
+import { EntradaNumero } from '../EntradaNumero';
 
 type Pestana = 'tirar' | 'mano' | 'repetir' | 'ajustar' | 'cambiar';
 
@@ -176,7 +177,7 @@ export function VentanaIniciativa({ actorId, esDm, onCerrar }: { actorId: string
       )}
       <fieldset className="vi-grupo vi-fila">
         <legend>Algo más (circunstancial)</legend>
-        <input type="number" className="vi-num" min={-20} max={20} value={circ.valor} aria-label="Cuánto suma o resta" placeholder="±0" onChange={(ev) => setCirc((x) => ({ ...x, valor: ev.target.value }))} />
+        <EntradaNumero className="vi-num" min={-20} max={20} value={circ.valor} aria-label="Cuánto suma o resta" placeholder="±0" onChange={(ev) => setCirc((x) => ({ ...x, valor: ev.target.value }))} />
         <input type="text" maxLength={60} value={circ.motivo} aria-label="Por qué" placeholder="Por qué (lo verá la mesa)" onChange={(ev) => setCirc((x) => ({ ...x, motivo: ev.target.value }))} />
         {esDm && !puesto && <label className="vi-sorpresa"><input type="checkbox" checked={sorprendido} onChange={(ev) => setSorprendido(ev.target.checked)} /> Sorprendido {ed === '2024' ? '(2024: desventaja)' : '(2014: no actúa en la 1.ª ronda)'}</label>}
       </fieldset>
@@ -239,15 +240,15 @@ export function VentanaIniciativa({ actorId, esDm, onCerrar }: { actorId: string
                       {opcionesTirada}
                       <fieldset className="vi-grupo vi-fila">
                         <legend>Los dados que tiraste</legend>
-                        <input type="number" className="vi-num" min={1} max={20} value={mano.d1} aria-label="Primer d20" placeholder="d20" onChange={(ev) => setMano((x) => ({ ...x, d1: ev.target.value }))} />
-                        {modoFinal && <input type="number" className="vi-num" min={1} max={20} value={mano.d2} aria-label="Segundo d20" placeholder="d20" onChange={(ev) => setMano((x) => ({ ...x, d2: ev.target.value }))} />}
-                        {extras.length > 0 && <input type="number" className="vi-num" min={1} max={60} value={mano.otros} aria-label={`Lo que sumaron ${extras.join(', ')}`} placeholder={extras.join(' + ')} onChange={(ev) => setMano((x) => ({ ...x, otros: ev.target.value }))} />}
+                        <EntradaNumero className="vi-num" min={1} max={20} value={mano.d1} aria-label="Primer d20" placeholder="d20" onChange={(ev) => setMano((x) => ({ ...x, d1: ev.target.value }))} />
+                        {modoFinal && <EntradaNumero className="vi-num" min={1} max={20} value={mano.d2} aria-label="Segundo d20" placeholder="d20" onChange={(ev) => setMano((x) => ({ ...x, d2: ev.target.value }))} />}
+                        {extras.length > 0 && <EntradaNumero className="vi-num" min={1} max={60} value={mano.otros} aria-label={`Lo que sumaron ${extras.join(', ')}`} placeholder={extras.join(' + ')} onChange={(ev) => setMano((x) => ({ ...x, otros: ev.target.value }))} />}
                       </fieldset>
                     </>
                   ) : (
                     <fieldset className="vi-grupo vi-fila">
                       <legend>Total</legend>
-                      <input type="number" className="vi-num" min={-20} max={99} value={mano.total} aria-label="Iniciativa total" onChange={(ev) => setMano((x) => ({ ...x, total: ev.target.value }))} />
+                      <EntradaNumero className="vi-num" min={-20} max={99} value={mano.total} aria-label="Iniciativa total" onChange={(ev) => setMano((x) => ({ ...x, total: ev.target.value }))} />
                       <span className="vi-nota">Sin desglose: saldrá como «puesta a mano».{puesto?.detalle?.ajustes?.length ? ' Los ajustes del Máster se quedan.' : ''}</span>
                     </fieldset>
                   )}
@@ -270,8 +271,8 @@ export function VentanaIniciativa({ actorId, esDm, onCerrar }: { actorId: string
                   </fieldset>
                   <fieldset className="vi-grupo vi-fila">
                     <label><input type="checkbox" checked={rep.propio} onChange={(ev) => setRep((x) => ({ ...x, propio: ev.target.checked }))} /> Lo he tirado yo (o es un presagio):</label>
-                    {rep.propio && <input type="number" className="vi-num" min={1} max={20} value={rep.d1} aria-label="Nuevo d20" placeholder="d20" onChange={(ev) => setRep((x) => ({ ...x, d1: ev.target.value }))} />}
-                    {rep.propio && (puesto.detalle?.d20?.length ?? 1) > 1 && <input type="number" className="vi-num" min={1} max={20} value={rep.d2} aria-label="Segundo d20 nuevo" placeholder="d20" onChange={(ev) => setRep((x) => ({ ...x, d2: ev.target.value }))} />}
+                    {rep.propio && <EntradaNumero className="vi-num" min={1} max={20} value={rep.d1} aria-label="Nuevo d20" placeholder="d20" onChange={(ev) => setRep((x) => ({ ...x, d1: ev.target.value }))} />}
+                    {rep.propio && (puesto.detalle?.d20?.length ?? 1) > 1 && <EntradaNumero className="vi-num" min={1} max={20} value={rep.d2} aria-label="Segundo d20 nuevo" placeholder="d20" onChange={(ev) => setRep((x) => ({ ...x, d2: ev.target.value }))} />}
                   </fieldset>
                   <div className="acciones"><button type="button" className="btn pri" disabled={ocupado} onClick={() => void repetir()}>{ocupado ? 'Tirando…' : 'Repetir el d20'}</button></div>
                 </>
@@ -281,7 +282,7 @@ export function VentanaIniciativa({ actorId, esDm, onCerrar }: { actorId: string
                   <p className="vi-nota">Suma o resta algo con su motivo (una regla de la casa, una ayuda, la niebla…). La tirada no se toca y el ajuste se puede quitar arriba.</p>
                   <fieldset className="vi-grupo vi-fila">
                     <legend>Nuevo ajuste</legend>
-                    <input type="number" className="vi-num" min={-20} max={20} value={aj.valor} aria-label="Cuánto" placeholder="±0" onChange={(ev) => setAj((x) => ({ ...x, valor: ev.target.value }))} />
+                    <EntradaNumero className="vi-num" min={-20} max={20} value={aj.valor} aria-label="Cuánto" placeholder="±0" onChange={(ev) => setAj((x) => ({ ...x, valor: ev.target.value }))} />
                     <input type="text" maxLength={60} value={aj.motivo} aria-label="Motivo del ajuste" placeholder="Motivo (lo verá la mesa)" onChange={(ev) => setAj((x) => ({ ...x, motivo: ev.target.value }))} />
                   </fieldset>
                   <div className="acciones"><button type="button" className="btn pri" disabled={ocupado || !aj.valor || Number(aj.valor) === 0}

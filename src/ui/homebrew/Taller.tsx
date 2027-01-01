@@ -21,6 +21,7 @@ import { CamposAmbiente } from './CamposAmbiente';
 import { PartirDeClase, PartirDeSubclase, TraerRasgo } from './DelManual';
 import { EditorRasgo, ImagenCasera, nuevoIdCasero, Recarga } from './EditorRasgo';
 import '../../styles/homebrew.css';
+import { EntradaNumero } from '../EntradaNumero';
 
 
 type Def = ClaseCasera | SubclaseCasera;
@@ -62,12 +63,12 @@ function Quien({ c, poner, cat, onPreparando, onCopia }: { c: ClaseCasera; onCop
       <Caja titulo="Armas" ancho={3} grupo><Casillas titulo="Armas" valor={comp.armas.filter((x) => ARMAS.some((a) => a.id === x))} opciones={ARMAS} onCambio={(v) => competencia({ armas: [...v, ...otras] })} /><ListaTexto titulo="Armas sueltas" valor={otras} ejemplo="Y sueltas: longswords, nets" onCambio={(l) => competencia({ armas: [...comp.armas.filter((x) => ARMAS.some((a) => a.id === x)), ...l] })} /></Caja>
       <Caja titulo="Herramientas" ancho={3} grupo><ListaTexto titulo="Herramientas" valor={comp.herramientas} ejemplo="thieves' tools, alquimista" onCambio={(herramientas) => competencia({ herramientas })} /></Caja>
       <Caja titulo="Habilidades que elige" ancho={3} grupo ayuda={comp.habilidades.de.length ? `Entre ${comp.habilidades.de.length}` : 'Entre todas'}>
-        <div className="hb-par"><input type="number" aria-label="Cuántas habilidades" min={0} max={18} value={comp.habilidades.elige} onChange={(e) => competencia({ habilidades: { ...comp.habilidades, elige: Math.min(18, Math.max(0, Number(e.target.value) || 0)) } })} /></div>
+        <div className="hb-par"><EntradaNumero aria-label="Cuántas habilidades" min={0} max={18} value={comp.habilidades.elige} onChange={(e) => competencia({ habilidades: { ...comp.habilidades, elige: Math.min(18, Math.max(0, Number(e.target.value) || 0)) } })} /></div>
         <details className="hb-mashab"><summary>Solo de una lista</summary><Casillas titulo="Habilidades" valor={comp.habilidades.de} opciones={HABILIDADES.map(([k, n]) => ({ id: k as string, nombre: n }))} onCambio={(de) => competencia({ habilidades: { ...comp.habilidades, de } })} /></details>
       </Caja>
       <Caja titulo="Para entrar por multiclase" ancho={3} grupo ayuda="Sin marcar ninguna, basta con un 13 en su principal.">
         <CasillasCar titulo="Requisito de multiclase" valor={c.multiclase?.cars ?? []} onCambio={(cars) => poner({ multiclase: cars.length ? { minimo: 13, ...c.multiclase, cars } : undefined })} />
-        {c.multiclase && <div className="hb-par"><span>Al menos</span><input type="number" aria-label="Mínimo" min={8} max={20} value={c.multiclase.minimo} onChange={(e) => poner({ multiclase: { ...c.multiclase!, minimo: Number(e.target.value) || 13 } })} />{c.multiclase.cars.length > 1 && <label className="hb-si"><input type="checkbox" checked={!!c.multiclase.cualquiera} onChange={(e) => poner({ multiclase: { ...c.multiclase!, cualquiera: e.target.checked || undefined } })} />Basta con una</label>}</div>}
+        {c.multiclase && <div className="hb-par"><span>Al menos</span><EntradaNumero aria-label="Mínimo" min={8} max={20} value={c.multiclase.minimo} onChange={(e) => poner({ multiclase: { ...c.multiclase!, minimo: Number(e.target.value) || 13 } })} />{c.multiclase.cars.length > 1 && <label className="hb-si"><input type="checkbox" checked={!!c.multiclase.cualquiera} onChange={(e) => poner({ multiclase: { ...c.multiclase!, cualquiera: e.target.checked || undefined } })} />Basta con una</label>}</div>}
       </Caja>
       <Caja titulo="Usa rasgos de una clase del manual" ancho={3} ayuda="Si le pones un rasgo oficial por su nombre en inglés (Action Surge, Sneak Attack…), funciona como en esa clase, a tu nivel.">
         <select value={c.cuentaComo ?? ''} onChange={(e) => poner({ cuentaComo: e.target.value || undefined })}><option value="">Ninguna: todo es suyo</option>{cat?.clases.filter((x) => !x.casera).map((x) => <option key={x.id} value={x.nombre}>{x.nombre}</option>)}</select>
@@ -109,7 +110,7 @@ function Recursos({ c, poner, onPreparando }: { c: Def; poner: (x: Partial<Def>)
             <div className="hb-rejilla">
               <Caja titulo="Nombre" ancho={3}><input value={r.nombre} maxLength={60} placeholder="Gotas de sangre" onChange={(e) => fijar({ ...r, nombre: e.target.value })} /></Caja>
               <Caja titulo="Vuelven con" ancho={2} grupo><Recarga vacio={r.vacio} valor={r.recarga} onCambio={(recarga) => fijar({ ...r, recarga })} /></Caja>
-              <Caja titulo="Desde nivel"><input type="number" min={1} max={20} value={r.desde ?? 1} onChange={(e) => fijar({ ...r, desde: Number(e.target.value) > 1 ? Math.min(20, Number(e.target.value)) : undefined })} /></Caja>
+              <Caja titulo="Desde nivel"><EntradaNumero min={1} max={20} value={r.desde ?? 1} onChange={(e) => fijar({ ...r, desde: Number(e.target.value) > 1 ? Math.min(20, Number(e.target.value)) : undefined })} /></Caja>
               <Caja titulo="Cuántos tiene" ancho={6} grupo><CampoFormula numero titulo="Cuántos tiene" valor={r.max} ejemplo="nivel, pb, nivel+1…" onCambio={(max) => fijar({ ...r, max })} /></Caja>
               <Caja titulo="Se llena jugando" ancho={6} grupo ayuda="Se suma solo y queda en el registro.">
                 {(r.gana ?? []).map((g, i) => <div key={i} className="hb-par"><select aria-label="Cuándo gana" value={g.cuando} onChange={(e) => fijar({ ...r, gana: r.gana!.map((y, j) => (j === i ? { ...y, cuando: e.target.value as CuandoGana } : y)) })}>{GANA.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select><span>gana</span><CampoFormula numero titulo="Cuánto gana" valor={g.cuanto} onCambio={(cuanto) => fijar({ ...r, gana: r.gana!.map((y, j) => (j === i ? { ...y, cuanto } : y)) })} /><button type="button" className="ibtn" aria-label="Quitar" onClick={() => { const l = r.gana!.filter((_, j) => j !== i); fijar({ ...r, gana: l.length ? l : undefined }); }}><Icono d={UI.cruz} size={12} /></button></div>)}
@@ -179,7 +180,7 @@ function Magia({ c, poner, cat }: { c: ClaseCasera; poner: (x: Partial<ClaseCase
           {m.progresion === 'propia' && (
             <Caja titulo="Espacios de cada nivel" ancho={6} grupo ayuda="Filas: nivel de la clase. Columnas: nivel del conjuro. En multiclase no se suman a la tabla del manual.">
               <table className="hb-espacios"><thead><tr><th>Nivel</th>{NIVELES.slice(0, 9).map((n) => <th key={n}>{n}.º</th>)}</tr></thead><tbody>
-                {NIVELES.map((n) => <tr key={n}><th>{n}</th>{NIVELES.slice(0, 9).map((k) => <td key={k}><input type="number" min={0} max={9} aria-label={`Nivel ${n}, espacios de nivel ${k}`} value={espacios[n - 1]?.[k - 1] || ''} onChange={(e) => {
+                {NIVELES.map((n) => <tr key={n}><th>{n}</th>{NIVELES.slice(0, 9).map((k) => <td key={k}><EntradaNumero min={0} max={9} aria-label={`Nivel ${n}, espacios de nivel ${k}`} value={espacios[n - 1]?.[k - 1] || ''} onChange={(e) => {
                   // Lo escrito vale también para los niveles de después que tenían lo mismo: se rellena la tabla de una vez
                   const v = Math.min(9, Math.max(0, Number(e.target.value) || 0)), era = espacios[n - 1]?.[k - 1] ?? 0; let sigue = true;
                   fijar({ espacios: NIVELES.map((_, i) => { const f = Array.from({ length: 9 }, (_x, j) => espacios[i]?.[j] ?? 0); if (i >= n - 1 && sigue) { if (f[k - 1] === era) f[k - 1] = v; else sigue = false; } return f; }) });
@@ -245,7 +246,7 @@ function CamposEleccion({ x, onCambio, onOpcion, cat }: { x: EleccionCasera; onC
     <div className="hb-rejilla hb-hoja">
       <Caja titulo="Cómo se llama" ancho={6}><input value={x.nombre} maxLength={60} autoFocus={!x.nombre} placeholder="Estigmas, Juramentos, Mutaciones…" onChange={(e) => onCambio({ ...x, nombre: e.target.value })} /></Caja>
       <Caja titulo="Cuántas tiene en total" ancho={3} grupo>
-        {filas.map(([n, v], i) => <div key={i} className="hb-par"><span>A nivel</span><input type="number" aria-label="Nivel" min={1} max={20} value={n} onChange={(e) => { const k = Math.min(20, Math.max(1, Number(e.target.value) || 1)); if (!filas.some(([y], j) => j !== i && y === k)) fijar(filas.map((f, j) => (j === i ? [k, v] : f))); }} /><span>tiene</span><input type="number" aria-label="Cuántas" min={1} max={20} value={v} onChange={(e) => fijar(filas.map((f, j) => (j === i ? [n, Math.max(1, Number(e.target.value) || 1)] : f)))} />{filas.length > 1 && <button type="button" className="ibtn" aria-label="Quitar" onClick={() => fijar(filas.filter((_, j) => j !== i))}><Icono d={UI.cruz} size={12} /></button>}</div>)}
+        {filas.map(([n, v], i) => <div key={i} className="hb-par"><span>A nivel</span><EntradaNumero aria-label="Nivel" min={1} max={20} value={n} onChange={(e) => { const k = Math.min(20, Math.max(1, Number(e.target.value) || 1)); if (!filas.some(([y], j) => j !== i && y === k)) fijar(filas.map((f, j) => (j === i ? [k, v] : f))); }} /><span>tiene</span><EntradaNumero aria-label="Cuántas" min={1} max={20} value={v} onChange={(e) => fijar(filas.map((f, j) => (j === i ? [n, Math.max(1, Number(e.target.value) || 1)] : f)))} />{filas.length > 1 && <button type="button" className="ibtn" aria-label="Quitar" onClick={() => fijar(filas.filter((_, j) => j !== i))}><Icono d={UI.cruz} size={12} /></button>}</div>)}
         {libre && <button type="button" className="enlace" onClick={() => fijar([...filas, [libre, (filas.at(-1)?.[1] ?? 0) + 1]])}>Tiene más a otro nivel</button>}
       </Caja>
       <Caja titulo="Usa una lista del manual" ancho={3} ayuda="Se suman a las tuyas.">
@@ -278,7 +279,7 @@ function Subclases({ c, poner, cat, onAbrir }: { c: ClaseCasera; poner: (x: Part
       {tiene && (
         <>
           <div className="hb-rejilla hb-sep">
-            <Caja titulo="Se elige a nivel"><input type="number" min={1} max={20} value={c.nivelSubclase ?? ''} placeholder="3" onChange={(e) => poner({ nivelSubclase: e.target.value ? Math.min(20, Math.max(1, Number(e.target.value))) : undefined })} /></Caja>
+            <Caja titulo="Se elige a nivel"><EntradaNumero min={1} max={20} value={c.nivelSubclase ?? ''} placeholder="3" onChange={(e) => poner({ nivelSubclase: e.target.value ? Math.min(20, Math.max(1, Number(e.target.value))) : undefined })} /></Caja>
             <Caja titulo="Cómo se llaman" ancho={2}><input value={c.tituloSubclase ?? ''} maxLength={60} placeholder="Linaje, Senda, Orden…" onChange={(e) => poner({ tituloSubclase: e.target.value || undefined })} /></Caja>
             <Caja titulo="Y también las del manual de" ancho={3} ayuda={c.subclasesDe && !c.cuentaComo ? 'Para que sus números suban, di en «Quién es» que usa los rasgos de esa clase.' : undefined}>
               <select value={c.subclasesDe ?? ''} onChange={(e) => poner({ subclasesDe: e.target.value || undefined })}><option value="">Ninguna: solo las mías</option>{cat?.clases.filter((x) => !x.casera).map((x) => <option key={x.id} value={x.ingles}>{x.nombre}</option>)}</select>

@@ -8,6 +8,7 @@ import { useCofre } from '../store/cofre';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
 import { Icono } from './piezas';
+import { EntradaNumero } from './EntradaNumero';
 
 /** Del rojo (0 %) al verde (100 %) pasando por el ámbar. */
 export const colorVida = (pct: number) => `hsl(${Math.round(Math.max(0, Math.min(1, Number.isFinite(pct) ? pct : 0)) * 105)}, 62%, 46%)`;
@@ -80,8 +81,8 @@ function PanelVida({ p, actual, max, temp }: { p: Personaje; actual: number; max
         ))}
       </div>
       <form className="vida-fila" onSubmit={(e) => { e.preventDefault(); aplicar(-n); }}>
-        <input
-          type="number" min={0} inputMode="numeric" placeholder="Cantidad" aria-label="Cantidad" autoFocus
+        <EntradaNumero
+          min={0} inputMode="numeric" placeholder="Cantidad" aria-label="Cantidad" autoFocus
           value={cantidad} onChange={(e) => setCantidad(e.target.value)}
         />
         <button type="submit" className="btn pv-dano" disabled={!n}>Daño</button>

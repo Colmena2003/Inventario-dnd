@@ -44,6 +44,7 @@ import { pendientesPara as salvacionesQueEsperan, textoPendiente } from '../../d
 import { BotonPendiente } from '../SalvarPendiente';
 import { callarAtajo, tapado } from './teclasMesa';
 import { MasAlLado } from '../MasAlLado';
+import { EntradaNumero } from '../EntradaNumero';
 
 const CLAVE_SEGUIR = 'cofre:mesa:seguir-turno';
 const RELOJES = [30, 60, 120, 180, 300];
@@ -519,7 +520,7 @@ function PonerAMano({ inicial, onPoner }: { inicial?: number; onPoner: (n: numbe
   const vale = v.trim() !== '' && Number.isInteger(n) && n >= -10 && n <= 50;
   return (
     <span className="mesa-tv-amano">
-      <input type="number" value={v} min={-10} max={50} aria-label="Iniciativa" onChange={(ev) => setV(ev.target.value)}
+      <EntradaNumero value={v} min={-10} max={50} aria-label="Iniciativa" onChange={(ev) => setV(ev.target.value)}
         onKeyDown={(ev) => { if (ev.key === 'Enter' && vale) { ev.preventDefault(); onPoner(n); } }} />
       <button type="button" className="btn sec peq" disabled={!vale} onClick={() => onPoner(n)}>Poner</button>
     </span>

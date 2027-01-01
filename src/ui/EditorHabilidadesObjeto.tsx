@@ -15,6 +15,7 @@ import { CamposHabilidad } from './Habilidades';
 import { UI } from './iconos';
 import { Icono } from './piezas';
 import { EfectosLibres, HabilidadVista } from './TarjetaObjeto';
+import { EntradaNumero } from './EntradaNumero';
 
 const RECARGAS = ['', 'Al amanecer', 'Descanso corto', 'Descanso largo'];
 
@@ -160,10 +161,10 @@ function FormHabilidad({ o, h, p, nueva, onGuardar, onCancelar }: {
         )}
       </div>
       {gasta ? (
-        campo('Cargas que gasta', <input type="number" min={1} max={50} value={b.cargas ?? ''} onChange={(e) => cambiar({ cargas: e.target.value === '' ? 1 : Math.floor(Number(e.target.value)) })} />)
+        campo('Cargas que gasta', <EntradaNumero min={1} max={50} value={b.cargas ?? ''} onChange={(e) => cambiar({ cargas: e.target.value === '' ? 1 : Math.floor(Number(e.target.value)) })} />)
       ) : (
         <>
-          {campo('Veces (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)), usos: undefined })} />)}
+          {campo('Veces (opcional)', <EntradaNumero min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)), usos: undefined })} />)}
           {campo('Vuelven con', (
             <select value={b.recarga ?? ''} disabled={b.usosMax == null} onChange={(e) => cambiar({ recarga: e.target.value || undefined })}>
               {RECARGAS.map((r) => <option key={r} value={r}>{r || 'No vuelven solos'}</option>)}

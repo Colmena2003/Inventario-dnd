@@ -12,6 +12,7 @@ import type { Caracteristica, EfectoAtaque } from '../domain/tipos';
 import { UI } from './iconos';
 import { Icono } from './piezas';
 import { CampoLista } from './CampoLista';
+import { EntradaNumero } from './EntradaNumero';
 
 const MODOS: { id: Modo | 'normal'; texto: string; ayuda: string }[] = [
   { id: 'normal', texto: 'Normal', ayuda: 'Un d20 (más lo que diga la hoja)' },
@@ -193,7 +194,7 @@ function CuerpoEfecto({ ef, fijar, cdConjuros }: { ef: EfectoAtaque; fijar: (c: 
           </div>
           <label className="cmb-campo corto">
             <span>CD</span>
-            <input type="number" min={1} max={40} disabled={!!s.cdConjuros} value={s.cdConjuros ? cdConjuros ?? '' : s.cd ?? ''} onChange={(e) => fijarS({ cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />
+            <EntradaNumero min={1} max={40} disabled={!!s.cdConjuros} value={s.cdConjuros ? cdConjuros ?? '' : s.cd ?? ''} onChange={(e) => fijarS({ cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />
           </label>
           <label className="cmb-check" title={cdConjuros == null ? 'Este personaje no lanza conjuros' : undefined}>
             <input type="checkbox" checked={!!s.cdConjuros} disabled={cdConjuros == null && !s.cdConjuros} onChange={(e) => fijarS(e.target.checked ? { cdConjuros: true } : { cdConjuros: undefined, cd: s.cd ?? cdConjuros ?? 13 })} />

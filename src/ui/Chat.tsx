@@ -65,6 +65,7 @@ import { instancia } from '../domain/actor';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
 import { Imagen } from './Imagen';
 import { ventanaDiferida } from './pantallaDiferida';
+import { EntradaNumero } from './EntradaNumero';
 
 /** Color de quien firma: su personaje, el DM o el oro de la interfaz. */
 function colorDe(e: Estado, quien?: string) {
@@ -487,7 +488,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
               ) : puedo && est.listo && (
                 <div className="tj-ef-salv">
                   <label>Bono del objetivo
-                    <input type="number" min={-20} max={20} value={bonos[ef.id] ?? ''} placeholder="+0" onChange={(e) => setBonos((b) => ({ ...b, [ef.id]: e.target.value }))} />
+                    <EntradaNumero min={-20} max={20} value={bonos[ef.id] ?? ''} placeholder="+0" onChange={(e) => setBonos((b) => ({ ...b, [ef.id]: e.target.value }))} />
                   </label>
                   <button type="button" className="tj-boton sec" disabled={pendiente === claveSalvacion(ef.id)} onClick={() => salvar(ef)}>
                     <Icono d={DADOS.d20} size={15} />{pendiente === claveSalvacion(ef.id) ? 'Tirando…' : 'Tirar su salvación'}

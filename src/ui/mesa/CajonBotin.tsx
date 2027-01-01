@@ -15,6 +15,7 @@ import { ImagenCofre } from '../ImagenCofre';
 import { ImagenObjeto, Moneda } from '../piezas';
 import { Token } from '../Token';
 import { propsArrastrar, type SoltarFicha } from './CapaFichas';
+import { EntradaNumero } from '../EntradaNumero';
 
 type Que = 'cofres' | 'tiendas' | 'objetos';
 const NOMBRE: Record<Que, string> = { cofres: 'Cofres', tiendas: 'Tiendas', objetos: 'Objetos' };
@@ -60,7 +61,7 @@ export function CajonBotin({ escenaId, onPoner }: { escenaId: string | undefined
       </label>
       {que === 'objetos' && (
         <div className="cb-opciones">
-          <label>Cantidad <input type="number" min={1} max={999} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Math.min(999, Math.floor(Number(e.target.value) || 1))))} /></label>
+          <label>Cantidad <EntradaNumero min={1} max={999} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Math.min(999, Math.floor(Number(e.target.value) || 1))))} /></label>
           <label title="La party no lo ve hasta que se lo enseñes"><input type="checkbox" checked={escondido} onChange={(e) => setEscondido(e.target.checked)} /> Escondido</label>
         </div>
       )}

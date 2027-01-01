@@ -33,6 +33,7 @@ import { Icono } from './piezas';
 import { CampoLista } from './CampoLista';
 import { useCerrarSinPerder } from './preguntar';
 import { EditorRespuesta } from './EditorRespuesta';
+import { EntradaNumero } from './EntradaNumero';
 
 /** Icono y color de cada origen, como esmaltes de un blasón: se reconocen de un vistazo en la ficha y en el registro. */
 export const ESTILO_TIPO: Record<TipoHabilidadPj, { d: string; c: string }> = {
@@ -252,7 +253,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
           <div className="hab-campo">
             <span>CD</span>
             <div className="hab-cd">
-              <input type="number" min={1} max={40} disabled={!!b.salvacion?.cdConjuros} value={b.salvacion?.cdConjuros ? bonos.cd ?? '' : b.salvacion?.cd ?? ''} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) } })} />
+              <EntradaNumero min={1} max={40} disabled={!!b.salvacion?.cdConjuros} value={b.salvacion?.cdConjuros ? bonos.cd ?? '' : b.salvacion?.cd ?? ''} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) } })} />
               {!criatura && (
                 <label className="hab-check" title={bonos.cd == null ? `${quien} no lanza conjuros` : undefined}>
                   <input type="checkbox" checked={!!b.salvacion?.cdConjuros} disabled={bonos.cd == null} onChange={(e) => cambiar({ salvacion: { ...b.salvacion!, cdConjuros: e.target.checked || undefined } })} />
@@ -333,7 +334,7 @@ export function CamposHabilidad({ p, b, cambiar, nombreRef, sinConjuro, tipo, cr
           <EditorModificadores lista={b.modificadores ?? []} onLista={(modificadores) => cambiar({ modificadores })} ayuda="Lo que cambia en la ficha mientras lo tenga: +1 CA, +2 FUE, +10 pies de velocidad, una resistencia… Sin ninguno, es solo texto." />
         </div>
       )}
-      {!objeto && campo('Usos (opcional)', <input type="number" min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
+      {!objeto && campo('Usos (opcional)', <EntradaNumero min={1} max={99} value={b.usosMax ?? ''} placeholder="Sin límite" onChange={(e) => cambiar({ usosMax: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />)}
       {!objeto && campo('Vuelven con', (
         <select value={b.recarga ?? ''} disabled={b.usosMax == null} onChange={(e) => cambiar({ recarga: e.target.value || undefined })}>
           {RECARGAS.map((r) => <option key={r} value={r}>{r || 'No vuelven solos'}</option>)}

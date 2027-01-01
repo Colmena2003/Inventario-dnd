@@ -7,6 +7,7 @@ import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { EntradaNumero } from './EntradaNumero';
 
 export function Contador({ objetoId, etiqueta = true }: { objetoId: string; etiqueta?: boolean }) {
   const { estado, cantidad } = useCofre();
@@ -27,8 +28,8 @@ export function Contador({ objetoId, etiqueta = true }: { objetoId: string; etiq
     <div className="contador" onClick={(e) => e.stopPropagation()} title="Mayús + clic: de 10 en 10 · con el ratón encima del objeto: teclas + y −">
       {etiqueta && <span className="contador-k">Cantidad</span>}
       <button type="button" className="ibtn" aria-label="Una menos" disabled={o.cantidad <= 1} onClick={(e) => paso(e, -1)}><Icono d={UI.menos} /></button>
-      <input
-        type="number" min={1} max={CANTIDAD_MAX} inputMode="numeric" aria-label={`Cantidad de ${o.nombre}`} value={texto}
+      <EntradaNumero
+        min={1} max={CANTIDAD_MAX} inputMode="numeric" aria-label={`Cantidad de ${o.nombre}`} value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={() => {
           // Un campo vacío (se borró para escribir otro número) o un 0 no dejan la pila en 1: vuelve a lo que había
