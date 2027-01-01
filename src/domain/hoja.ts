@@ -205,7 +205,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // Los pasivos de clase (Crítico mejorado, Alma de diamante…) y las auras de paladín cercanas (pasivasClase.ts)
   // En forma salvaje, también las pasivas de la bestia que la ficha sabe aplicar (Olfato agudo, Tácticas de manada…)
   const deObjetos = [...modsDe(activos), ...modsEfectos(conEfectos)];
-  const mods = [...deObjetos, ...modsHabilidades(p, deObjetos), ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...modsPasivasDote(e, p, edicion), ...auras(e, p), ...auraTormenta(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
+  const modsHab = modsHabilidades(p, deObjetos);
+  const mods = [...deObjetos, ...modsHab, ...modsPasivasClase(p, edicion), ...modsPasivasNivel(e, p, edicion), ...modsPasivasDote(e, p, edicion), ...auras(e, p), ...auraTormenta(e, p), ...(forma ? modsPasivas({ ...forma.ficha, id: '', creada: 0, actualizada: 0, botin: [] }) : [])];
   // Las salvaciones salen solo de la primera clase (regla de multiclase); la defensa sin armadura y la característica
   // de conjuros, de cualquiera de ellas
   const clase = datosDeClase(p, p.clases[0]);
@@ -223,7 +224,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   const penD20 = (v: Valor) => (cond.penD20 ? sumar(v, `Agotamiento ${cond.agotamiento}`, -cond.penD20) : v);
 
   // Características y competencia
-  const car = Object.fromEntries(CARS.map((k) => [k, caracteristica(p, mods, k)])) as Record<Caracteristica, Valor>;
+  // En otra forma, FUE, DES y CON son las de la bestia («game statistics are replaced»): las mejoras que llevaba en su
+  // ficha (trasfondo, dotes, mejoras de característica) ya estaban en sus puntuaciones y no se suman a las nuevas
+  const modsFisicas = forma ? mods.filter((m) => !modsHab.includes(m)) : mods;
+  const car = Object.fromEntries(CARS.map((k) => [k, caracteristica(p, k === 'fue' || k === 'des' || k === 'con' ? modsFisicas : mods, k)])) as Record<Caracteristica, Valor>;
   const mod = Object.fromEntries(CARS.map((k) => [k, modificador(car[k].total)])) as Record<Caracteristica, number>;
   const competencia = aplicar(ajeno && forma ? valor(competenciaBestia(forma.ficha), bestia) : valor(bonoCompetencia(nivel), `Nivel ${nivel}`), mods, ['competencia']);
   const prof = competencia.total;
@@ -389,8 +393,9 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   if (cond.pvMitad) pvMax = sumar(pvMax, `Agotamiento ${cond.agotamiento} (mitad)`, -Math.ceil(pvMax.total / 2));
   // [2014] En forma salvaje usa los PV de la bestia
   if (forma?.edicion === '2014' && forma.pvMax) pvMax = valor(forma.pvMax, bestia);
-  // [2024] Polimorfado conserva sus PV: los máximos de siempre, con los rasgos y objetos que se los dan
-  else if (ajeno) pvMax = valor(calcularHoja(e, sinForma(p0)).pvMax.total, 'Tus PV');
+  // [2024] Polimorfado o en forma salvaje conserva sus PV («you retain your … Hit Points»): los máximos de siempre, con
+  // los rasgos y objetos que se los dan, sin la CON de la bestia
+  else if (ajeno || forma?.edicion === '2024') pvMax = valor(calcularHoja(e, sinForma(p0)).pvMax.total, 'Tus PV');
   pvMax = { ...pvMax, total: Math.max(1, pvMax.total) };
   // Lo que dan las dotes estando ensangrentado: aquí ya se sabe cuántos PV son la mitad
   mods.push(...modsEnsangrentado(e, p, edicion, pvMax.total));

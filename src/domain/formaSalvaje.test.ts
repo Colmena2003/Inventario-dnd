@@ -196,6 +196,19 @@ describe('Forma salvaje 2024', () => {
     expect(h.naturales[0].efectos?.[0]).toMatchObject({ tipo: 'condicion', condicion: 'derribado' });
   });
 
+  it('sus PV máximos no cambian con la CON de la bestia (oso pardo)', () => {
+    // Wild Shape 2024: «you retain your creature type; Hit Points; Hit Point Dice…»
+    // Su trasfondo le da +1 a CON como modificador del rasgo (así lo guarda el creador): no se suma a la CON del oso
+    const trasfondo: HabilidadPj = { id: 'hermit', nombre: 'Hermit', tipo: 'origen', modificadores: [{ objetivo: 'car:con', valor: 1 }] };
+    const e0 = druida('2024', 4, { con: 14, habilidades: [WS, trasfondo], formasConocidas: ['brown bear|xmm'], clases: [{ clase: 'Druida', nivel: 4, subclase: 'Circle of the Moon' }] });
+    const antes = hoja(e0, yo(e0));
+    expect(antes.car.con.total).toBe(15);
+    const e = transformarse(e0, 'brown bear|xmm');
+    const h = hoja(e, yo(e));
+    expect(h.car.con.total).toBe(15); // la del Brown Bear de 2024, sin el +1
+    expect(h.pvMax.total).toBe(antes.pvMax.total);
+  });
+
   it('sin elegir formas, tiene las recomendadas del manual', () => {
     const e = druida('2024', 2);
     expect(formasDisponibles(BESTIAS, yo(e), '2024').map((x) => x.clave).sort()).toEqual([...FORMAS_RECOMENDADAS].sort());
