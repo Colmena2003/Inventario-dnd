@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
 import { nombreReservado, puedeVerOculto } from '../domain/contenedores';
+import { estaCargada } from '../domain/municion';
 import { CLASE_RAREZA, nombreDe, pesoContenidoCargaKg, personajeDelJugador, primerNombre } from '../domain/reglas';
 import { motivoCrearDeLaNada } from '../domain/roles';
 import { usable } from '../domain/uso';
@@ -33,7 +34,7 @@ function textoAcceso(o: Partial<Objeto>): string {
 }
 
 export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, actor, guardarObjeto, cambiarImagenFicha, usar, mover, ocultar, sinPermiso } = useCofre();
+  const { estado, actor, guardarObjeto, cambiarImagenFicha, usar, mover, ocultar, sinPermiso, cargarMunicion } = useCofre();
   const abrirImagen = useAbrirImagen();
   // Lo que cambie del objeto mientras sube la imagen no se pisa
   const ponerViva = useRef<(url: string) => void>(() => {});
@@ -112,6 +113,9 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
                 }}>
                   {objeto.categoria === 'Comida' ? 'Comer' : 'Usar'}
                 </button>
+              )}
+              {objeto.tipo === 'municion' && objeto.propietario.tipo === 'personaje' && (
+                <button type="button" className="btn sec" onClick={() => { const m = cargarMunicion(objeto.id, !estaCargada(estado, objeto)); if (m) onAviso(m, true); }}>{estaCargada(estado, objeto) ? 'Descargar' : 'Cargar para disparar'}</button>
               )}
               {objeto.requiereSintonizacion && objeto.propietario.tipo === 'personaje' && (
                 <button type="button" className="btn sec" onClick={() => sintonia(objeto)}>{objeto.sintonizado ? 'Quitar sintonización' : 'Sintonizar'}</button>

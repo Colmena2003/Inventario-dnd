@@ -48,13 +48,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-02 · Ronda 116 del repaso general: munición cargada.** `domain/municion.ts`: `Personaje.municion` (ids), acción
+  `cargar-municion`, y `ataqueCon` suma su bono, sus notas y sus efectos. `anotar-tirada` gasta una; la tirada guarda una copia
+  (`RefAtaque.municion`) para que el daño no cambie si era la última. Un paquete «Arrows (20)» pasa a unidades al cargarlo. Lo de cada
+  munición mágica, en `pasivasObjeto.ts`. A mano: recuperar la mitad tras el combate y las balas de Althemone. Pruebas:
+  `municion.test.ts` y `municion.e2e.ts`. Sin SQL.
 - **2027-01-02 · Ronda 115 del repaso general: daño y defensas que el importador no leyó.** Cotejado el texto de los 1.783 objetos mágicos
   con sus `modificadores` y `danosExtra`, en los dos sentidos. Lo que faltaba, en la `TABLA` de `pasivasObjeto.ts`; lo leído de más, en
   `LEIDO_DE_MAS`. A mano: los poderes al azar de Moonblade y el 1d6 de Hazirawn sin sintonizar. Sin SQL.
 - **2027-01-02 · Ronda 114 del repaso general: armas mágicas que hacen salvar.** Once entradas nuevas en `pasivasObjeto.ts`.
   `EfectoAtaque` lleva `dura`, `repite` y `porTurno`, que `salvarEfecto` pasa a la condición; `salvacion.exito` sale en el registro al
-  superar. `sobra` quita a Orcsplitter la inmunidad mal leída. A mano: la munición (Walloping, Goading), porque el ataque no sabe qué
-  munición se gasta; «una vez hasta el amanecer» del Ruinous Flail y las cargas del Stonemaker. Sin SQL.
+  superar. `sobra` quita a Orcsplitter la inmunidad mal leída. A mano:
+  «una vez hasta el amanecer» del Ruinous Flail y las cargas del Stonemaker. Sin SQL.
 - **2027-01-01 · Ronda 113 del repaso general: el veneno de un golpe, con «Que salve».** `salvarEfecto` (`domain/trasGolpe.ts`) admite
   el daño ya tirado (`dano` en `salvar-efecto`): entero al fallar, mitad o nada al superar, con las defensas del objetivo. Si el efecto
   ya se tiró a mano en la tarjeta, no se pide otra vez. Pruebas: `golpesDeClase.test.ts` y `mesa-topple.e2e.ts`. Sin SQL.

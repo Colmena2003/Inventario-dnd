@@ -5,6 +5,7 @@
 // tire poco después con esa arma se cuelga de ese mismo mensaje.
 
 import { conUnaVez } from '../domain/unaVez';
+import { conMunicionDe } from '../domain/municion';
 import { conArma } from '../domain/costesBarra';
 import { ajusteDanoConjuro, conAjuste } from '../domain/pasivasDote';
 import { normalizar } from '../domain/actor';
@@ -41,10 +42,11 @@ const VIGENCIA_CRITICO = 2 * 60_000;
 const ultimoAtaque = new Map<string, { id: string; fecha: number }>();
 const clave = (p: Personaje, a: AtaqueArma) => `${p.id}:${a.objeto.id}:${a.indice}`;
 
-export const refDe = (p: Personaje, a: AtaqueArma): RefAtaque => ({ personajeId: p.id, objetoId: a.objeto.id, ranura: a.ranura, indice: a.indice });
+export const refDe = (p: Personaje, a: AtaqueArma): RefAtaque => ({ personajeId: p.id, objetoId: a.objeto.id, ranura: a.ranura, indice: a.indice, ...(a.municion ? { municion: a.municion } : {}) });
 
 /** El ataque de un arma a partir de lo que guarda el registro (el arma puede haberse desequipado desde entonces). */
-export function ataqueDeRef(e: Estado, r: RefAtaque): { p: Personaje; a: AtaqueArma } | null {
+export function ataqueDeRef(e0: Estado, r: RefAtaque): { p: Personaje; a: AtaqueArma } | null {
+  const e = conMunicionDe(e0, r);
   const p = e.personajes.find((x) => x.id === r.personajeId);
   if (p && r.objetoId === ID_DESARMADO) return { p, a: hoja(e, p).desarmado };
   // Las armas de los rasgos (garras, Cuchilla psíquica) no son objetos: se buscan en la hoja por su id

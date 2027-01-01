@@ -30,7 +30,7 @@ const SOLO_ESTA = nota('Maldición: desventaja en los ataques con otras armas');
 /** Al sacar un 20: daño fijo de más. `tipo` vacío: el del arma. */
 const al20 = (n: string, tipo: string, descripcion?: string): EfectoAtaque => ({ id: 'magico-20', nombre: 'Al sacar un 20', disparo: 'critico', tipo: 'dano', formula: n, etiqueta: tipo, ...(descripcion ? { descripcion } : {}) });
 const aviso = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], descripcion: string): EfectoAtaque => ({ id: `magico-${id}`, nombre, disparo, tipo: 'otro', descripcion });
-const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
+const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab' | 'car', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
   ({ id: `magico-${id}`, nombre, disparo, tipo: 'salvacion', salvacion: { car, cd, alFallar }, ...mas });
 
 const deja = (nombre: string, car: 'fue' | 'con' | 'sab', cd: number, condicion: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
@@ -45,6 +45,9 @@ const CONTRA_KAS: DanoExtra = { dado: '2d10', tipo: 'cortante', condicion: 'cont
 /** Cortar cabezas con un 20 (vorpal de 2014): el daño es para quien no la pierde. */
 const SIN_CABEZA: EfectoAtaque = { id: 'magico-20', nombre: 'Si no pierde la cabeza', disparo: 'critico', tipo: 'dano', formula: '6d8', etiqueta: 'cortante', descripcion: 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene, es inmune o tiene acciones legendarias' };
 const MENTIRA = ventaja('Perspicacia para notar una mentira');
+/** «…must make a DC 17 Constitution saving throw, taking an extra 6d10 … damage on a failed save, or half as much». */
+const matadora = (tipo: string): Pasiva => ({ efectos: [salva('mata', 'Matadora (solo su tipo de criatura)', 'dano', 'con', 17, '', { formula: '6d10', etiqueta: tipo, salvacion: { car: 'con', cd: 17, mitad: true } })] });
+const MATADORA = { 2014: matadora('perforante'), 2024: matadora('fuerza') };
 /** Grovelthrash: «you can deal an extra 2d6 bludgeoning damage to the target. If you do, you take 1d6 psychic damage». */
 const GROVELTHRASH: DanoExtra = { dado: '2d6', tipo: 'contundente', condicion: 'y tú recibes 1d6 psíquico' };
 /** «When you throw it, its normal and long ranges both increase by 30 feet, and it deals one extra die of damage on a hit». */
@@ -191,6 +194,15 @@ const TABLA: Record<string, Entrada> = {
   'rakdos riteknife': { extras: [1, 2, 3, 4, 5].map(() => ({ dado: '1d4', tipo: 'necrótico', condicion: 'por un alma encerrada' })) },
   'staff of the forgotten one': { extras: [{ dado: '3d6', tipo: 'necrótico' }] },
   'thunderous greatclub': { mods: [nota('A los objetos que nadie lleva les hace 3d8 de trueno más')], extras: [{ dado: '1d8', tipo: 'trueno' }] },
+  // Munición (municion.ts): se carga y cada disparo gasta una
+  'walloping ammunition': { efectos: [deja('Derribar', 'fue', 10, 'Derribado')] },
+  'goading ammunition': { efectos: [salva('provoca', 'Provocar', 'dano', 'car', 13, 'sin reacciones hasta el inicio de su próximo turno')] },
+  'dispelling ammunition': { efectos: [aviso('disipa', 'Disipar', 'dano', 'Acaba en él todo conjuro en curso de nivel 3 o menos')] },
+  'dried leech': { efectos: [aviso('sanguijuela', 'Sanguijuela', 'impacto', '1d4 perforante al empezar cada turno suyo, hasta hacerle 10 o que alguien se la quite con una acción')] },
+  'bloodseeker ammunition': { mods: [nota('Ventaja contra quien no tenga todos sus PV')] },
+  'winged ammunition': { mods: [nota('Ignora la cobertura media y de tres cuartos, y sin desventaja a distancia larga')] },
+  'ammunition of slaying': MATADORA,
+  'arrow of slaying': MATADORA,
   // Defensas y sentidos que el importador no separó
   'shield of the hidden lord': { mods: resiste('fuego') },
   "stonebreaker's breastplate": { mods: noPuede('derribado') },
@@ -235,6 +247,8 @@ const SOBRE_BASE: readonly (readonly [string, string, string])[] = ([
   ['demon ', '', 'demon armor'], ['dragonlance ', '', 'dragonlance'], ['elven ', '', 'elven chain'], ['feywrought ', '', 'feywrought armor'],
   ['frost brand ', '', 'frost brand'], ['giant slayer ', '', 'giant slayer'], ['gloomwrought ', '', 'gloomwrought armor'],
   ['holy avenger ', '', 'holy avenger'], ["mariner's ", '', "mariner's armor"], ['mind carapace ', '', 'mind carapace armor'],
+  ['walloping ', '', 'walloping ammunition'], ['goading ', '', 'goading ammunition'], ['dispelling ', '', 'dispelling ammunition'], ['dried leech ', '', 'dried leech'],
+  ['bloodseeker ', '', 'bloodseeker ammunition'], ['winged ', '', 'winged ammunition'], ['', ' of slaying', 'ammunition of slaying'],
   ['nine lives stealer ', '', 'nine lives stealer'], ['oath ', '', 'oathbow'], ["slumbering dragon's wrath ", '', "slumbering dragon's wrath weapon"],
   ["stirring dragon's wrath ", '', "stirring dragon's wrath weapon"], ['', ' of life stealing', 'sword of life stealing'],
   ['', ' of sharpness', 'sword of sharpness'], ['', ' of vengeance', 'sword of vengeance'], ['', ' of wounding', 'sword of wounding'],
@@ -246,7 +260,7 @@ const SOBRE_BASE: readonly (readonly [string, string, string])[] = ([
 const BASES = new Set(('battleaxe|blowgun|breastplate|chain mail|chain shirt|club|dagger|dart|flail|glaive|greataxe|greatclub|greatsword|halberd|'
   + 'half plate armor|hand crossbow|handaxe|heavy crossbow|hide armor|javelin|lance|leather armor|light crossbow|light hammer|longbow|longsword|'
   + 'mace|maul|morningstar|musket|net|padded armor|pike|pistol|plate armor|quarterstaff|rapier|ring mail|scale mail|scimitar|shortbow|shortsword|'
-  + 'sickle|sling|spear|splint armor|staff|studded leather armor|trident|war pick|warhammer|whip|wooden staff').split('|'));
+  + 'arrow|arrows|bolt|crossbow bolt|needle|blowgun needle|sling bullet|sickle|sling|spear|splint armor|staff|studded leather armor|trident|war pick|warhammer|whip|wooden staff').split('|'));
 
 /** Su nombre del compendio, en minúsculas: «Berserker Battleaxe» → «berserker axe». El suyo si no se hizo sobre una base. */
 export function nombreOriginal(nombre: string): string {

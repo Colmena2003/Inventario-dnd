@@ -14,6 +14,7 @@ import { cdDe, formulaConMod, nombreTirada, tipoAccion, tiradasDe, type BonosCon
 import { lineasUso, usosHabilidad } from '../domain/habilidadesObjeto';
 import { ataqueDeObjeto, hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
+import { estaCargada } from '../domain/municion';
 import { capital, CLASE_RAREZA, fmtKg, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
 import { textoDeObjeto } from '../domain/pociones';
@@ -65,6 +66,7 @@ export function CabeceraObjeto({ datos, objeto, dueno, sinIcono, idTitulo }: { d
   const estados: { texto: string; tono?: 'bien' | 'mal' | 'oro' }[] = [];
   if (objeto?.equipadoEn) estados.push({ texto: `Equipado · ${NOMBRE_RANURA[objeto.equipadoEn.ranura]}`, tono: 'bien' });
   else if (datos.ranuraEquipo && objeto) estados.push({ texto: `Sin equipar · ${NOMBRE_RANURA[datos.ranuraEquipo].toLowerCase()}` });
+  if (objeto && estaCargada(estado, objeto)) estados.push({ texto: 'Cargada', tono: 'bien' });
   if (datos.requiereSintonizacion) {
     estados.push(objeto?.sintonizado
       ? { texto: `Sintonizado${dueno ? ` · ${sint}/${dueno ? maxSintonizados(estado, dueno.id) : 3}` : ''}`, tono: 'oro' }

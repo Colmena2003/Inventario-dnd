@@ -850,6 +850,8 @@ export interface Personaje {
   trasfondo?: string;
   /** Edición de las reglas con las que se creó; si falta, la de la party (ediciones.ts, `edicionPj`). */
   edicion?: Edicion;
+  /** Ids de la munición que tiene cargada, una de cada clase (municion.ts). */
+  municion?: string[];
   /** Edición del catálogo de conjuros que usa, aparte de la de las reglas; si falta, la de `edicion`. */
   edicionConjuros?: Edicion;
   /** Se creó con las reglas opcionales de Tasha (origen personalizado), que son aparte de la edición. */
@@ -1821,7 +1823,11 @@ export interface RefAtaque {
   indice: number;
   /** Su daño no suma el modificador positivo: el segundo golpe de Cleave (otroAtaque.ts). */
   sinMod?: true;
+  /** La munición con la que se disparó (municion.ts). */
+  municion?: MunicionTirada;
 }
+
+export type MunicionTirada = Pick<Objeto, 'id' | 'nombre' | 'edicion' | 'bonoMagico'>;
 
 /** El segundo ataque que regala un golpe, una vez por turno: la maestría Cleave o Horde Breaker (otroAtaque.ts). */
 export type OtroAtaque = 'cleave' | 'horda';

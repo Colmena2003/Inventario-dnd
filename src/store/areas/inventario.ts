@@ -28,6 +28,8 @@ export interface AreaInventario {
   validar: (objetoId: string, destino: Destino, cantidad?: number) => Validacion;
   /** `desde`: dónde vio el objeto el jugador al cogerlo; si ya no está ahí, no se mueve. */
   mover: (objetoId: string, destino: Destino, cantidad?: number, desde?: Propietario) => Validacion;
+  /** Carga unas flechas, virotes o balas (o las descarga). Devuelve el motivo si no se puede. */
+  cargarMunicion: (objetoId: string, si: boolean) => string | null;
   sintonizar: (objetoId: string, sustituir?: string) => SinEstado<ResultadoSintonia>;
   monedas: (cambios: Cambio[], descripcion: string) => SinEstado<ResultadoMonedas>;
   /** Deja monedas de una bolsa en una casilla del mapa, y las coge de ella (cosasMapa.ts). */
@@ -100,6 +102,8 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       }
       return v;
     };
+
+    const cargarMunicion = (objetoId: string, si: boolean) => b.hacer({ tipo: 'cargar-municion', objetoId, si });
 
     const sintonizar = (objetoId: string, sustituir?: string) => {
       const m = b.sinPermiso({ objeto: objetoDe(objetoId) });
@@ -236,7 +240,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     const cancelarPeticion = (id: string) => { b.hacer({ tipo: 'cancelar-peticion', peticionId: id }, { avisar: true }); };
 
     return {
-      validar, mover, sintonizar, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
+      validar, mover, cargarMunicion, sintonizar, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha, pedir, resolverPeticion, cancelarPeticion,
     };
   }, [b, lanzarDados]);

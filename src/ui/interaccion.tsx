@@ -9,6 +9,7 @@ import { enSuelo, sitioDeActor } from '../domain/cosasMapa';
 import { escenaDe } from '../domain/escenas';
 import { cuantosFiltros, cumpleFiltros } from '../domain/filtros';
 import { contenidoDe, equipadoEn, mismoPropietario, NOMBRE_RANURA, nombreDe, personajeDelJugador, primerNombre, ranuraDe, rejilla } from '../domain/reglas';
+import { estaCargada } from '../domain/municion';
 import { usable } from '../domain/uso';
 import type { Objeto, Personaje, Propietario, TipoRanura } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
@@ -32,7 +33,7 @@ const ESPERA_DOBLE = 230;
 
 /** Opciones del clic derecho en un objeto: ver, editar, usar, sintonizar, dárselo a otro o eliminarlo. */
 function useMenuObjeto() {
-  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, guardarObjeto } = useCofre();
+  const { estado, actor, rol, mover, pedir, usar, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, guardarObjeto, cargarMunicion } = useCofre();
   const abrir = useMenuContextual();
   const editor = useEditor();
   const detalle = useDetalle();
@@ -112,6 +113,10 @@ function useMenuObjeto() {
           avisarUso(avisar, usar(o.id, yo?.id));
         },
       });
+    }
+    if (o.tipo === 'municion' && o.propietario.tipo === 'personaje') {
+      const ya = estaCargada(estado, o);
+      opciones.push({ texto: ya ? 'Descargar' : 'Cargar para disparar', icono: UI.check, onClick: () => { const m = cargarMunicion(o.id, !ya); avisar(m ?? (ya ? `${o.nombre}: descargada` : `${o.nombre}: cada disparo gasta una`), !!m); } });
     }
     if (o.requiereSintonizacion && o.propietario.tipo === 'personaje') {
       opciones.push({ texto: o.sintonizado ? 'Quitar sintonización' : 'Sintonizar', icono: UI.check, onClick: () => sintonia(o) });

@@ -3,13 +3,14 @@
 
 import { garroteDe } from './trucosArma';
 import { carDeConjuro, carsDeClases, lanzaConInt, lanzaConSab } from './carDeClase';
-import { conPasivas, datosArmadura, pideSoloEsta, soloADistancia, vaSinCompetencia } from './pasivasObjeto';
+import { copiaMunicion, municionCargada, valeMunicion } from './municion';
+import { conPasivas, datosArmadura, modsDeObjeto, pideSoloEsta, soloADistancia, vaSinCompetencia } from './pasivasObjeto';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
 import { alcanceArma, type AlcanceArma } from './alcances';
 import { CRITICO_MIN, type AjusteDados, type CritDano, type Modo } from './dados';
-import type { EfectoAtaque } from './tipos';
+import type { EfectoAtaque, MunicionTirada } from './tipos';
 import { ABREV_CAR, DES_MAX_POR_TIPO, HABILIDADES, NOMBRE_TIPO_ARMADURA, PROPIEDADES, RAZA_LENTA, RAZA_PEQUENA } from './catalogo';
 import { efectosCondiciones, esquivaCon, reglaDe, type EfectosCondiciones } from './condiciones';
 import { ID_DESARMADO, NOMBRE_DESARMADO, reglasDesarmado } from './desarmado';
@@ -59,6 +60,8 @@ export interface AtaqueArma {
   objeto: Pick<Objeto, 'id' | 'nombre'>;
   ranura: 'cuerpoACuerpo' | 'distancia';
   indice: number;
+  /** La munición cargada que dispara. */
+  municion?: MunicionTirada;
   car: Caracteristica;
   bono: Valor;
   /** «1d8», o un número si no tira dados («1» en el golpe desarmado básico). */
@@ -97,6 +100,8 @@ export interface Hoja {
   nivel: number;
   tamano: Tamano;
   activos: Objeto[];
+  /** La munición que tiene cargada (municion.ts). */
+  municion: Objeto[];
   /** Los escudos que lleva en la mano, también los mágicos sin sintonizar (que solo pierden su magia). */
   escudos: Objeto[];
   /** CA de más solo contra ataques a distancia (Arrow-Catching Shield): no va en `ca`. */
@@ -515,7 +520,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   ];
 
   const h: Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'> = {
-    p: p0, nivel, tamano, activos, escudos, ...(caDistancia ? { caDistancia } : {}), mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
+    p: p0, nivel, tamano, activos, municion: ajeno ? [] : municionCargada(e, p), escudos, ...(caDistancia ? { caDistancia } : {}), mods, car, mod, competencia, ca, pruebas, armadura: datosArm ? armadura : undefined, iniciativa, iniciativaRasgos, velocidad,
     pvMax, pvActual: Math.min(p.pvActual, pvMax.total), salvaciones, habilidades, pasivas, conjuros, conjurosPorCar, cargaMax, carga, tramo, sentidos,
     resistencias,
     inmunidades: unicos([...textos(mods, 'inmunidad'), ...cond.inmuneDano.map((x) => ({ texto: x.tipo, origen: x.origen }))]),
@@ -796,6 +801,13 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
+  // La munición cargada suma lo suyo además de lo del arma
+  const carga = armaDist ? h.municion.find((x) => valeMunicion(o, x)) : undefined;
+  const muni = carga && conPasivas(carga);
+  if (muni) {
+    bono = sumar(bono, muni.nombre, muni.bonoMagico ?? 0);
+    notas.push(`Munición: ${muni.nombre} (${carga!.cantidad === 1 ? 'queda 1' : `quedan ${carga!.cantidad}`})`, ...modsDeObjeto(muni).flatMap((x) => (x.objetivo === 'nota' && x.texto ? [x.texto] : [])));
+  }
   // [5e] Un arma a distancia (con munición, o el dardo) no es lo mismo que un ataque a distancia: la jabalina, el hacha de mano o
   // la daga lanzadas atacan a distancia, pero siguen siendo armas cuerpo a cuerpo (sin Tiro con arco ni Ataque furtivo si no son sutiles)
   const armaADistancia = armaDist || (distancia && armaDeObjeto(o) === 'dart');
@@ -843,6 +855,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
+  if (muni) danoMod = sumar(danoMod, muni.nombre, muni.bonoMagico ?? 0);
   danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
   // Giant's Havoc: lanzada con Fuerza y en Furia, suma también su bono (en 2014 la Furia solo lo da cuerpo a cuerpo)
   const gigante = lanzada && car === 'fue' ? lanzamientoGigante(h.p, h.edicion) : null;
@@ -883,7 +896,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   // [2024] Maestría con armas: su efecto en la tarjeta si ha elegido este tipo de arma (maestrias.ts)
   const prop = competente ? maestriaDeArma(h.p, o) : null;
   const efMaestria = prop ? efectoMaestria(prop, { mod: m, competencia: h.competencia.total, tipoDano: o.tipoDano }) : null;
-  const efectos = [...(suyo.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia), ...delTruco.flatMap((x) => x.golpe!.efectos ?? [])];
+  const efectos = [...(suyo.efectosAtaque ?? []), ...(muni?.efectosAtaque ?? []), ...(efMaestria ? [efMaestria] : []), ...(monje?.efectos ?? []), ...golpesCaseros(h.p, h.mod, distancia), ...delTruco.flatMap((x) => x.golpe!.efectos ?? [])];
   if (prop) notas.push(`Maestría: ${prop}`);
 
   // Battering Roots: en su turno, con un arma cuerpo a cuerpo pesada o versátil
@@ -904,7 +917,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   return {
     objeto: o, ranura, indice, car, bono, dado, danoMod, ...(critExtra.length ? { critExtra } : {}), ...(ajusteDados ? { ajusteDados } : {}), ...(elfica ? { tresD20: elfica } : {}),
     dano: dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: o.tipoDano, extras, critico, notas, valido,
+    tipo: o.tipoDano, extras, critico, notas, valido, ...(carga ? { municion: copiaMunicion(carga) } : {}),
     ...(distancia ? (o.rango ? { alcance: textoEnPies(o.rango) } : {}) : { alcance: `${(props.has('alcance') ? 10 : 5) + largo.brazos} pies` }),
     alcancePies: conBrazos(largo, alcanceArma({ rango: o.rango, propiedades: o.propiedades, distancia: !!distancia })),
     ...(o.critDano ? { critDano: o.critDano } : {}), ...(o.modoAtaque ? { modoBase: o.modoAtaque } : {}), ...(efectos.length ? { efectos } : {}),
