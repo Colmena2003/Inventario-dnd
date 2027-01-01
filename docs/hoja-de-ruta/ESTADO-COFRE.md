@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 119 del repaso: lo que dan los conjuros de mejora
+- Cotejo en los dos sentidos del `efecto` de cada conjuro con su texto, y de los que llevan el mismo en las dos ediciones. En `efectosConjuro.ts`: Mind Blank, Stoneskin 2024, Heroes' Feast 2024, Feign Death 2024, Gaseous Form, Wind Walk, Spider Climb y Freedom of Movement 2024.
+- Enhance Ability y Ceremony pasan a elegirse por formas (`modosConjuro.ts`). Las que cambian con la edición van en `SEGUN_TEXTO`, que mira el texto del conjuro guardado; ahí está también Plane Shift. La ventaja de Enhance Ability era solo un aviso: ahora entra en la tirada.
+- A mano: los PV temporales de Enhance Ability no se van al acabar; la boda de Ceremony vale solo a 30 pies; en Heroes' Feast 2014, «immune to poison» se queda en la condición.
+- Prueba: `conjurosMejora.test.ts`.
+
 ### 2027-01-02 · Ronda 118 del repaso: los 965 conjuros contra su texto
 - Cotejo de dados, salvación, característica, concentración y espacios mayores con la descripción: los números cuadran (lo que no trae el JSON ya estaba en `espacioMayor.ts` y `efectosConjuro.ts`).
 - Faltaba lo que seis conjuros dejan hacer después y solo estaba en su nota. En `accionesActivas.ts`: Mordenkainen's Faithful Hound (ataque en 2014, salvación en 2024), Dispel Evil and Good (`acaba`: con uno de sus botones se acaba el conjuro), Fount of Moonlight, Holy Aura, Control Water (el remolino) y Swift Quiver (`daAtaques`: dos ataques ya pagados; en 2024 también al lanzarlo).

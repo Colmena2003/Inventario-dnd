@@ -5,8 +5,11 @@
 
 import { HABILIDADES } from './catalogo';
 import { conTransformacion } from './transformaciones';
-import type { HabilidadPj, ModoConjuro } from './tipos';
+import type { Caracteristica, HabilidadPj, ModificadorEscalado, ModoConjuro, EfectoConjuro } from './tipos';
 
+const DIA = 86400;
+const efecto = (nombre: string, segundos: number, modificadores: ModificadorEscalado[], mas: Partial<EfectoConjuro> = {}): EfectoConjuro => ({ nombre, duracion: { tipo: 'tiempo', segundos }, modificadores, ...mas });
+const nota = (texto: string): ModificadorEscalado => ({ objetivo: 'nota', texto });
 const enHabilidad = (nombre: string, objetivo: 'compHab' | 'pericia'): ModoConjuro[] => HABILIDADES.map(([id, hab]) => ({
   nombre: hab, conjuro: { efecto: { nombre: `${nombre}: ${hab}`, duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo, texto: id }] } },
 }));
@@ -17,8 +20,21 @@ const disfraz = (nombre: string, texto: string, inmune: string[], condicion: str
     ...inmune.map((t) => ({ objetivo: 'inmunidad' as const, texto: t })), { objetivo: 'inmuneCondicion', texto: condicion },
   ],
 } } });
+const VIAJE: ModoConjuro[] = [
+  { nombre: 'Viajar', texto: 'Tú y hasta ocho criaturas que quieran, cogidas de la mano, a otro plano', tiradas: [], conjuro: { tipo: 'utilidad', objetivos: { tipo: 'aliado', base: 9 }, pendiente: 'El Máster os lleva al otro plano' } },
+  { nombre: 'Desterrar', texto: 'Ataque de conjuro a quien toques: si le das y falla CAR, acaba en otro plano', conjuro: { pendiente: undefined } },
+];
 /** Formas que no trae el compendio: valen también para los conjuros aprendidos antes. */
 const FORMAS: Record<string, ModoConjuro[]> = {
+  // Cada rito, una sola vez por criatura
+  ceremony: [
+    { nombre: 'Mayoría de edad', texto: '1d4 a sus pruebas de característica durante 24 horas', conjuro: { tipo: 'mejora', pendiente: undefined, efecto: efecto('Ceremony: mayoría de edad', DIA, [{ objetivo: 'pruebas:todas', dado: '1d4' }]) } },
+    { nombre: 'Dedicación', texto: '1d4 a sus salvaciones durante 24 horas', conjuro: { tipo: 'mejora', pendiente: undefined, efecto: efecto('Ceremony: dedicación', DIA, [{ objetivo: 'salv:todas', dado: '1d4' }]) } },
+    { nombre: 'Boda', texto: '+2 a la CA de los dos durante 7 días, a 30 pies uno del otro', conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 2 }, pendiente: undefined, efecto: efecto('Ceremony: boda', 7 * DIA, [{ objetivo: 'ca', valor: 2 }, nota('Solo mientras estén a 30 pies uno del otro')]) } },
+    { nombre: 'Expiación', texto: 'Con Perspicacia CD 20, recupera su alineamiento', conjuro: { pendiente: 'Tira Sabiduría (Perspicacia) CD 20' } },
+    { nombre: 'Agua bendita', texto: 'Un vial de agua pasa a ser agua bendita', conjuro: { objetivos: { tipo: 'yo', base: 1 }, pendiente: 'Añade el vial de agua bendita al inventario' } },
+    { nombre: 'Rito fúnebre', texto: 'El cadáver no puede volver como muerto viviente en 7 días', conjuro: { objetivos: { tipo: 'punto', base: 1 }, pendiente: undefined } },
+  ],
   'bones of the earth': [
     { nombre: 'Al aire libre', texto: 'Quien falle sube 30 pies' },
     { nombre: 'Contra un techo', texto: 'Quien falle recibe 6d6 y queda apresado', tiradas: [{ tipo: 'dano', formula: '6d6', etiqueta: 'contundente' }] },
@@ -29,21 +45,31 @@ const FORMAS: Record<string, ModoConjuro[]> = {
   ],
   'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
   'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
-  // Solo en 2014: «You can use this spell to banish an unwilling creature to another plane» (ver `SOLO_SI`)
-  'plane shift': [
-    { nombre: 'Viajar', texto: 'Tú y hasta ocho criaturas que quieran, cogidas de la mano, a otro plano', tiradas: [], conjuro: { tipo: 'utilidad', objetivos: { tipo: 'aliado', base: 9 }, pendiente: 'El Máster os lleva al otro plano' } },
-    { nombre: 'Desterrar', texto: 'Ataque de conjuro a quien toques: si le das y falla CAR, acaba en otro plano', conjuro: { pendiente: undefined } },
-  ],
   "tasha's otherworldly guise": [
     disfraz('Planos Inferiores', 'Inmune a fuego y veneno, y a estar envenenado', ['fuego', 'veneno'], 'envenenado'),
     disfraz('Planos Superiores', 'Inmune a radiante y necrótico, y a estar hechizado', ['radiante', 'necrótico'], 'hechizado'),
   ],
 };
-/** Las formas que solo tiene una edición se reconocen por su texto. */
-const SOLO_SI: Record<string, RegExp> = { 'plane shift': /banish an unwilling creature/i };
+const MEJORAS: [Caracteristica, string, string?][] = [['fue', 'Fuerza', 'puede cargar el doble'], ['des', 'Destreza', 'no le hace daño caer 20 pies o menos'], ['con', 'Constitución', '2d6 PV temporales'], ['int', 'Inteligencia'], ['sab', 'Sabiduría'], ['car', 'Carisma']];
+/** Las formas que cambian con la edición: se reconoce por su texto, que es lo que lleva el conjuro guardado en la ficha. */
+const SEGUN_TEXTO: Record<string, (texto: string) => ModoConjuro[] | undefined> = {
+  // «You can use this spell to banish an unwilling creature to another plane»: solo en 2014
+  'plane shift': (t) => (/banish an unwilling creature/i.test(t) ? VIAJE : undefined),
+  // En 2014, tres de ellas dan algo más que la ventaja; en 2024 no hay Constitución
+  'enhance ability': (t) => {
+    const de2014 = /bear's endurance/i.test(t);
+    return MEJORAS.filter(([k]) => de2014 || k !== 'con').map(([k, nombre, mas]) => ({
+      nombre, texto: `Ventaja en pruebas de ${nombre}${de2014 && mas ? `; ${mas}` : ''}`,
+      conjuro: { elige: undefined, pendiente: undefined, efecto: efecto(`Enhance Ability: ${nombre}`, 3600, [
+        { objetivo: 'ventaja', texto: `pruebas de ${nombre}`, aplicaA: [`prueba:${k}`, ...HABILIDADES.filter(([, , car]) => car === k).map(([hab]) => `hab:${hab}` as const), ...(k === 'des' ? ['iniciativa' as const] : [])] },
+        ...(de2014 && mas && k !== 'con' ? [nota(`${mas[0].toUpperCase()}${mas.slice(1)}`)] : []),
+      ], de2014 && k === 'con' ? { pvTemporales: { formula: '2d6' } } : {}) },
+    }));
+  },
+};
 const conFormas = (h0: HabilidadPj): HabilidadPj => {
   const h = conTransformacion(h0), clave = h.nombre.trim().toLowerCase();
-  const modos = h.conjuro && !h.conjuro.modos && (SOLO_SI[clave]?.test(h.descripcion ?? '') ?? true) ? FORMAS[clave] : undefined;
+  const modos = h.conjuro && !h.conjuro.modos ? FORMAS[clave] ?? SEGUN_TEXTO[clave]?.(h.descripcion ?? '') : undefined;
   if (!modos) return h;
   const conjuro = { ...h.conjuro!, modos };
   // Si cada forma dice lo suyo (o nada), lo que quedaba a mano sobra ya antes de elegir
