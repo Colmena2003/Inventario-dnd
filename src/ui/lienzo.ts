@@ -70,5 +70,3 @@ export const CtxLienzo = createContext<Lienzo>({ escala: 1, ancho: ANCHO_MIN, al
 
 export const useLienzo = () => useContext(CtxLienzo);
 
-/** Lo que sobra respecto al diseño de 1920. */
-export const useAnchoExtra = () => useLienzo().ancho - ANCHO_MIN;

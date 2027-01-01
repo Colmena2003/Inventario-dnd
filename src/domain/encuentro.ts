@@ -4,7 +4,6 @@
 // Preparar las instancias tira los dados; la acción lleva las instancias ya hechas, así que repetirla da lo mismo.
 
 import { siempreInvisible } from './invisibles';
-import { claveCondicion } from './actor';
 import { azar } from './dados';
 import { espacioDeTexto } from './distancias';
 import type { Criatura, Estado, Instancia } from './tipos';
@@ -178,5 +177,3 @@ export function retirarDerrotadas(e: Estado, ahora = Date.now()): Estado {
   };
 }
 
-/** ¿Tiene esa condición? (por su clave: «Envenenado» y «envenenado» son la misma). */
-export const tieneCondicion = (i: Pick<Instancia, 'condiciones'>, c: string) => i.condiciones.some((x) => claveCondicion(x) === claveCondicion(c));

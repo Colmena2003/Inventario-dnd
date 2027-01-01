@@ -8,7 +8,6 @@
 
 
 /* Paso central */
-.cr-paso { min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 12px; display: flex; flex-direction: column; gap: 14px; scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
 .cr-bloque { padding: 14px 18px 16px; border: 1px solid var(--fx-borde); background: rgb(from var(--fx-foso) r g b / .6); }
 .cr-bloque > header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .cr-bloque h3 { margin: 0; font: 600 18px var(--f-titulo); letter-spacing: .06em; color: var(--fx-titulo); }
@@ -23,10 +22,6 @@
 .cr-cuenta.ok { color: var(--fx-oro-claro); }
 .cr-cuenta.mal { color: #ef5a55; }
 .cr-vacio { padding: 14px; font: italic 15px var(--f-texto); color: var(--texto-3); }
-.cr-texto { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 16px; border: 1px solid var(--fx-borde); background: linear-gradient(180deg, var(--fx-cuero), var(--fx-foso)); scrollbar-color: var(--t-5e4c2c) var(--t-0d0b09); }
-.cr-texto h4 { margin: 0 0 4px; font: 600 18px var(--f-titulo); color: var(--fx-titulo); }
-.cr-texto p { margin: 0 0 8px; font: 15px/1.45 var(--f-texto); color: var(--fx-marfil); }
-.cr-texto .cr-texto-sub { font: 14px var(--f-datos); color: var(--fx-apagado); }
 
 /* Elecciones: reparto y habilidades */
 .cr-eleccion { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--fx-borde); display: flex; flex-direction: column; gap: 8px; }

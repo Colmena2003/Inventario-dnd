@@ -1353,5 +1353,3 @@ const ANTERIORES: Novedad[] = [
 
 export const NOVEDADES: Novedad[] = ordenarNovedades([...SUELTAS, ...ANTERIORES]);
 
-/** Para las pruebas: las sueltas por separado. */
-export const NOVEDADES_SUELTAS = SUELTAS;

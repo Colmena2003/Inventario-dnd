@@ -27,7 +27,6 @@ import type { Tienda, Trato } from './tiendas';
 import type { Estado, Habilidad } from './tipos';
 
 export type CriterioTirada = 'cd' | 'pct';
-export const NOMBRE_CRITERIO: Record<CriterioTirada, string> = { cd: 'd20 + habilidad contra CD', pct: 'Porcentaje (d100)' };
 
 /** Lo público de una tirada de tienda: lo ve el jugador. */
 export interface TiradaTienda {

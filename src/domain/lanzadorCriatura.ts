@@ -23,12 +23,6 @@ import type { Criatura, EfectoTemporal, Estado, HabilidadPj, Instancia, Personaj
 /** El id del efecto que ajusta la CD y el ataque de la sombra a los de la ficha (no sale de la sombra). */
 const AJUSTE = 'sombra-ajuste';
 
-/** ¿Este actor es una criatura que lanza conjuros? */
-export const esLanzadorCriatura = (e: Estado, id: string) => {
-  const i = instancia(e, id);
-  return !!(i && plantillaDe(e, i)?.lanzador);
-};
-
 /**
  * «Cone of Cold (level 9 version)», «Charm Person (as a 3rd-level spell)»: su ficha lo lanza siempre a ese nivel. La nota
  * va delante de su descripción (`conjuroDeRef`), así que vale también para las criaturas guardadas de antes.

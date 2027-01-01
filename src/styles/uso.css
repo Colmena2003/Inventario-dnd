@@ -3,14 +3,8 @@
 .anadir:hover { border-color: var(--oro); color: var(--oro-claro); }
 
 /* Tooltip y editor de objetos */
-.tt-usar { padding: 6px 10px; border: 1px dashed var(--t-4d3e25); font: 14px var(--f-datos); color: var(--t-ecd593); text-align: center; }
 .ed-usar { display: flex; align-items: center; gap: 8px; }
 .ed-usar select { height: 40px; padding: 0 10px; border: 1px solid var(--borde-suave); background: var(--t-0b0907); color: var(--texto); font: 15px var(--f-datos); }
-
-/* Usos de rasgos */
-.rasgo-usos { min-width: 58px; height: 26px; padding: 0 8px; border: 1px solid var(--t-4d3e25); border-radius: var(--corte-s); corner-shape: bevel; background: var(--t-0e0b09); color: var(--t-ecd593); font: 600 14px var(--f-datos); cursor: pointer; }
-.rasgo-usos:hover { border-color: var(--oro); }
-.rasgo-usos.agotado { color: var(--t-8a7f6c); border-style: dashed; }
 
 /* Diálogo de efecto: un editor más pequeño */
 .editor.dialogo-efecto { left: calc(50% - 550px); top: 110px; width: 1100px; height: 860px; }
@@ -34,9 +28,6 @@
 .hab-pj.n2 { border-color: var(--oro); color: var(--t-f1dfb0); background: var(--t-1d1710); }
 .hab-marca { width: 22px; color: var(--oro-claro); font-size: 13px; letter-spacing: -1px; }
 .hab-car { margin-left: auto; font-size: 13px; color: var(--t-7d725f); letter-spacing: .08em; }
-.rasgos-pj { display: flex; flex-direction: column; gap: 8px; }
-.rasgo-pj { display: grid; grid-template-columns: 110px 1fr 150px 70px 70px 170px 40px; gap: 8px; align-items: center; }
-.rasgo-pj.cab { font: 600 13px var(--f-datos); letter-spacing: .1em; text-transform: uppercase; color: var(--t-a99d86); }
 .pj-previa .previa-nombre { font: 600 20px var(--f-titulo); color: var(--t-eedcb0); }
 .pj-previa span { font: 15px var(--f-datos); color: var(--texto-2); }
 .salv-pj { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
@@ -56,13 +47,9 @@
 .party-dialogo code { padding: 1px 5px; background: var(--t-0b0907); border: 1px solid var(--t-2c2419); font-size: 14px; color: var(--oro-claro); }
 .party-codigo { align-self: center; padding: 10px 28px; border: 1px solid var(--oro); font: 700 40px/1 var(--f-titulo); letter-spacing: .25em; color: var(--t-f2e6c8); text-shadow: 0 0 16px rgb(from var(--t-e2c27a) r g b / .35); }
 .party-enlace { display: flex; gap: 10px; }
-.party-enlace input, .party-opciones input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--borde-suave); background: var(--t-0b0907); color: var(--texto); font: 16px var(--f-datos); outline: none; }
+.party-enlace input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--borde-suave); background: var(--t-0b0907); color: var(--texto); font: 16px var(--f-datos); outline: none; }
 .party-enlace .btn { display: flex; align-items: center; gap: 8px; }
 .party-enlace .btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.party-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.party-opciones > * { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--t-2c2419); background: rgba(0, 0, 0, .25); }
-.party-opciones p { text-align: left; font-size: 15px; }
-.party-opciones input { flex: none; font: 700 20px var(--f-titulo); letter-spacing: .2em; text-transform: uppercase; }
 
 /* Botones de daño y curación del panel de vida (Vida.tsx) */
 .btn.pv-dano { color: #ffd6d3; background: #2b0e0d; border: 1px solid #8e2420; }

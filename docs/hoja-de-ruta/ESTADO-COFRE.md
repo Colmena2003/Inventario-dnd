@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 109 del repaso general: limpieza.** Fuera unas 215 reglas de CSS de 114 clases que ya no ponía ninguna pantalla
+  y 20 funciones o tablas que no usaba nadie. Comparados los estilos y las cajas de 18 pantallas antes y después: iguales. Mirado sin
+  fallos: sesión larga (la memoria no crece), Atrás y recargar entre el Cofre y la Mesa, y que toda acción que no se puede diga por
+  qué. Sin SQL ni novedad: no se nota al jugar.
 - **2027-01-01 · Ronda 108 del repaso general: deshacer.** Unas 5.000 acciones al azar, cada una deshecha y rehecha, comparando la
   campaña entera. `reaccionarPv` quitaba «inconsciente» al deshacer un golpe aunque ya lo estuviera de antes (`alDeshacer`), y
   `motivoCambiado` tomaba `ultimoDueno`, que lo pone la app sola, por un cambio de otra persona. Sin SQL.

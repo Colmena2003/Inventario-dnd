@@ -11,8 +11,6 @@
 import { contenidoDe, mismoPropietario, moverObjeto, personajeDelJugador, primerNombre } from './reglas';
 import type { Estado, Objeto } from './tipos';
 
-export const esContenedor = (o: Objeto | undefined): o is Objeto & { contenedor: NonNullable<Objeto['contenedor']> } => !!o?.contenedor;
-
 export const bolsaDe = (e: Estado, o: Objeto) => (o.dentroDe ? e.objetos.find((x) => x.id === o.dentroDe) : undefined);
 
 /** Colores de bolsa para elegir (el borde de su casilla). */

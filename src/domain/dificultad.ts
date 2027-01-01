@@ -8,8 +8,6 @@
 
 import { pxPorDesafio } from './bestiario';
 import type { Edicion } from './ediciones';
-import { plantillaPropia } from './plantilla';
-import { nivelTotal } from './reglas';
 import type { Estado, Personaje } from './tipos';
 
 /** [5e 2014] Umbrales de PX por personaje: fácil, media, difícil, mortal. */
@@ -86,12 +84,6 @@ export function calcularEncuentro(niveles: number[], desafios: (string | number 
   let dificultad: Dificultad2024 = px > u[2] ? 'por-encima' : px > u[1] ? 'alta' : px > u[0] ? 'moderada' : px >= u[0] * 0.5 ? 'baja' : 'trivial';
   if (!px) dificultad = 'trivial';
   return { edicion, px, pxDificultad: px, multiplicador: 1, umbrales: ids.map((id, k) => ({ id, nombre: NOMBRES[id], px: u[k] })), dificultad, nombre: NOMBRES[dificultad], sinDesafio };
-}
-
-/** El encuentro que hay ahora en el Combate: la party contra las criaturas que siguen en pie (o todas, con `todas`). */
-export function encuentroActual(e: Estado, o: { edicion: Edicion; todas?: boolean }): ResultadoEncuentro {
-  const criaturas = (e.instancias ?? []).filter((i) => o.todas || i.pvActual > 0);
-  return calcularEncuentro(e.personajes.map((p) => nivelTotal(p)), criaturas.map((i) => plantillaPropia(e, i)?.desafio), o.edicion);
 }
 
 /** PX a partes iguales (hacia abajo) entre esos personajes. */

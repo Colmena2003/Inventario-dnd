@@ -60,7 +60,6 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Las puertas abiertas de una escena (sus ids). */
 export type Abiertas = readonly string[] | undefined;
 
-export const esPuerta = (m: Muro) => !!m.puerta;
 export const abierta = (m: Muro, abiertas: Abiertas) => !!m.puerta && !!abiertas?.includes(m.id);
 
 /** Qué hace este muro con el movimiento, la vista o la luz (una puerta abierta no hace nada). */
