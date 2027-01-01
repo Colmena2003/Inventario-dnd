@@ -19,7 +19,7 @@ import { IconoDosPantallas, useDosPantallas } from '../DosPantallas';
 import { Estadisticas } from '../Estadisticas';
 import { UI } from '../iconos';
 import { ICONOS, JUEGO } from '../iconosJuego';
-import { BotonSync } from '../Marco';
+import { BotonSync, textoConexion } from '../Marco';
 import { ChipIdentidad } from '../Peticiones';
 import { Icono } from '../piezas';
 import { Recursos } from '../Recursos';
@@ -48,6 +48,18 @@ export const HERRAMIENTAS_MESA: { id: HerramientaMesa; label: string; titulo: st
   { id: 'pnj', label: 'PNJ', titulo: 'Personajes no jugadores', d: UI.persona, soloDm: true, herramienta: 'pnj' },
   { id: 'cofres', label: 'Cofres', titulo: 'Cofres de botín', d: JUEGO.cofre, soloDm: true, herramienta: 'cofres' },
 ];
+
+/** En la tira del tablero, que no lleva el código: solo sale mientras no hay conexión. */
+function SinConexion() {
+  const { sync } = useCofre();
+  if (sync.conexion !== 'sin-conexion') return null;
+  const [titulo, ...resto] = textoConexion(sync).split(' · ');
+  return (
+    <ItemIcono tip={titulo} detalle={resto.join(' · ') || 'Los demás no ven lo que haces. Se guarda aquí y se enviará al volver.'}>
+      <span className="mesa-boton sync-corte" role="status" aria-label={textoConexion(sync)} tabIndex={0}><span className="sync-punto" aria-hidden="true" /></span>
+    </ItemIcono>
+  );
+}
 
 export function Mesa({ onCofre, onParty, onQuien, onVerFicha, encima }: {
   onCofre: () => void; onParty: () => void; onQuien: () => void; onVerFicha: (id: string) => void;
@@ -85,6 +97,7 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, encima }: {
   );
   const sistema = (
     <>
+      <SinConexion />
       {dos.cabe && (
         <ItemIcono tip={dos.texto} detalle={dos.detalle}>
           <button type="button" className={`mesa-boton ${dos.partida ? 'on' : ''}`} aria-label={dos.texto} onClick={dos.alternar}><IconoDosPantallas /></button>

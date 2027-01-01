@@ -24,7 +24,7 @@ import { useEscape } from '../Dialogos';
 import { limitarZoom } from '../../tablero/camara';
 import { UI } from '../iconos';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
-import { TableroLienzo, type ControlTablero } from '../mesa/TableroLienzo';
+import { TableroLienzo, useFalloLienzo, type ControlTablero } from '../mesa/TableroLienzo';
 import { Esquinas, Icono } from '../piezas';
 import { BRUJULA, ICONO_MARCA } from './iconosAtlas';
 import { preguntar, useCerrarSinPerder } from '../preguntar';
@@ -75,7 +75,7 @@ export function Atlas({ abrir }: { abrir?: string }) {
 
   const control = useRef<ControlTablero | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [fallo, setFallo] = useState<string | null>(null);
+  const { fallo, setFallo, sinBajar } = useFalloLienzo();
   const [sinMapa, setSinMapa] = useState(false);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [moviendo, setMoviendo] = useState<MarcaAtlas | null>(null);
@@ -269,7 +269,7 @@ export function Atlas({ abrir }: { abrir?: string }) {
 
       <section className={`panel at-visor${moviendo ? ' moviendo' : ''}`}>
         <Esquinas />
-        {mapa && imagen ? (
+        {mapa && imagen ? !sinBajar && (
           <div className="at-lienzo" onContextMenu={clicDerecho} onPointerDown={alBajar} onPointerUp={alSubir}>
             <TableroLienzo vista={vista} escenaId={mapa.id} esDm={esDm} cuadricula={false} oyentes={oyentes} control={control} onFallo={setFallo} onSinMapa={setSinMapa} capa={capa} />
           </div>
@@ -281,7 +281,7 @@ export function Atlas({ abrir }: { abrir?: string }) {
             {esDm && <button type="button" className="at-placa pri" disabled={subiendo} onClick={() => archivo.current?.click()}><Icono d={UI.mas} />Añadir mapa</button>}
           </div>
         )}
-        {fallo && <p className="at-fallo">Este navegador no puede dibujar el mapa ({fallo}).</p>}
+        {fallo && <p className="at-fallo" role="alert">{sinBajar ? 'Se ha cortado la conexión mientras se cargaba el mapa. Se abrirá al volver.' : `Este navegador no puede dibujar el mapa (${fallo}).`}</p>}
         {sinMapa && !fallo && mapa && imagen && (
           <div className="mesa-tv-sinmapa" role="alert">
             No ha cargado la imagen del mapa.

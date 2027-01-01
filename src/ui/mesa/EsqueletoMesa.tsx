@@ -18,7 +18,7 @@ import { UI } from '../iconos';
 import { esApaisado, useLienzo } from '../lienzo';
 import { Icono } from '../piezas';
 import { BarraMano, useDisposicionBarra, useQuienBarra } from './BarraMano';
-import { TableroLienzo, type ControlTablero } from './TableroLienzo';
+import { TableroLienzo, useFalloLienzo, type ControlTablero } from './TableroLienzo';
 import { cancelarPeticion, usePeticionObjetivo } from './apuntarMesa';
 import { ponerMando } from './mandoMesa';
 import { dejarDeSenalar, senalar } from '../../store/senalado';
@@ -128,7 +128,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   useEnsenarToken(esDm);
   // El lienzo (B1): la escena de cada uno (sin escena, el tablero vacío), punteros, pings y la cámara del Máster
   const control = useRef<ControlTablero | null>(null);
-  const [fallo, setFallo] = useState<string | null>(null);
+  const { fallo, setFallo, sinBajar } = useFalloLienzo();
   const [sinMapa, setSinMapa] = useState(false);
   const tablero = useTablero(esDm, control);
   const { vista, preparando } = tablero;
@@ -313,7 +313,10 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
           <div className="mesa-tv-aviso" role="alert">
             <span className="mesa-eyebrow">Tablero</span>
             <h2>No se pudo abrir el tablero</h2>
-            <p className="mesa-pista">Este navegador no ha podido dibujar el mapa ({fallo}). Prueba con otro navegador o actualiza el que tienes.</p>
+            {sinBajar ? <>
+              <p className="mesa-pista">Se ha cortado la conexión mientras se cargaba. Se abrirá al volver.</p>
+              <button type="button" className="btn sec" onClick={() => setFallo(null)}>Reintentar</button>
+            </> : <p className="mesa-pista">Este navegador no ha podido dibujar el mapa ({fallo}). Prueba con otro navegador o actualiza el que tienes.</p>}
           </div>
         ) : !tablero.escena && (
           <p className="mesa-tv-aviso chico">

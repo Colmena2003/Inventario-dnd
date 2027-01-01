@@ -73,7 +73,7 @@ const TEXTO_CONEXION = {
 } as const;
 
 /** El estado de la conexión y, si hay cambios sin enviar, que están a salvo en este navegador. */
-function textoConexion(sync: { conexion: keyof typeof TEXTO_CONEXION; porEnviar: number }) {
+export function textoConexion(sync: { conexion: keyof typeof TEXTO_CONEXION; porEnviar: number }) {
   const n = sync.porEnviar;
   if (!n || sync.conexion === 'local') return TEXTO_CONEXION[sync.conexion];
   const cambios = n === 1 ? '1 cambio guardado' : `${n} cambios guardados`;
@@ -159,7 +159,7 @@ export function BotonSync({ onParty }: { onParty: () => void }) {
   return (
     <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
       <span className="sync-punto" aria-hidden="true" />
-      <span className="sync-t">{sync.codigo ?? 'Local'}</span>
+      <span className="sync-t">{sync.conexion === 'sin-conexion' ? TEXTO_CONEXION['sin-conexion'] : sync.codigo ?? 'Local'}</span>
     </button>
   );
 }
