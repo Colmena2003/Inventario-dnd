@@ -60,7 +60,7 @@ import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionA
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
 import { sumarPx } from './dificultad';
-import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, type ModoLuz } from './luzMano';
+import { aplicarLuz, edicionLuz, gastoEncender, motivoLuz, quemarLuces, type ModoLuz } from './luzMano';
 import { apuntarConjuroTurno, conjuroTurnoDe, cuentaGasto, gastar, gastarPorAtaque, gastarPorHabilidad, gastarMetaGratis, gastarPorObjeto, limpiarEconomia, moverse, darAtaques, hacerComunes, type ConArma, type Recurso } from './economia';
 import { gastarAtajo } from './atajosTirada';
 import { cogerMonedas, motivoAlcance, soltarMonedas, type SitioMapa } from './cosasMapa';
@@ -809,13 +809,14 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'mover-area': return moverAreaPisando(e, a.actorId, a.efectoId, a.plantilla);
     case 'color-area': return colorAreaEfecto(e, a.actorId, a.efectoId, a.color);
     case 'terminar-concentracion': return terminarConcentracion(e, a.personajeId);
-    case 'pasar-tiempo': return avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos);
+    // [5e] Y las antorchas y lámparas encendidas arden (luzMano.ts)
+    case 'pasar-tiempo': return quemarLuces(avanzarReloj(pasarTiempoCondiciones(pasarTiempo(e, e.personajes.map((p) => p.id), a.segundos).estado, a.segundos).estado, a.segundos), a.segundos).estado;
     case 'fijar-reloj': return fijarReloj(e, a.dia, a.hora, a.minuto ?? 0);
     case 'descansar':
       return (a.tiradas ?? []).reduce(
         (x, { tirada, entrada }) => ({ ...anotar(x, entrada), records: sumarTirada(x.records, tirada, { rasgo: 'Dados de golpe' }) }),
-        // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza
-        avanzarReloj(
+        // [5e] Un descanso corto dura 1 hora y uno largo, 8: el reloj de la campaña avanza y las luces encendidas arden
+        quemarLuces(avanzarReloj(
           // Al descansar se ponen al día los usos: los rasgos raciales de usos limitados de los personajes de antes
           // pasan a tener su contador (usosRaza.ts)
           // y las condiciones con duración de tiempo también bajan (pasar-tiempo hace lo mismo)
@@ -826,7 +827,7 @@ function reducir(e: Estado, a: Accion): Estado {
             a.plan.hechos, a.plan.tipo,
           ))),
           segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo),
-        ),
+        ), segundosDescanso(reglasMesaDe(e).descansos, a.plan.tipo)).estado,
       );
     case 'forma-salvaje': {
       const p = e.personajes.find((x) => x.id === a.personajeId);

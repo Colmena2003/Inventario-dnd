@@ -4,6 +4,7 @@ import clasesCompendio from '../data/compendio/clases.json';
 import { estadoInicial } from '../data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { huecoAlEquipar } from './compararEquipo';
+import { prepararDescanso } from './descanso';
 import { economiaDe } from './economia';
 import { hoja } from './hoja';
 import { lucesEnMano, lucesEnMochila } from './luzMano';
@@ -167,5 +168,63 @@ describe('Luz en la mano con un arma a dos manos (D-4)', () => {
     const conDaga = hacer(conAntorchas([daga]), { tipo: 'luz-mano', personajeId: pj1.id, objetoId: 'ant', modo: 'poner' });
     expect(ataques(conDaga).find((a) => a.objeto.nombre === 'Dagger')).toMatchObject({ valido: true });
     expect(ataques(conDaga).find((a) => a.objeto.nombre === 'Dagger')!.bloqueo).toBeUndefined();
+  });
+});
+
+describe('La luz de mano arde con el tiempo de la campaña', () => {
+  // [5e] PHB 2014 y 2024, «Torch»: «A torch burns for 1 hour» / «A Torch burns for 1 hour»
+  const texto = (id: string) => (objetosCompendio as { id: string; descripcion: string }[]).find((x) => x.id === id)!.descripcion;
+  const ponerla = (e: Estado) => hacer(e, { tipo: 'luz-mano', personajeId: pj1.id, objetoId: 'ant', modo: 'poner' });
+  const pasar = (e: Estado, segundos: number) => hacer(e, { tipo: 'pasar-tiempo', segundos }, dm);
+
+  it('la antorcha encendida se consume al cabo de 1 hora, en las dos ediciones', () => {
+    expect(texto('objeto:torch')).toMatch(/burns for 1 hour/);
+    expect(texto('objeto:torch-2024')).toMatch(/burns for 1 hour/);
+    for (const ed of ['2014', '2024'] as const) {
+      let e = ponerla(conAntorchas([], ed));
+      e = pasar(e, 30 * 60);
+      expect(enMano(e)?.quemada).toBe(1800);
+      expect(luz(e)).toHaveLength(1);
+      e = pasar(e, 30 * 60);
+      expect(enMano(e)).toBeUndefined();
+      expect(luz(e)).toHaveLength(0);
+      // Las otras nueve siguen en la mochila, sin estrenar
+      expect(lucesEnMochila(e, pj1.id)[0]).toMatchObject({ cantidad: 9 });
+      expect(lucesEnMochila(e, pj1.id)[0].quemada).toBeUndefined();
+    }
+  });
+
+  it('apagada no arde y guarda lo que ya había ardido', () => {
+    let e = pasar(ponerla(conAntorchas()), 40 * 60);
+    const id = enMano(e).id;
+    e = hacer(e, { tipo: 'luz-mano', personajeId: pj1.id, objetoId: id, modo: 'apagar' });
+    e = pasar(e, 8 * 3600);
+    expect(enMano(e)).toMatchObject({ apagada: true, quemada: 2400 });
+    e = hacer(e, { tipo: 'luz-mano', personajeId: pj1.id, objetoId: id, modo: 'encender' });
+    e = pasar(e, 20 * 60);
+    expect(enMano(e)).toBeUndefined();
+  });
+
+  it('un descanso corto (1 hora) también la consume; la lámpara dura 6 horas y se apaga sin aceite', () => {
+    expect(texto('objeto:lamp')).toMatch(/burns for 6 hours on a flask/);
+    let e = ponerla(conAntorchas());
+    const plan = prepararDescanso(e, [pj1.id], 'corto');
+    expect(plan.terminados.join()).toMatch(/Torch de Aldric \(se consume\)/);
+    e = hacer(e, { tipo: 'descansar', plan }, dm);
+    expect(enMano(e)).toBeUndefined();
+
+    let l = hacer(conAntorchas([objeto('lam', 'Lamp')]), { tipo: 'luz-mano', personajeId: pj1.id, objetoId: 'lam', modo: 'poner' });
+    l = pasar(l, 5 * 3600);
+    expect(lucesEnMano(l, pj1.id)[0]).toMatchObject({ nombre: 'Lamp', quemada: 5 * 3600 });
+    l = pasar(l, 3600);
+    expect(lucesEnMano(l, pj1.id)[0]).toMatchObject({ nombre: 'Lamp', apagada: true, quemada: 0 });
+    expect(lucesDeActor(l, pj1.id)).toHaveLength(0);
+  });
+
+  it('lo que no es una luz encendida en la mano no cambia', () => {
+    const e = conAntorchas();
+    const tras = pasar(e, 3 * 3600).objetos.find((o) => o.id === 'ant')!;
+    expect(tras).toMatchObject(e.objetos.find((o) => o.id === 'ant')!);
+    expect(tras.quemada).toBeUndefined();
   });
 });

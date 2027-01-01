@@ -42,6 +42,7 @@ import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { ConArma, Recurso } from '../../domain/economia';
 import { prepararContrahechizo, reaccionesDe } from '../../domain/reacciones';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
+import { quemarLuces } from '../../domain/luzMano';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
 import type { AreaRegistro } from './registro';
@@ -283,7 +284,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
 
     const tiempo = (segundos: number) => {
       if (b.hacer({ tipo: 'pasar-tiempo', segundos }, { avisar: true })) return [];
-      return pasarTiempo(estado, estado.personajes.map((p) => p.id), segundos).terminados;
+      return [...pasarTiempo(estado, estado.personajes.map((p) => p.id), segundos).terminados, ...quemarLuces(estado, segundos).acabadas];
     };
 
     /** Lo que hace la acción al pararse los dados: si el motivo dice que no se hizo, la promesa falla (el aviso ya salió). */
