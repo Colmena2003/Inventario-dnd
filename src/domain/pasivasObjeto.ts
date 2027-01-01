@@ -33,6 +33,10 @@ const aviso = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], des
 const salva = (id: string, nombre: string, disparo: EfectoAtaque['disparo'], car: 'fue' | 'con' | 'sab', cd: number, alFallar: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
   ({ id: `magico-${id}`, nombre, disparo, tipo: 'salvacion', salvacion: { car, cd, alFallar }, ...mas });
 
+const deja = (nombre: string, car: 'fue' | 'con' | 'sab', cd: number, condicion: string, mas: Partial<EfectoAtaque> = {}): EfectoAtaque =>
+  ({ id: `magico-${condicion.toLowerCase()}`, nombre, disparo: 'impacto', tipo: 'condicion', condicion, salvacion: { car, cd }, ...mas });
+const MAZA_DISRUPTIVA = salva('destruye', 'Destruir (infernal o muerto viviente con 25 PV o menos)', 'dano', 'sab', 15, 'destruido', { salvacion: { car: 'sab', cd: 15, alFallar: 'destruido', exito: 'asustado hasta el final de tu próximo turno' } });
+
 /** El daño que se paga con una carga del arma: se resta al tirarlo (TirarArma.tsx, habilidadesObjeto.ts). */
 export const CONDICION_CARGA = 'gastando 1 carga';
 /** «You can expend up to 3 of its charges. For each charge you expend, the target takes an extra 1d6 force damage». */
@@ -155,7 +159,22 @@ const TABLA: Record<string, Entrada> = {
   dragonlance: { extras: [{ dado: '3d6', tipo: 'fuerza', condicion: 'contra dragones' }] },
   'dwarven thrower': { 2014: { extras: [{ dado: '1d8', condicion: 'al lanzarlo' }] }, 2024: { extras: [{ dado: '1d8', tipo: 'fuerza', condicion: 'al lanzarlo' }] } },
   oathbow: { mods: [nota('Contra tu enemigo jurado: ventaja y sin cobertura parcial ni desventaja por distancia. Mientras viva, desventaja con otras armas')], extras: [{ dado: '3d6', tipo: 'perforante', condicion: 'contra tu enemigo jurado' }] },
-  'mace of disruption': { efectos: [salva('destruye', 'Destruir (infernal o muerto viviente con 25 PV o menos)', 'dano', 'sab', 15, 'destruido', { salvacion: { car: 'sab', cd: 15, alFallar: 'destruido', exito: 'asustado hasta el final de tu próximo turno' } })] },
+  'mace of disruption': { efectos: [MAZA_DISRUPTIVA] },
+  "saint markovia's thighbone": { efectos: [MAZA_DISRUPTIVA] },
+  'sling of giant felling': { efectos: [deja('Derribar (solo gigantes)', 'con', 18, 'Derribado')] },
+  'staff of the rooted hills': { efectos: [deja('Enredaderas espectrales', 'fue', 12, 'Apresado', { dura: 'inicioTuyo', descripcion: 'Solo la primera vez que aciertas con él en tu turno' })] },
+  'ruinous flail': { mods: [nota('Hace el doble de daño a objetos y estructuras')], efectos: [deja('Ruina', 'con', 15, 'Envenenado', { dura: 60, repite: true, porTurno: { momento: 'inicio', formula: '2d4', tipoDano: 'necrotico' }, descripcion: 'Una vez hasta el amanecer. Mientras siga envenenado, 2d4 necrótico al empezar cada uno de sus turnos' })] },
+  'baleful talon': { efectos: [salva('fulgor', 'Fulgor enfermizo (solo con un 19 o un 20)', 'impacto', 'con', 15, '', { formula: '6d6', etiqueta: 'necrótico', salvacion: { car: 'con', cd: 15, mitad: true }, descripcion: 'Si lo deja a 0 PV, se deshace en polvo' })] },
+  'storm boomerang': { extras: [{ dado: '3d4', tipo: 'trueno', condicion: 'si está cargado' }], efectos: [deja('Aturdir (si está cargado)', 'con', 10, 'Aturdido', { dura: 'finSuyo' })] },
+  'sword of zariel': {
+    mods: [nota('Los infernales tienen desventaja al atacar dentro de su luz brillante')],
+    extras: [{ dado: '2d8', tipo: 'radiante', condicion: 'con una mano' }, { dado: '3d10', tipo: 'radiante', condicion: 'con las dos manos' }],
+    efectos: [deja('Resplandor abrasador (solo malvados)', 'con', 17, 'Cegado', { dura: 'finSuyo' })],
+  },
+  'mind lash': { efectos: [salva('mente', 'Azote mental (solo en manos de un azotamentes)', 'dano', 'sab', 15, 'desventaja en salvaciones de INT, SAB y CAR durante 1 minuto; repite al acabar cada turno')] },
+  orcsplitter: { efectos: [salva('orcos', 'Partir orcos (solo orcos)', 'critico', 'con', 17, 'cae a 0 PV')] },
+  'stonemaker war pick': { efectos: [deja('Petrificar (menos de 100 PV)', 'con', 15, 'Petrificado', { disparo: 'critico', dura: 8 * 3600, descripcion: 'Gasta una de sus 1d6 + 1 cargas' })] },
+  hazirawn: { efectos: [aviso('herida', 'No puede recuperar PV', 'impacto', 'Durante 1 minuto. Al final de cada turno suyo salva Constitución CD 15 para acabarlo')] },
   'mace of smiting': { mods: [nota('Contra constructos, su bono es +3')], efectos: [al20('7', 'contundente', '14 si es un constructo; si le quedan 25 PV o menos, queda destruido')] },
   'nine lives stealer': { efectos: [salva('vidas', 'Robar la vida (menos de 100 PV)', 'critico', 'con', 15, 'muere, y la espada gasta una carga', { descripcion: 'No afecta a constructos ni a muertos vivientes' })] },
   'sword of life stealing': {
@@ -223,18 +242,20 @@ const alDia = (m: Modificador): Modificador => {
   const v = m.objetivo === 'nota' ? VELOCIDAD.exec(m.texto ?? '')?.[1].toLowerCase() : undefined;
   return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v === 'nado' ? 'nadar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
 };
+/** Orcsplitter: «can't be frightened while you're not incapacitated» se leyó también como inmune a incapacitado. */
+const sobra = (o: ObjetoLeido, m: Modificador) => m.objetivo === 'inmuneCondicion' && m.texto === 'incapacitado' && clave(o.nombre ?? '') === 'orcsplitter';
 const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia', 'inmunidad', 'inmuneCondicion'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
 
 /** Sus modificadores, con los que le faltan. */
 export function modsDeObjeto(o: ObjetoLeido): Modificador[] {
-  const suyos = (o.modificadores ?? []).map(alDia);
+  const suyos = (o.modificadores ?? []).filter((m) => !sobra(o, m)).map(alDia);
   return [...suyos, ...(de(o)?.mods ?? []).filter((m) => !suyos.some((x) => esLoMismo(x, m)))];
 }
 
 /** El objeto con todo lo que hace siempre: lo suyo y lo que dice su nombre. El mismo si no hay nada que añadir. */
 export function conPasivas<T extends ObjetoLeido>(o: T): T {
   const x = de(o), mods = modsDeObjeto(o);
-  if (!x && mods.every((m, i) => m === o.modificadores?.[i])) return o;
+  if (!x && mods.length === (o.modificadores?.length ?? 0) && mods.every((m, i) => m === o.modificadores?.[i])) return o;
   const extras = (x?.extras ?? []).filter((d) => !o.danosExtra?.some((y) => y.dado === d.dado && y.condicion === d.condicion));
   const efectos = o.efectosAtaque?.length ? [] : (x?.efectos ?? []).map((ef) => (ef.etiqueta === '' ? { ...ef, etiqueta: o.tipoDano ?? '' } : ef));
   return {

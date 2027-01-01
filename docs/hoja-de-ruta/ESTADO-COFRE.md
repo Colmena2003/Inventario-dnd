@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-02 · Ronda 114 del repaso general: armas mágicas que hacen salvar.** Once entradas nuevas en `pasivasObjeto.ts`.
+  `EfectoAtaque` lleva `dura`, `repite` y `porTurno`, que `salvarEfecto` pasa a la condición; `salvacion.exito` sale en el registro al
+  superar. `sobra` quita a Orcsplitter la inmunidad mal leída. A mano: la munición (Walloping, Goading), porque el ataque no sabe qué
+  munición se gasta; «una vez hasta el amanecer» del Ruinous Flail y las cargas del Stonemaker. Sin SQL.
 - **2027-01-01 · Ronda 113 del repaso general: el veneno de un golpe, con «Que salve».** `salvarEfecto` (`domain/trasGolpe.ts`) admite
   el daño ya tirado (`dano` en `salvar-efecto`): entero al fallar, mitad o nada al superar, con las defensas del objetivo. Si el efecto
   ya se tiró a mano en la tarjeta, no se pide otra vez. Pruebas: `golpesDeClase.test.ts` y `mesa-topple.e2e.ts`. Sin SQL.

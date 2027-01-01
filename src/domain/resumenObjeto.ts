@@ -92,6 +92,8 @@ export function modsAgrupados(mods: Modificador[]): GrupoModsResumen[] {
   return r.sort((a, b) => orden.indexOf(a.grupo) - orden.indexOf(b.grupo));
 }
 
+const HASTA = { finSuyo: 'hasta el final de su próximo turno', inicioTuyo: 'hasta el inicio de tu próximo turno', finTuyo: 'hasta el final de tu próximo turno' };
+
 /** Lo que hace un efecto de ataque, en una frase corta. */
 export function detalleEfecto(ef: EfectoAtaque, cdConjuros?: number): string {
   const s = ef.salvacion;
@@ -99,7 +101,8 @@ export function detalleEfecto(ef: EfectoAtaque, cdConjuros?: number): string {
   return [
     ef.formula ? `${ef.formula}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}${ef.tipo === 'curacion' ? ' de curación' : ''}` : '',
     s ? `salvación de ${ABREV_CAR[s.car]}${cd != null ? ` CD ${cd}` : s.cdConjuros ? ' (CD de conjuros)' : ''}${s.mitad ? ' (mitad si la supera)' : ''}` : '',
-    ef.condicion ? `queda ${ef.condicion.toLowerCase()}` : '',
+    ef.condicion ? `queda ${ef.condicion.toLowerCase()}${ef.dura ? ` ${typeof ef.dura === 'number' ? (ef.dura >= 3600 ? `${ef.dura / 3600} h` : `${ef.dura / 60} min`) : HASTA[ef.dura]}` : ''}` : '',
+    ef.repite ? 'repite al acabar cada turno' : '',
     s?.alFallar ? `si falla: ${s.alFallar}` : '',
     ef.descripcion ?? '',
   ].filter(Boolean).join(' · ');
