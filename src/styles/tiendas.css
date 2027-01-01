@@ -183,6 +183,7 @@
   background: linear-gradient(180deg, var(--t-1b1611, #1b1611) 0%, var(--t-100d0a, #100d0a) 100%);
 }
 .dialogo.esc .esc-cara-ventana > header.esc-cab { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 0 4px 12px; border-bottom: 1px solid var(--t-2b241b); text-align: left; }
+.esc-titulo, .esc-dice { overflow-wrap: anywhere; }
 .esc-titulo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .esc-cab h2 { margin: 0; font: 600 26px/1.1 var(--f-titulo); letter-spacing: .05em; color: var(--t-eedcb0); }
 .esc-ciudad { display: inline-flex; align-items: center; gap: 8px; font: 15px var(--f-datos); color: var(--t-9d917b); }

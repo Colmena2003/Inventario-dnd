@@ -158,7 +158,8 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
     : espera ? `${espera.faltan === 1 ? 'Eres el siguiente' : `Te toca dentro de ${espera.faltan} turnos`}${espera.tras ? `, después de ${actorDe(estado, espera.tras)?.nombre}` : ''}`
     : 'Pasar turno (aún no es tu turno)';
 
-  const mando = (
+  // Quien mira no tiene turno que pasar: el reloj le salía apagado para siempre
+  const mando = rol?.tipo === 'espectador' ? null : (
     <div className="bm-mando">
       <button type="button" className={`bm-pasar ${listo ? 'listo' : ''} ${teToca ? 'brilla' : ''} ${espera ? 'espera' : ''} ${espera?.faltan === 1 ? 'pronto' : ''}`} disabled={!puedePasar} onClick={pasar} aria-label={espera ? tituloPasar : esDm ? 'Pasar turno' : 'Terminar mi turno'}
         {...info(() => fichaBoton(espera ? 'Esperando tu turno' : esDm ? 'Pasar turno' : 'Terminar mi turno', tituloPasar), 'izquierda')}>
@@ -198,7 +199,7 @@ export function BarraMano({ esDm, abierta, compacto, onAlternar, disposicion, on
               {a && <MovimientoBarra a={a} />}
             </div>
             {!a && (
-              <p className="mesa-vacio bm-sin">{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : rol?.tipo === 'espectador' ? 'Estás mirando la partida: la barra es de quien juega.' : 'Elige tu personaje para tener su barra de mano.'}</p>
+              <p className={`mesa-vacio bm-sin ${rol?.tipo === 'espectador' ? 'mira' : ''}`}>{esDm ? 'Pulsa una ficha del mapa para llevarla desde aquí. En combate, sale sola la de quien actúa.' : rol?.tipo === 'espectador' ? 'Estás mirando la partida: la barra es de quien juega.' : 'Elige tu personaje para tener su barra de mano.'}</p>
             )}
             {pj && <Armas p={pj} a={a} />}
             {pj && <Interruptores p={pj} />}
