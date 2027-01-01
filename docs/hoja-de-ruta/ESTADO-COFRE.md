@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 105 del repaso general: fotos que no se abren.** La ficha, el diario, el bestiario, el taller de criaturas, el
+  detalle de un objeto y los iconos de conjuro no decían nada si el navegador no sabía abrir la imagen (HEIC, archivo estropeado):
+  ahora avisan con `useAbrirImagen` (`ui/archivoImagen.ts`; su prueba impide `prepararImagen` a secas). `ui/soltarArchivos.ts`: soltar
+  un archivo fuera de las zonas que lo aceptan ya no lo abre en lugar de la app. Además, lo que cambiaba mientras subía la imagen se perdía al llegar
+  (el nombre de la campaña, un objeto, una criatura del bestiario, las compras de una tienda al ponerle fondo): ahora se pone sobre
+  lo último. Mirado sin fallos: almacenamiento del navegador lleno (ya avisaba), copias `.json` que no valen y atajos de teclado con Ctrl, escribiendo o con ventanas. Sin SQL.
 - **2027-01-01 · Ronda 104 del repaso general: la sección se recuerda.** `ui/seccion.ts`: la sección del Cofre va en `sessionStorage`
   (una por ventana) y en el historial del navegador. Recargar, también cuando la web se recarga sola por una versión nueva, deja
   donde se estaba, y Atrás va a la anterior; con una ventana abierta no cambia nada, para no perder lo escrito. Al salir de la

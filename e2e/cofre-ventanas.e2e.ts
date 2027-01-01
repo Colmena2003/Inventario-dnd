@@ -140,3 +140,40 @@ test('lo que se escribe en el diario sigue ahí al volver de otra pantalla', asy
   await ir('Diario');
   await expect(texto).toBeHidden();
 });
+
+test('una foto que no se puede abrir lo dice, y soltar un archivo fuera de sitio no saca de la página', async ({ page }) => {
+  await entrarComoDm(page);
+  await page.getByRole('button', { name: 'Secciones del cofre' }).click();
+  await page.locator('.cajon-item', { hasText: 'Diario' }).click();
+  await page.getByRole('button', { name: 'Nuevo documento' }).click();
+  await page.locator('.di-editor input[type=file]').setInputFiles({ name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no se abre') });
+  await expect(page.getByText('«foto.heic» no se puede abrir como imagen')).toBeVisible();
+  const parados = await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['x'], 'mapa.png', { type: 'image/png' }));
+    return ['dragover', 'drop'].map((t) => {
+      const e = new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer });
+      document.body.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+  });
+  expect(parados).toEqual([true, true]);
+});
+
+test('lo que se escribe mientras sube la portada de una campaña no se pierde', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Nueva campaña/ }).click();
+  const portada = page.locator('.camp-portada-campo input[type=file]'), nombre = page.getByLabel('Nombre de la campaña');
+  await portada.setInputFiles({ name: 'foto.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no se abre') });
+  await expect(page.getByRole('alert')).toContainText('no se puede abrir como imagen');
+  // Una subida lenta: la imagen tarda en abrirse
+  await page.evaluate(() => {
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v: string) { if (v.startsWith('blob:')) setTimeout(() => d.set!.call(this, v), 1000); else d.set!.call(this, v); } });
+  });
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 8; return c.toDataURL('image/png').split(',')[1]; });
+  await portada.setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await nombre.fill('La mina perdida');
+  await expect(page.getByRole('button', { name: 'Quitar portada' })).toBeVisible();
+  await expect(nombre).toHaveValue('La mina perdida');
+});

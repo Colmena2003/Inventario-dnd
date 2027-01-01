@@ -4,7 +4,7 @@
 // Un clic mete el objeto en la cesta (a la derecha, con el vendedor); allí se cambian las cantidades, se ve el total y lo
 // que queda en la bolsa, y «Comprar» lo compra al precio marcado sin esperar al Máster (accionesTiendas: responder-trato
 // «comprar»). Para regatear o vender, la pestaña «Trueque» de la cabecera. El Máster ve lo mismo, con sus botones.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
   categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, rebajasDe, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
@@ -435,8 +435,11 @@ function FondoMaster({ t }: { t: Tienda }) {
   const { hacerTiendas, prepararImagen } = useCofre();
   const avisar = useAvisar();
   const [subiendo, setSubiendo] = useState(false);
+  // La tienda de ahora, no la de antes de subir: lo que se compre mientras sube la imagen no se pisa
+  const viva = useRef(t);
+  viva.current = t;
   const guardar = (fondoUrl?: string) => {
-    const { fondoUrl: _f, ...resto } = t;
+    const { fondoUrl: _f, ...resto } = viva.current;
     return hacerTiendas({ tipo: 'guardar-tienda', tiendaId: t.id, datos: { ...resto, ...(fondoUrl ? { fondoUrl } : {}) } });
   };
   const subir = async (f: File) => {

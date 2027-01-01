@@ -34,6 +34,7 @@ import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from 
 import { Imagen } from './Imagen';
 import { EntradaNumero } from './EntradaNumero';
 import { norm, sinAcentos } from '../domain/texto';
+import { useAbrirImagen } from './archivoImagen';
 
 const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CARAS = [4, 6, 8, 10, 12] as const;
@@ -225,7 +226,7 @@ function VistaPrevia({ h, p, bonos }: { h: HabilidadPj; p: Personaje; bonos: Bon
 
 /** Elegir un icono: los del compendio, uno propio o ninguno. */
 function PanelIconos({ actual, onElegir, onCerrar }: { actual?: string; onElegir: (url: string | undefined) => void; onCerrar: () => void }) {
-  const { prepararImagen } = useCofre();
+  const abrirImagen = useAbrirImagen();
   const [lista, setLista] = useState<{ nombre: string; url: string }[] | null>(null);
   const [q, setQ] = useState('');
   const fichero = useRef<HTMLInputElement>(null);
@@ -246,7 +247,7 @@ function PanelIconos({ actual, onElegir, onCerrar }: { actual?: string; onElegir
       <header>
         <label className="ec-buscar"><Icono d={UI.lupa} size={14} /><input autoFocus value={q} placeholder="Buscar icono por conjuro…" aria-label="Buscar icono" onChange={(e) => setQ(e.target.value)} /></label>
         <button type="button" className="ec-mas" onClick={() => fichero.current?.click()}><Icono d={UI.camara} size={13} />Subir imagen</button>
-        <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onElegir(await prepararImagen(f, 256)); }} />
+        <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const url = f && await abrirImagen(f, 256); if (url) onElegir(url); }} />
         <button type="button" className="ec-mas" disabled={!actual} onClick={() => onElegir(undefined)}>Sin icono</button>
         <button type="button" className="ibtn" aria-label="Cerrar" onClick={onCerrar}><Icono d={UI.cruz} /></button>
       </header>

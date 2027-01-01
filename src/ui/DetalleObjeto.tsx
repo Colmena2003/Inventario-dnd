@@ -21,6 +21,7 @@ import { EditorHabilidadesObjeto } from './EditorHabilidadesObjeto';
 import { UI } from './iconos';
 import { Esquinas, Icono, ImagenObjeto } from './piezas';
 import { CabeceraObjeto, contextoObjeto, CuerpoObjeto, NOMBRE_SECCION, PieObjeto, seccionesCon, type SeccionObjeto } from './TarjetaObjeto';
+import { useAbrirImagen } from './archivoImagen';
 
 type Abierto = { objetoId: string } | { fichaId: string };
 
@@ -32,7 +33,10 @@ function textoAcceso(o: Partial<Objeto>): string {
 }
 
 export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCerrar: () => void; onAviso: (t: string, error?: boolean) => void }) {
-  const { estado, actor, guardarObjeto, cambiarImagenFicha, prepararImagen, usar, mover, ocultar, sinPermiso } = useCofre();
+  const { estado, actor, guardarObjeto, cambiarImagenFicha, usar, mover, ocultar, sinPermiso } = useCofre();
+  const abrirImagen = useAbrirImagen();
+  // Lo que cambie del objeto mientras sube la imagen no se pisa
+  const ponerViva = useRef<(url: string) => void>(() => {});
   const bolsas = useBolsas();
   const sintonia = useSintonia();
   const editor = useEditor();
@@ -46,14 +50,15 @@ export function Detalle({ abierto, onCerrar, onAviso }: { abierto: Abierto; onCe
 
   const imagen = async (f: File | undefined) => {
     if (!f) return;
-    const url = await prepararImagen(f);
-    ponerImagen(url);
+    const url = await abrirImagen(f);
+    if (url) ponerViva.current(url);
   };
   const ponerImagen = (url: string | undefined) => {
     const fichaId = ficha?.id ?? objeto?.fichaId;
     if (fichaId) cambiarImagenFicha(fichaId, url);
     else if (objeto) guardarObjeto({ ...objeto, imagenUrl: url }, false);
   };
+  ponerViva.current = ponerImagen;
 
   return (
     <>
