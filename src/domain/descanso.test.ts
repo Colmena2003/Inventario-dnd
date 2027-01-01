@@ -108,3 +108,22 @@ describe('descansos', () => {
     }
   });
 });
+
+describe('Resumen del descanso con dos personajes del mismo nombre', () => {
+  it('quien cambia de personaje («Mérida» y «Mérida de DunBroch») no se lleva las líneas del otro', async () => {
+    const { migrar } = await import('./objetos');
+    const { estadoInicial } = await import('../data/semilla');
+    const { nombreEnDescanso, prepararDescanso } = await import('./descanso');
+    const e0 = migrar(estadoInicial());
+    const [a, b, c] = e0.personajes;
+    const e = { ...e0, personajes: e0.personajes.map((p) => (p.id === a.id ? { ...p, nombre: 'Mérida', pvActual: 1 } : p.id === b.id ? { ...p, nombre: 'Mérida de DunBroch' } : p)) };
+    expect(nombreEnDescanso(e, e.personajes[0])).toBe('Mérida');
+    expect(nombreEnDescanso(e, e.personajes[1])).toBe('Mérida de DunBroch');
+    // Uno que no comparte nombre sigue con el primero
+    expect(nombreEnDescanso(e, { id: c.id, nombre: 'Ariel la Sirena' })).toBe('Ariel');
+    const plan = prepararDescanso(e, e.personajes.map((p) => p.id), 'largo');
+    const deMerida = plan.textos.filter((t) => t.startsWith('Mérida:'));
+    expect(deMerida.some((t) => /PV 1 →/.test(t))).toBe(true);
+    expect(plan.textos.filter((t) => t.startsWith('Mérida de DunBroch:')).some((t) => /PV 1 →/.test(t))).toBe(false);
+  });
+});

@@ -217,6 +217,16 @@ export function resistenciaCelestial(e: Estado, p: Personaje, conQuien: readonly
   return [[p.id, nivel + car] as [string, number], ...otros.map((id): [string, number] => [id, Math.floor(nivel / 2) + car])].filter(([, n]) => n > 0);
 }
 
+/**
+ * Cómo se llama a cada uno en el resumen del descanso: por su primer nombre, salvo que otro personaje de la party lo
+ * comparta («Mérida» y «Mérida de DunBroch», al cambiar de personaje): entonces, entero. La ventana reparte las líneas
+ * por este nombre.
+ */
+export function nombreEnDescanso(e: Pick<Estado, 'personajes'>, p: Pick<Personaje, 'id' | 'nombre'>): string {
+  const corto = primerNombre(p.nombre);
+  return e.personajes.some((x) => x.id !== p.id && primerNombre(x.nombre) === corto) ? p.nombre.trim() : corto;
+}
+
 export function prepararDescanso(
   e: Estado, ids: string[], tipo: Descanso, gastos: Record<string, GastoDados> = {},
   rng?: () => number, generar: (caras: number) => number = azar,
@@ -250,7 +260,7 @@ export function prepararDescanso(
   const dormidos = descansarEfectos(descansarHambre(e, hechos, tipo, hambre).estado, hechos, tipo).estado;
   const tras = tipo === 'largo' ? descansarAgotamiento(dormidos, hechos) : dormidos;
   for (const p of pjs) {
-    const n = primerNombre(p.nombre);
+    const n = nombreEnDescanso(e, p);
     const alDespertar = hoja(tras, tras.personajes.find((x) => x.id === p.id)!);
     const max = alDespertar.pvMax.total;
     if (alDespertar.saciedad.pvMitad && !hoja(e, p).saciedad.pvMitad) textos.push(`${n}: se queda sin saciedad, PV máximos ${max} hasta que coma`);
@@ -274,7 +284,7 @@ export function prepararDescanso(
       const mayor = (p.habilidades ?? []).some((x) => /^(greater portent|presagio mayor)$/i.test(x.nombre.trim()));
       const dados = Array.from({ length: mayor ? 3 : 2 }, () => generar(20));
       presagios.push({ personajeId: p.id, habilidadId: h.id, dados });
-      textos.push(primerNombre(p.nombre) + ': Presagio ' + dados.join(', '));
+      textos.push(nombreEnDescanso(e, p) + ': Presagio ' + dados.join(', '));
     }
   }
   // [5e, las dos ediciones] Celestial Resilience: PV temporales al acabar cualquier descanso, para él y hasta cinco más
@@ -283,9 +293,9 @@ export function prepararDescanso(
     if (!(p.habilidades ?? []).some((x) => !x.conjuro && norm(x.nombre) === 'celestial resilience')) continue;
     for (const [id, n] of resistenciaCelestial(e, p, hechos)) temporales[id] = Math.max(temporales[id] ?? 0, n);
   }
-  for (const [id, n] of Object.entries(temporales)) textos.push(`${primerNombre(e.personajes.find((p) => p.id === id)!.nombre)}: ${n} PV temporales`);
+  for (const [id, n] of Object.entries(temporales)) textos.push(`${nombreEnDescanso(e, e.personajes.find((p) => p.id === id)!)}: ${n} PV temporales`);
   const heroicas = tipo === 'largo' ? pjs.filter(heroicaAlDescansar).map((p) => p.id) : [];
-  for (const id of heroicas) textos.push(`${primerNombre(e.personajes.find((p) => p.id === id)!.nombre)}: Inspiración heroica`);
+  for (const id of heroicas) textos.push(`${nombreEnDescanso(e, e.personajes.find((p) => p.id === id)!)}: Inspiración heroica`);
   return { tipo, hechos, bloqueados, recarga, curas, textos, terminados, ...(presagios.length ? { presagios } : {}), ...(Object.keys(temporales).length ? { temporales } : {}), ...(heroicas.length ? { heroicas } : {}) };
 }
 
