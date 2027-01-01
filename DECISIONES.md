@@ -46,3 +46,10 @@ de ruta por ordenador, que pasan a `docs/archivo/`.
 - El registro de partida empieza cerrado al cargar y Escape lo cierra. «Homebrew» se queda así.
 - No se protege en el servidor que un jugador tramposo escriba otros campos de una ficha ajena con acciones como
   «monedas»: «somos amigos».
+
+**Tras la segunda vuelta de la auditoría (2027-01-01).** Decidido por la dueña (`docs/auditoria/2026-12-31/`):
+- «Para» del registro vale también para las tiradas: con un privado elegido, la tirada solo la ven quien tira y a quien va
+  (como «/gmroll»), no rueda en las demás pantallas y no cuenta para los récords.
+- Las fichas ya creadas con el escudo en la mano del arma se corrigen solas al cargar (solo si en la otra mano hay un arma).
+- La salvación del enemigo se sigue enseñando como ahora. La trastienda abierta es para toda la party, y el aviso lo dice.
+  Tras una tirada de tienda, la jugadora ve «Éxito» o «Fallo», nunca la CD ni el %: solo llegan al Máster.

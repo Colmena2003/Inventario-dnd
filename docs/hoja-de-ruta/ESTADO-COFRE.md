@@ -55,6 +55,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   (`tamanoVisto`, campo opcional en `Instancia`), Shield contra Magic Missile (`inmuneConjuro.ts`) y broche, nombre oculto en la
   iniciativa, texto de salvación al final del turno; «Compra hecha» falsa, cesta y Diario que se perdían al recargar, tienda
   cerrada con gente dentro, trueques vacíos, «Al mapa» en casilla libre, textos. Sin SQL.
+  Decisiones de la dueña del 2027-01-01, en la misma rama: tiradas privadas con el «Para» del registro (`Tirada.para`,
+  `privadaPara` en `registro.ts`; el servidor ya filtraba la columna `para`), escudo cambiado de mano al cargar
+  (`escudoEnLaOtraMano`, `objetos.ts`), aviso de la trastienda «a toda la party» y CD fuera del resultado que recibe el
+  jugador (solo en la fila secreta, `tiradasTienda.ts`). Comprobado con `e2e/auditoria/decisiones-2.ts`. Sin SQL; una copia
+  subida entera con la función del servidor de la 26 no conoce aún `para` en las tiradas (solo mensajes y pedidas).
 
 - **2026-12-28 · Peso y carga, opcional por campaña** (rama `cofre/peso-opcional`, sin SQL ni versión nueva del modelo). Encargo de la dueña. Herramienta
   `peso` (`domain/herramientas.ts`), encendida por defecto, también en las campañas de antes. Apagada: `limiteCargaDe` (`reglas.ts`) no pone tope al mover,
