@@ -69,7 +69,8 @@ describe('Lo que aún solo gasta su acción o su uso', () => {
   });
   it('opciones de clase', () => {
     const v = vacios('opcion');
-    expect(v.total).toBeGreaterThan(80);
+    // Las 20 metamagias ya no tienen receta propia: se eligen al lanzar (metamagia.ts)
+    expect(v.total).toBeGreaterThan(70);
     expect(v.vacios).toMatchInlineSnapshot(`
       [
         "2014 Elemental Attunement",

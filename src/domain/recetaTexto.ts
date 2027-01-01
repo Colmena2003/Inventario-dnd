@@ -3,6 +3,7 @@
 // hechicería…), tira sus dados y pide su salvación; lo demás que haga el rasgo va escrito en la tarjeta, para la mesa.
 // También las reservas de dados: los psiónicos, la Luz sanadora, el Bálsamo de la corte del verano y el Guerrero de los dioses.
 
+import { esMetamagia } from './disparosArcanos';
 import { modsElegidosDote, sustituidoEnDote } from './elegirDote';
 import { ABREV_CAR } from './catalogo';
 import { CLASE_INGLES } from './compendioEfectos';
@@ -225,6 +226,9 @@ function lemaDeTexto(u: UsoTexto, h: HabilidadPj): string {
 }
 
 export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Buscador): RecetaRasgo | null {
+  // La metamagia se elige al lanzar el conjuro (metamagia.ts, la fila del diálogo de lanzar): gastar sus puntos desde
+  // la barra no cambiaba ningún conjuro y luego se volvían a cobrar. A mano queda «Metamagia u otro gasto» (Font of Magic)
+  if (esMetamagia(h)) return null;
   // Lo que alguien le puso a mano (dados, salvación) manda; los de «al usarlo, elige» tienen su ventana (opcionesUso.ts)
   if ((h.tiradas?.length || h.salvacion || reglaUsoDe(h)) && !reglaEfecto(h.nombre, edicionPj(e, p))) return null;
   const x = contexto(e, p, h);
