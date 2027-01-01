@@ -860,6 +860,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .mm-puerta:hover, .mm-puerta:focus-visible { border-color: #f6e2a8; color: #f6e2a8; }
 .mm-puerta.abierta { color: #8fd18a; border-color: #6fae6a; }
 .mm-puerta.llave { color: #e08a7a; border-color: #c0503f; }
+.mm-puerta.llave.abierta { color: #8fd18a; }
 .mm-puerta.secreta { color: #c4a8e8; border-color: #9a7ac8; }
 
 /* Cofres, vendedores y lo que hay en el suelo (CosasMesa.tsx). El montón, en una esquina y por encima de las fichas: quien
