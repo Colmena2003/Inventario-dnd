@@ -4,7 +4,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { encenderVision, type CambiosEscena, type Escena } from '../../domain/escenas';
-import { leerReloj, segundosDe } from '../../domain/reloj';
+import { segundosDe } from '../../domain/reloj';
+import { textoReloj } from '../../domain/calendario';
 import { daElSol } from '../../domain/sol';
 import { AMBIENTES, nivelAmbiente, type Ambiente, type Campo } from '../../domain/vision';
 import { casillasVistas, EXPLORADAS_MAX, juntarExploradas, visionDe } from '../../domain/visionMesa';
@@ -123,7 +124,7 @@ export function PanelVision({ escena, onPintarSombra }: { escena: Escena; onPint
               </button>
             ))}
           </div>
-          <p className="mv-ahora">«Según la hora», ahora: <b>{leerReloj(segundos).texto}</b> → {textoAhora}</p>
+          <p className="mv-ahora">«Según la hora», ahora: <b>{textoReloj(estado.party.calendario, segundos)}</b> → {textoAhora}</p>
         </>
       )}
       {v && (
@@ -136,7 +137,7 @@ export function PanelVision({ escena, onPintarSombra }: { escena: Escena; onPint
               </button>
             ))}
           </div>
-          {ambiente === 'reloj' && <p className="mv-ahora">Ahora en la campaña: <b>{leerReloj(segundos).texto}</b> → {textoAhora}</p>}
+          {ambiente === 'reloj' && <p className="mv-ahora">Ahora en la campaña: <b>{textoReloj(estado.party.calendario, segundos)}</b> → {textoAhora}</p>}
           <button type="button" role="switch" aria-checked={!!v.compartida} className="mv-fila mv-interruptor"
             onClick={() => cambiar({ vision: { compartida: !v.compartida } })}>
             <span>Visión compartida del grupo</span><i className={`mv-llave ${v.compartida ? 'on' : ''}`} aria-hidden="true" />
