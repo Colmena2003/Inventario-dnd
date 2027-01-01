@@ -16,7 +16,8 @@ import { hoja } from './hoja';
 import { costeMetamagias, cuantasMetamagias, metamagiaGratis } from './metamagia';
 import { reglaUsoDe } from './opcionesUso';
 import { ajustarUsosPorNivel, aplicarRasgo, prepararRasgo, recetaDe, type EleccionRasgo } from './rasgosAuto';
-import type { EntradaRegistro, Estado, HabilidadPj, Instancia, InvocaDe, Objeto, Personaje } from './tipos';
+import type { EfectoAtaque, EntradaRegistro, Estado, HabilidadPj, Instancia, InvocaDe, Objeto, Personaje } from './tipos';
+import { pendientesPara } from './salvacionesPendientes';
 import { responderVentana } from './ventanaRespuesta';
 
 const yo = (e: Estado) => e.personajes[0];
@@ -243,5 +244,34 @@ describe('descansos, metamagia e invocaciones', () => {
       return orco(responderVentana(e, { entradaId: 'l1', actorId: yo(e).id, reaccion: 'protege', protege: { id: 'espiritus', sobre }, valor: 9 })).pvActual;
     };
     expect([hecho(14), hecho(13)]).toEqual([81, 90]);
+  });
+});
+
+describe('Topple (2024): «you can force the creature to make a Constitution saving throw»', () => {
+  const efecto = { id: 'maestria-topple', nombre: 'Maestría: Topple', disparo: 'impacto', tipo: 'salvacion', condicion: 'Derribado', salvacion: { car: 'con', cd: 15 } } as EfectoAtaque;
+  const pega = (impacta: boolean) => {
+    const x = ataca(mesa('fighter-2024', 5), 12);
+    return { id: x.id, e: confirma({ ...x, e: { ...x.e, registro: x.e.registro!.map((y) => (y.id === x.id ? { ...y, efectos: [efecto] } as EntradaRegistro : y)) } }, impacta) };
+  };
+  const pide = (x: { e: Estado; id: string }) => accion(x.e, { tipo: 'salvar-efecto', ataqueId: x.id, efectoId: efecto.id });
+  const salva = (e: Estado, entradaId: string, supera: boolean) =>
+    accion(e, { tipo: 'salvar-pendiente', entradaId, actorId: 'orco', salvacion: { car: 'con', cd: 15, total: supera ? 15 : 3, supera, dados: [3], mod: 0 } });
+
+  it('no va sola: al pedirla, el objetivo queda pendiente, y solo cae si falla', () => {
+    const x = pega(true);
+    expect(pendientesPara(x.e, { esDm: true, personajes: [] })).toEqual([]);
+    const e = pide(x), [p] = pendientesPara(e, { esDm: true, personajes: [] });
+    expect(p).toMatchObject({ actorId: 'orco', fuente: 'Maestría: Topple', pendiente: { car: 'con', cd: 15 } });
+    expect(orco(salva(e, p.entradaId, false)).condiciones).toEqual(['Derribado']);
+    expect(orco(salva(e, p.entradaId, true)).condiciones).toEqual([]);
+  });
+  it('solo una vez por golpe, solo si impacta y solo quien ataca', () => {
+    const x = pega(true);
+    expect(() => pide({ ...x, e: pide(x) })).toThrow('Ya se le ha pedido');
+    expect(() => pide(pega(false))).toThrow('Solo si el ataque impacta');
+    const quien = (personajeId: string) => ({ quien: { rol: { tipo: 'jugador', personajeId }, actor: 'x' } });
+    const con = (pj: string) => () => accion(x.e, { tipo: 'salvar-efecto', ataqueId: x.id, efectoId: efecto.id, ...quien(pj) });
+    expect(con(x.e.personajes[1].id)).toThrow();
+    expect(con(yo(x.e).id)).not.toThrow();
   });
 });
