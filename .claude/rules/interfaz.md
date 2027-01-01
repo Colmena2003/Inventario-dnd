@@ -24,6 +24,7 @@ paths:
 | Token de alguien | `ui/Token.tsx`, el único |
 | Una pantalla que aún no tiene nada | `PantallaVacia` (`ui/piezas.tsx`), con el botón para empezar; si lo que falta es un personaje, `SinPersonajes` (`ui/SinPersonajes.tsx`) |
 | Texto de un rasgo, dote o raza | `TextoRasgo` (`ui/TablasRasgo.tsx`): pinta sus tablas y los conjuros con icono; nunca `split('\n')` |
+| Un buscador | compara con `norm` y `sinAcentos` (`domain/texto.ts`): «pocion» encuentra «Poción» |
 | Una casilla de número | `EntradaNumero` (`ui/EntradaNumero.tsx`); nunca `<input type="number">` a secas, que corrige el número mientras se escribe |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
 | Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |

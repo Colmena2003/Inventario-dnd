@@ -6,6 +6,7 @@
 
 import { tamanoSeguro } from './imagenes';
 import type { Documento, Recurso, TipoRecurso } from './tipos';
+import { norm, sinAcentos } from './texto';
 
 export const TIPOS_RECURSO: { id: TipoRecurso; texto: string; plural: string }[] = [
   { id: 'mapa', texto: 'Mapa', plural: 'Mapas' },
@@ -115,11 +116,11 @@ export function nuevoRecurso(id: string, archivo: string, url: string, original:
 export interface FiltroRecursos { tipo?: TipoRecurso | null; etiqueta?: string | null; texto?: string }
 
 export function filtrarRecursos(docs: DocRecurso[], f: FiltroRecursos): DocRecurso[] {
-  const q = f.texto?.trim().toLocaleLowerCase('es') ?? '';
+  const q = norm(f.texto ?? '');
   const et = f.etiqueta?.toLocaleLowerCase('es');
   return docs.filter((d) => (!f.tipo || d.recurso.tipo === f.tipo)
     && (!et || (d.recurso.etiquetas ?? []).some((x) => x.toLocaleLowerCase('es') === et))
-    && (!q || [d.titulo, d.carpeta ?? '', ...(d.recurso.etiquetas ?? [])].some((x) => x.toLocaleLowerCase('es').includes(q))));
+    && (!q || [d.titulo, d.carpeta ?? '', ...(d.recurso.etiquetas ?? [])].some((x) => sinAcentos(x).includes(q))));
 }
 
 /** Todas las etiquetas que se usan, con cuántos recursos la llevan, de más a menos. */

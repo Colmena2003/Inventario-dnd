@@ -33,6 +33,7 @@ import { Esquinas, Icono } from './piezas';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Imagen } from './Imagen';
 import { EntradaNumero } from './EntradaNumero';
+import { norm, sinAcentos } from '../domain/texto';
 
 const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CARAS = [4, 6, 8, 10, 12] as const;
@@ -238,8 +239,8 @@ function PanelIconos({ actual, onElegir, onCerrar }: { actual?: string; onElegir
     }).catch(() => { if (vivo) setLista([]); });
     return () => { vivo = false; };
   }, []);
-  const texto = q.trim().toLocaleLowerCase('es');
-  const visibles = (lista ?? []).filter((x) => !texto || x.nombre.toLocaleLowerCase('es').includes(texto));
+  const texto = norm(q);
+  const visibles = (lista ?? []).filter((x) => !texto || sinAcentos(x.nombre).includes(texto));
   return (
     <div className="ec-iconos" role="dialog" aria-label="Elegir icono">
       <header>

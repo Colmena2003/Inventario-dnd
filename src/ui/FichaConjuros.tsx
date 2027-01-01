@@ -36,6 +36,7 @@ import { useMenuContextual, type OpcionMenu } from './Menu';
 import { Icono } from './piezas';
 import { IconoRasgo } from './glifos';
 import { ventanaDiferida } from './pantallaDiferida';
+import { norm, sinAcentos } from '../domain/texto';
 
 // El selector de conjuros del creador, filtrado con el personaje de ahora: va en el paquete del creador y se carga al abrirlo
 // Se carga al lanzar (A5.2, peso de la web)
@@ -143,8 +144,8 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const fijos = deNivel.filter((x) => x.preparado && siempre(x)).sort((a, b) => nivelDeConjuro(a) - nivelDeConjuro(b));
   const { niveles: espacios, pacto } = espaciosDe(p, extra, hoja.edicion);
   const filas = [...new Set([...espacios.map((e) => e.nivel), ...(pacto ? [pacto.nivel] : []), ...deNivel.map(nivelDeConjuro)])].sort((a, b) => b - a);
-  const texto = q.trim().toLocaleLowerCase('es');
-  const coincide = (x: HabilidadPj) => !texto || `${x.nombre} ${x.descripcion ?? ''} ${x.conjuro?.escuela ?? ''}`.toLocaleLowerCase('es').includes(texto);
+  const texto = norm(q);
+  const coincide = (x: HabilidadPj) => !texto || sinAcentos(`${x.nombre} ${x.descripcion ?? ''} ${x.conjuro?.escuela ?? ''}`).includes(texto);
 
   const lanzarDesde = (e: { clientX: number; clientY: number }, x: HabilidadPj) => {
     if (!x.conjuro) { acciones.enviar(x); avisar(`${x.nombre} no tiene nivel guardado: edítalo para que gaste espacios`); return; }

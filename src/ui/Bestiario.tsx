@@ -36,6 +36,7 @@ import { CampoLista } from './CampoLista';
 import { TallerCriatura } from './criatura/TallerCriatura';
 import { Imagen, ImagenRetrato, RetratoFicha } from './Imagen';
 import { ventanaDiferida } from './pantallaDiferida';
+import { norm, sinAcentos } from '../domain/texto';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
@@ -94,11 +95,11 @@ export function Bestiario({ busqueda, libro, abrir }: { busqueda: string; libro:
   // Cada uno ve lo que el DM deja ver de cada criatura (acceso.ts): con tablas ya lo filtra el servidor; sin él, aquí
   const todas = (estado.bestiario ?? []).filter((c) => libroDe(c) === libro).map((c) => criaturaPara(c, esDm)).filter((c): c is Criatura => !!c);
   const txt = TEXTO_LIBRO[libro];
-  const q = busqueda.trim().toLocaleLowerCase('es');
+  const q = norm(busqueda);
   const visibles = todas
     .filter((c) => !filtro || c.actitud === filtro)
     .filter((c) => cumpleEdicion(c.edicion, ed))
-    .filter((c) => !q || c.nombre.toLocaleLowerCase('es').includes(q))
+    .filter((c) => !q || sinAcentos(c.nombre).includes(q))
     .sort(orden === 'nombre' ? (a, b) => a.nombre.localeCompare(b.nombre, 'es')
       : orden === 'desafio' ? (a, b) => valorDesafio(b.desafio) - valorDesafio(a.desafio)
       : orden === 'encuentros' ? (a, b) => (b.encuentros ?? 0) - (a.encuentros ?? 0)

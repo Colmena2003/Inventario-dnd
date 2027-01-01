@@ -3,6 +3,7 @@
 
 import { usable } from './uso';
 import type { Categoria, Objeto, Rareza } from './tipos';
+import { norm, sinAcentos } from './texto';
 
 export type Rasgo = 'magico' | 'sintonizacion' | 'equipado' | 'usable' | 'conCargas';
 
@@ -37,8 +38,8 @@ const CUMPLE: Record<Rasgo, (o: Objeto) => boolean> = {
 
 /** Dentro de cada grupo basta con cumplir uno (rareza A o B); entre grupos, todos (rareza y categoría). */
 export function cumpleFiltros(o: Objeto, f: Filtros, texto = ''): boolean {
-  const q = texto.trim().toLocaleLowerCase('es');
-  if (q && !o.nombre.toLocaleLowerCase('es').includes(q)) return false;
+  const q = norm(texto);
+  if (q && !sinAcentos(o.nombre).includes(q)) return false;
   if (f.rarezas.length && !f.rarezas.includes(o.rareza)) return false;
   if (f.categorias.length && !f.categorias.includes(o.categoria)) return false;
   return f.rasgos.every((r) => CUMPLE[r](o));
