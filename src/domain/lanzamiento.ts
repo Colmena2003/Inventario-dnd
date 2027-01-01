@@ -1213,7 +1213,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       };
       plan.efectos.push(suyo);
     }
-    if (suyo) suyo.efecto = { ...suyo.efecto, acciones: montarAcciones(h, edicionPj(e, p), { efectoId: suyo.efecto.id, nivel, nivelPj, ...(el.elegido ? { elegido: el.elegido } : {}), ...(z.cd != null ? { cd: z.cd } : {}) }) };
+    if (suyo) suyo.efecto = { ...suyo.efecto, acciones: montarAcciones(h, edicionPj(e, p), { efectoId: suyo.efecto.id, nivel, nivelPj, ...(el.elegido ? { elegido: el.elegido } : {}), ...(el.modo ? { modo: el.modo } : {}), ...(z.cd != null ? { cd: z.cd } : {}) }) };
   }
 
   /** Con las salvaciones ya tiradas, la segunda de quien falló la primera (Whirlwind) se queda en su tarjeta. */

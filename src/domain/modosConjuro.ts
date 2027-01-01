@@ -43,6 +43,11 @@ const FORMAS: Record<string, ModoConjuro[]> = {
     { nombre: 'Un dado', texto: 'Gastas un dado de golpe', conjuro: { gastaDados: 1, pendiente: undefined } },
     { nombre: 'Todos los que puedas', texto: 'Dos dados de golpe, y uno más por nivel de espacio', conjuro: { gastaDados: 'todos', pendiente: undefined } },
   ],
+  imprisonment: [
+    { nombre: 'Entierro', texto: 'Bajo tierra, en una esfera de fuerza' }, { nombre: 'Cadenas', texto: 'Apresado donde está, sin moverse' }, { nombre: 'Prisión oculta', texto: 'En un semiplano: un laberinto, una jaula, una torre…' },
+    { nombre: 'Gema', texto: 'Reducido a 1 pulgada, dentro de una gema' }, { nombre: 'Sueño', texto: 'Inconsciente, sin que nada lo despierte' },
+  ],
+  'antipathy/sympathy': [{ nombre: 'Antipatía', texto: 'Las criaturas elegidas huyen asustadas' }, { nombre: 'Simpatía', texto: 'Las criaturas elegidas se sienten atraídas' }],
   'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
   'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
   "tasha's otherworldly guise": [
@@ -51,10 +56,23 @@ const FORMAS: Record<string, ModoConjuro[]> = {
   ],
 };
 const MEJORAS: [Caracteristica, string, string?][] = [['fue', 'Fuerza', 'puede cargar el doble'], ['des', 'Destreza', 'no le hace daño caer 20 pies o menos'], ['con', 'Constitución', '2d6 PV temporales'], ['int', 'Inteligencia'], ['sab', 'Sabiduría'], ['car', 'Carisma']];
+const ORDENES: ModoConjuro[] = [
+  { nombre: 'Acércate', texto: 'Viene hacia ti por el camino más corto' }, { nombre: 'Suelta', texto: 'Suelta lo que lleve en las manos' }, { nombre: 'Huye', texto: 'Se aleja de ti todo lo que pueda' },
+  { nombre: 'De rodillas', texto: 'Cae derribado y acaba su turno' }, { nombre: 'Quieto', texto: 'Ni se mueve ni hace nada' },
+];
+const GLIFOS: ModoConjuro[] = [
+  { nombre: 'Muerte', texto: '10d10 necrótico; la mitad si supera CON' }, { nombre: 'Discordia', texto: 'Desventaja en ataques y pruebas, 1 minuto' }, { nombre: 'Miedo', texto: 'Asustado 1 minuto' },
+  { nombre: 'Desesperanza', texto: 'No puede atacar a nadie, 1 minuto' }, { nombre: 'Locura', texto: 'Sin acciones, 1 minuto' }, { nombre: 'Dolor', texto: 'Incapacitado 1 minuto' },
+  { nombre: 'Sueño', texto: 'Inconsciente 10 minutos' }, { nombre: 'Aturdimiento', texto: 'Aturdido 1 minuto' },
+];
 /** Las formas que cambian con la edición: se reconoce por su texto, que es lo que lleva el conjuro guardado en la ficha. */
 const SEGUN_TEXTO: Record<string, (texto: string) => ModoConjuro[] | undefined> = {
   // «You can use this spell to banish an unwilling creature to another plane»: solo en 2014
   'plane shift': (t) => (/banish an unwilling creature/i.test(t) ? VIAJE : undefined),
+  // En 2014 caben otras órdenes, a juicio del Máster; en 2024 solo las cinco
+  command: (t) => [...ORDENES, ...(/might issue a command other/i.test(t) ? [{ nombre: 'Otra', texto: 'Otra palabra: el Máster decide qué hace' }] : [])],
+  // En 2024 no están la desesperanza ni la locura
+  symbol: (t) => (/hopelessness\./i.test(t) ? GLIFOS : GLIFOS.filter((x) => x.nombre !== 'Desesperanza' && x.nombre !== 'Locura')),
   // En 2014, tres de ellas dan algo más que la ventaja; en 2024 no hay Constitución
   'enhance ability': (t) => {
     const de2014 = /bear's endurance/i.test(t);

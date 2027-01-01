@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 120 del repaso: lo que dejan los conjuros de control
+- Cotejo de las condiciones y de las salvaciones repetidas que nombra cada texto con su regla. Lo que faltaba: Command (cinco órdenes, y «Otra» en 2014), Imprisonment (cinco prisiones), Symbol (ocho glifos en 2014, seis en 2024) y Antipathy/Sympathy.
+- Symbol y Antipathy/Sympathy pedían la salvación al lanzarlos. Ahora dejan un botón (`accionesActivas.ts`, `modo`: solo el de la forma elegida) para cuando alguien los active.
+- A mano: las capas de Prismatic Wall, la tabla de Reality Break, la enfermedad de Contagion 2014 (se tira la salvación; el efecto lo pone el Máster) y cuándo repite la salvación quien se aleja de Antipathy/Sympathy.
+
 ### 2027-01-02 · Ronda 119 del repaso: lo que dan los conjuros de mejora
 - Cotejo en los dos sentidos del `efecto` de cada conjuro con su texto, y de los que llevan el mismo en las dos ediciones. En `efectosConjuro.ts`: Mind Blank, Stoneskin 2024, Heroes' Feast 2024, Feign Death 2024, Gaseous Form, Wind Walk, Spider Climb y Freedom of Movement 2024.
 - Enhance Ability y Ceremony pasan a elegirse por formas (`modosConjuro.ts`). Las que cambian con la edición van en `SEGUN_TEXTO`, que mira el texto del conjuro guardado; ahí está también Plane Shift. La ventaja de Enhance Ability era solo un aviso: ahora entra en la tirada.

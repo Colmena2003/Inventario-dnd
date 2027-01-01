@@ -30,7 +30,7 @@ function lanzar(e: Estado, h: HabilidadPj, op: Partial<EleccionLanzamiento> = {}
   const tipo = conReglaConjuro(h, reglaDeConjuro(h.nombre, e.personajes[0].edicion as Edicion)).conjuro?.objetivos?.tipo;
   const r = prepararLanzamiento(e, {
     lanzadorId: 'mago', hechizo: h, nivel: h.conjuro!.nivel, objetivos: tipo === 'aliado' ? ['mago'] : [], ...(tipo === 'enemigo' || tipo === 'punto' ? { criaturas: ['orco'] } : {}),
-    ...(h.conjuro?.elige ? { elegido: h.conjuro.elige.opciones[0] } : {}), ...(h.conjuro?.modos ? { modo: h.conjuro.modos[0].nombre } : {}), ...op,
+    ...(h.conjuro?.elige ? { elegido: h.conjuro.elige.opciones[0] } : {}), ...(modosDe(h).length ? { modo: modosDe(h)[0].nombre } : {}), ...op,
   }, () => 2);
   if (!r.ok) throw new Error(`${h.nombre}: ${r.motivo}`);
   return { plan: r.plan, e: aplicarLanzamiento(e, r.plan) };
@@ -52,7 +52,8 @@ describe('acciones de un conjuro en marcha', () => {
       if (!x) continue;
       const { e } = empezar(f.nombre, ed);
       const l = activas(e);
-      if (l.length !== x.acciones.length) { mal.push(`${f.nombre} ${ed}: ${l.length}`); continue; }
+      const modo = modosDe(rasgo(f.nombre, ed))[0]?.nombre;
+      if (l.length !== x.acciones.filter((q) => !q.modo || q.modo === modo).length) { mal.push(`${f.nombre} ${ed}: ${l.length}`); continue; }
       for (const h of l) {
         // Los que van con un golpe ya dado (Castigo del destierro) no cuestan nada
         if (h.coste && !costeHabilidad(e, 'mago', h.id)) mal.push(`${h.nombre}: sin coste`);
@@ -166,6 +167,33 @@ describe('lo que unos conjuros hacían solo en su nota', () => {
       const c = { ...r.e, encuentro: { activo: true, orden: [{ id: 'mago', tipo: 'pj', iniciativa: 10 }], turno: 0, ronda: 1 } } as unknown as Estado;
       const antes = economiaDe(c, 'mago').sueltos ?? 0;
       expect((economiaDe(lanzar(c, h).e, 'mago').sueltos ?? 0) - antes).toBe(2);
+    }
+  });
+
+  it('Symbol: se elige el glifo al ponerlo y su botón lo activa; Antipathy/Sympathy, igual con quien se acerque', () => {
+    expect([modosDe(rasgo('Symbol', '2014')).length, modosDe(rasgo('Symbol', '2024')).length]).toEqual([8, 6]);
+    for (const [ed, car] of [['2014', 'con'], ['2024', 'sab']] as const) {
+      const { e, plan } = empezar('Symbol', ed, { modo: 'Discordia' });
+      expect(plan.tarjeta?.danoPendiente).toBeUndefined();
+      expect(activas(e).map((h) => h.nombre)).toEqual(['Symbol: Discordia']);
+      expect(activas(e)[0].salvacion!.car).toBe(car);
+    }
+    const sueno = empezar('Symbol', '2024', { modo: 'Sueño' }).e;
+    expect(pendiente(lanzar(sueno, activas(sueno)[0]))).toMatchObject({ falla: { condiciones: { anadir: ['Inconsciente'] } } });
+    for (const [ed, modo, cond] of [['2014', 'Antipatía', 'Asustado'], ['2024', 'Simpatía', 'Hechizado']] as const) {
+      const { e } = empezar('Antipathy/Sympathy', ed, { modo });
+      expect(activas(e)).toHaveLength(1);
+      expect(pendiente(lanzar(e, activas(e)[0]))).toMatchObject({ car: 'sab', falla: { condiciones: { anadir: [cond] } } });
+    }
+  });
+
+  it('Command e Imprisonment dejan lo de la forma elegida', () => {
+    expect(modosDe(rasgo('Command', '2014')).map((m) => m.nombre)).toContain('Otra');
+    expect(modosDe(rasgo('Command', '2024'))).toHaveLength(5);
+    expect(JSON.stringify(pendiente(empezar('Command', '2024', { modo: 'De rodillas' })))).toContain('cae derribado');
+    for (const ed of ['2014', '2024'] as const) {
+      expect(pendiente(empezar('Imprisonment', ed, { modo: 'Cadenas' }))).toMatchObject({ falla: { condiciones: { anadir: ['Apresado'] } } });
+      expect(pendiente(empezar('Imprisonment', ed, { modo: 'Gema' }))).toMatchObject({ falla: { efectos: [{ fuera: true, duracion: { tipo: 'indefinida' } }] } });
     }
   });
 

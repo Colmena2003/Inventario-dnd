@@ -53,7 +53,7 @@ describe('Potent Dragonmark [EFA 2024]', () => {
     expect(ops(e, 'Command')).toContainEqual({ nivel: 3, pacto: false, libres: 1, dote: 'marca' });
     expect(ops(e, 'Comprehend Languages').some((o) => o.dote === 'marca')).toBe(true);
     expect(ops(e, 'Bless').some((o) => o.dote)).toBe(false);
-    const luego = lanza(e, 'Command', { nivel: 3, dote: 'marca', criaturas: ['i1'] });
+    const luego = lanza(e, 'Command', { nivel: 3, dote: 'marca', criaturas: ['i1'], modo: 'Quieto' });
     expect(dote(luego).usos).toBe(0);
     expect(yo(luego).espaciosUsados ?? []).toEqual(yo(e).espaciosUsados ?? []);
     expect(ops(luego, 'Command').some((o) => o.dote)).toBe(false);
