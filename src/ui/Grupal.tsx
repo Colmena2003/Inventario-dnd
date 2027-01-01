@@ -8,6 +8,7 @@ import {
 import { nombreDe, ordenesDe } from '../domain/reglas';
 import type { Personaje, TipoRanura } from '../domain/tipos';
 import { usa } from '../domain/herramientas';
+import { motivoSinPermiso, soloMirar } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 import { useArrastre } from './arrastre';
 import { BotonBolsaMonedas } from './BolsaMonedas';
@@ -123,7 +124,7 @@ function FilaPjs({ ancho, children }: { ancho: number; children: ReactNode }) {
 
 function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Personaje; indice: number; ancho: number; porFila: number; busqueda: string; onVerFicha: (id: string) => void }) {
   const onDoble = useDobleClic();
-  const { estado, validar, ordenar } = useCofre();
+  const { estado, rol, validar, ordenar } = useCofre();
   const { arrastre } = useInteraccion(busqueda, onDoble);
   const editor = useEditor();
   const editorPj = useEditorPersonaje();
@@ -155,15 +156,21 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
   const dueno = { tipo: 'personaje' as const, id: p.id };
 
   const paraIA = useExportarIA();
+  const ajena = !!motivoSinPermiso(estado, rol, { personajeId: p.id }), mira = soloMirar(rol);
   const opciones: OpcionMenu[] = [
     { texto: 'Ver ficha completa', icono: UI.persona, onClick: () => onVerFicha(p.id) },
-    { texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) },
-    { texto: 'Añadir objeto', icono: UI.mas, onClick: () => editor.nuevo({ propietario: dueno }) },
-    { texto: 'Añadir bolsa', icono: UI.cofre, onClick: () => editor.nuevo({ propietario: dueno, contenedor: true }) },
+    ...(ajena ? [] : [{ texto: 'Editar personaje', icono: UI.lapiz, onClick: () => editorPj.editar(p) }]),
+    // A un compañero se le puede dar algo nuevo; un espectador solo mira
+    ...(mira ? [] : [
+      { texto: 'Añadir objeto', icono: UI.mas, onClick: () => editor.nuevo({ propietario: dueno }) },
+      { texto: 'Añadir bolsa', icono: UI.cofre, onClick: () => editor.nuevo({ propietario: dueno, contenedor: true }) },
+    ]),
     { texto: 'Habilidades', icono: UI.estrella, onClick: () => chat.abrir('habilidades', p.id) },
     ...(paraIA.puede({ personajeId: p.id }) ? [{ texto: 'Exportar en texto (IA)', icono: UI.biblioteca, onClick: () => paraIA.abrir({ personajeId: p.id }) }] : []),
-    { titulo: 'Ordenar inventario por' },
-    ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
+    ...(ajena ? [] : [
+      { titulo: 'Ordenar inventario por' },
+      ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) })),
+    ]),
   ];
 
   return (

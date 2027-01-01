@@ -26,6 +26,7 @@ import { pasivaActiva } from '../domain/pasivas';
 import { marcasDeExtras } from '../domain/furtivo';
 import { conMarcas, danoDeMarcas } from '../domain/marcas';
 import type { Estado, OtroAtaque, Personaje, RefAtaque, SiguienteDano } from '../domain/tipos';
+import { motivoSinPermiso } from '../domain/roles';
 import { useCofre, type ExtraTirada } from '../store/cofre';
 import { useAvisar } from './avisos';
 import { tituloAtaque } from './desglose';
@@ -193,6 +194,7 @@ export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar, 
   /** Otro clic derecho (en el tablero: la ficha del arma, que ya trae atacar con ventaja o desventaja). */
   onDerecho?: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
+  const { estado, rol } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
   const atacar = (modo?: Modo | null) => { if (alAtacar) alAtacar(modo); else void arma.atacar(p, a, modo); };
@@ -207,6 +209,8 @@ export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar, 
       { texto: 'Con desventaja', icono: DADOS.d20, onClick: () => atacar('desventaja') },
     ]);
   };
+  // En la ficha de otro (o de espectador) el número se lee, pero no se tira
+  if (!alAtacar && motivoSinPermiso(estado, rol, { personajeId: p.id })) return <span className={`tiro quieto ${className}`} title={tituloAtaque(a)}>{children}</span>;
   return (
     <button
       type="button" className={`tiro ${className}`} onClick={() => atacar()} onContextMenu={opciones}
@@ -219,7 +223,7 @@ export function TiroAtaque({ p, a, className = '', children, eventos, alAtacar, 
 }
 
 export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: AtaqueArma; className?: string; children: ReactNode }) {
-  const { estado } = useCofre();
+  const { estado, rol } = useCofre();
   const arma = useTirarArma();
   const menu = useMenuContextual();
   const condicionales = extrasCondicionales(a), quedanCargas = (estado.objetos.find((o) => o.id === idObjetoDeAtaque(a.objeto.id))?.cargas ?? 0) > 0;
@@ -246,6 +250,7 @@ export function TiroDano({ p, a, className = '', children }: { p: Personaje; a: 
     });
     menu(e, lista);
   };
+  if (motivoSinPermiso(estado, rol, { personajeId: p.id })) return <span className={`tiro quieto ${className}`} title={tituloAtaque(a)}>{children}</span>;
   return (
     <button
       type="button" className={`tiro ${className}`} onClick={clic} onContextMenu={opciones}

@@ -160,9 +160,10 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
   const menuDe = (e: MouseEvent, x: HabilidadPj): OpcionMenu[] => {
     const nivel = nivelDeConjuro(x);
     const tiradas: TiradaHab[] = tiradasDe(x).map((t) => (x.conjuro ? { ...t, formula: formulaLanzada(x, t, nivelDeLanzar(x), nivelPj) } : t));
+    const leer: OpcionMenu[] = [{ titulo: x.nombre }, { texto: 'Leer completo', icono: ICONOS.book, onClick: () => setLeyendo(x) }];
+    if (ajena) return leer;
     return [
-      { titulo: x.nombre },
-      { texto: 'Leer completo', icono: ICONOS.book, onClick: () => setLeyendo(x) },
+      ...leer,
       { texto: 'Lanzar', icono: UI.rayo, onClick: () => lanzarDesde(e, x) },
       ...(limite != null && nivel > 0 && !siempre(x) ? [{ texto: x.preparado ? 'Quitar de preparados' : 'Preparar', icono: ICONOS.book, onClick: () => prepararConjuro(p.id, x.id, !x.preparado) }] : []),
       ...tiradas.map((t) => ({ texto: `Tirar ${textoBoton(t, bonosDeHoja(hoja, x))}`, icono: DADOS.d20, onClick: () => tirar(p, x, t) })),
@@ -175,14 +176,14 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
 
   /** Un icono de conjuro o rasgo: su clic depende de la fila y todos comparten ventana y menú. */
   const icono = (x: HabilidadPj, o: { clase?: string; numeral?: string; cuenta?: string; pista: string; accion: string; onClick: (e: MouseEvent) => void; conMenu?: boolean }) => {
-    const est = estiloTipo(x.tipo);
+    const est = estiloTipo(x.tipo), pista = ajena ? 'Clic: leer completo' : o.pista;
     const fuente = x.fuente?.tipo ?? (siempre(x) ? 'rasgo' : '');
     return (
       <button
-        key={x.id} type="button" className={`cj-ic ${o.clase ?? ''} ${fuente ? `fuente ${fuente}` : ''} ${coincide(x) ? '' : 'apagado'}`} style={{ '--t': est.c } as CSSProperties} aria-label={`${x.nombre}: ${o.accion}`}
-        onClick={(e) => { ocultar(); o.onClick(e); }}
+        key={x.id} type="button" className={`cj-ic ${o.clase ?? ''} ${fuente ? `fuente ${fuente}` : ''} ${coincide(x) ? '' : 'apagado'}`} style={{ '--t': est.c } as CSSProperties} aria-label={`${x.nombre}: ${ajena ? 'leer' : o.accion}`}
+        onClick={(e) => { ocultar(); if (ajena) setLeyendo(x); else o.onClick(e); }}
         onContextMenu={(e) => { if (o.conMenu === false) return; e.preventDefault(); ocultar(); menu(e, menuDe(e, x)); }}
-        onMouseEnter={(e) => mostrar(e.currentTarget, x, o.pista)} onMouseLeave={ocultar} onFocus={(e) => mostrar(e.currentTarget, x, o.pista)} onBlur={ocultar}
+        onMouseEnter={(e) => mostrar(e.currentTarget, x, pista)} onMouseLeave={ocultar} onFocus={(e) => mostrar(e.currentTarget, x, pista)} onBlur={ocultar}
       >
         <IconoRasgo h={x} tam={x.iconoUrl ? undefined : 26} />
         {o.numeral && <i>{o.numeral}</i>}
@@ -203,8 +204,8 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
     if (!e && !pc) return <span className="cj-sin-espacios" title={`Sin espacios de nivel ${nivel}`}>—</span>;
     return (
       <>
-        {e && <CasillaEspacios nivel={nivel} max={e.max} usados={e.usados} extra={e.extra} creados={e.creados} nombre={`Nivel ${nivel}`} onPip={(lleno) => gastar(nivel, lleno)} />}
-        {pc && <CasillaEspacios nivel={nivel} max={pc.max} usados={pc.usados} tono="pacto" nombre={`Magia del pacto, nivel ${nivel}`} onPip={(lleno) => gastar(0, lleno)} />}
+        {e && <CasillaEspacios nivel={nivel} max={e.max} usados={e.usados} extra={e.extra} creados={e.creados} nombre={`Nivel ${nivel}`} onPip={ajena ? undefined : (lleno) => gastar(nivel, lleno)} />}
+        {pc && <CasillaEspacios nivel={nivel} max={pc.max} usados={pc.usados} tono="pacto" nombre={`Magia del pacto, nivel ${nivel}`} onPip={ajena ? undefined : (lleno) => gastar(0, lleno)} />}
       </>
     );
   };
@@ -264,7 +265,7 @@ export function PestanaConjuros({ p, h: hoja, onCompendio }: { p: Personaje; h: 
       <section className="cj-libro" aria-label="Conjuros aprendidos y espacios de conjuro">
         <header>
           <h4>{limite != null ? 'Aprendidos' : 'Conocidos'}<small>{deNivel.length}</small></h4>
-          <span>{ajena ? 'Clic derecho para leerlos' : limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
+          <span>{ajena ? 'Clic para leerlos' : limite != null ? 'Clic para preparar o quitar' : 'Clic para lanzar'}</span>
           {!ajena && <div>
             <button type="button" className="hab-mini cj-elegir" title="El catálogo del creador, filtrado por sus clases, subclase y nivel de ahora" onClick={() => setEligiendo(true)}><Icono d={ICONOS.book} size={13} />Elegir conjuros disponibles</button>
             {usa(estado, 'compendio') && <button type="button" className="hab-mini" onClick={onCompendio}><Icono d={UI.lupa} size={12} />Del compendio</button>}

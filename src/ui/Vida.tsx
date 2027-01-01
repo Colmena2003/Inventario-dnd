@@ -3,6 +3,7 @@
 
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import type { Personaje } from '../domain/tipos';
+import { soloMirar } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 import { UI } from './iconos';
 import { useCerrarFuera } from './Menu';
@@ -33,6 +34,7 @@ export function BarraVida({ actual, max, temp = 0, alto = 12, etiqueta }: { actu
 
 /** Pie de la columna grupal: la barra con su estado; pulsarla abre el panel para cambiar los PV. */
 export function VidaColumna({ p, actual, max }: { p: Personaje; actual: number; max: number }) {
+  const mira = soloMirar(useCofre().rol);
   const [abierto, setAbierto] = useState(false);
   const temp = p.pvTemporales ?? 0;
   const ref = useRef<HTMLDivElement>(null);
@@ -42,8 +44,8 @@ export function VidaColumna({ p, actual, max }: { p: Personaje; actual: number; 
     <div className="vida-col" ref={ref}>
       {abierto && <PanelVida p={p} actual={actual} max={max} temp={temp} />}
       <button
-        type="button" className="pie-carga vida-boton" aria-expanded={abierto} aria-haspopup="dialog"
-        title="Cambiar los puntos de golpe" onClick={() => setAbierto((x) => !x)}
+        type="button" disabled={mira} className="pie-carga vida-boton" aria-expanded={abierto} aria-haspopup="dialog"
+        title={mira ? undefined : 'Cambiar los puntos de golpe'} onClick={() => setAbierto((x) => !x)}
       >
         <Icono d={UI.corazon} style={{ color: ROJO_CORAZON }} />
         <div>

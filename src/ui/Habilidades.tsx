@@ -19,6 +19,7 @@ import { DESCRIPCION_MAX } from '../domain/registro';
 import { textoPoder } from '../domain/poderesObjeto';
 import { nivelTotal, primerNombre } from '../domain/reglas';
 import type { Caracteristica, Estado, HabilidadPj, Instancia, MecanicaHabilidad, Personaje, TarjetaHabilidad, TiradaHab, TipoHabilidadPj } from '../domain/tipos';
+import { motivoSinPermiso } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 import { elegirResistencia } from '../domain/resistenciaVariable';
 import { useAvisar } from './avisos';
@@ -95,7 +96,7 @@ export function textoBoton(t: TiradaHab, bonos: BonosConjuro, corto = false) {
 
 /** Lo que se puede hacer con un rasgo de ese personaje: lo comparten la lista, los conjuros y los rasgos de la ficha. */
 export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
-  const { estado, sync, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad, ponerFichaCalculada } = useCofre();
+  const { estado, rol, sync, escribir, usarHabilidad, lanzarConjuro, aplicarEfecto, guardarHabilidad, ponerFichaCalculada } = useCofre();
   const avisar = useAvisar();
   const chat = useChat();
   const nivelPj = nivelTotal(p);
@@ -162,8 +163,9 @@ export function useAccionesRasgo(p: Personaje, bonos: BonosConjuro) {
     const m = ponerFichaCalculada(p.id, elegirCarConjuros(p, h.compendioId!, car));
     avisar(m ?? `${h.nombre}: sus conjuros van con ${NOMBRE_CAR[car]}`, !!m);
   };
+  // `ajena`: la ficha de otro (o de espectador) se lee, sin botones que se iban a negar
   /** Con la herramienta, lanzar abre el diálogo y la app aplica lo que hace; sin ella, solo gasta el espacio y deja la tarjeta. */
-  return { enviar, gastar, usarPoder, lanzar, ponerEfecto, cambiarResistencia, cambiarCarConjuros, automatico: usa(estado, 'lanzamientos') };
+  return { ajena: !!motivoSinPermiso(estado, rol, { personajeId: p.id }), enviar, gastar, usarPoder, lanzar, ponerEfecto, cambiarResistencia, cambiarCarConjuros, automatico: usa(estado, 'lanzamientos') };
 }
 
 export type AccionesRasgo = ReturnType<typeof useAccionesRasgo>;

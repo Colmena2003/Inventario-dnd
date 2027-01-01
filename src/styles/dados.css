@@ -173,8 +173,9 @@
 
 /* Bono de ataque y daño de las armas: se tiran con un clic */
 .tiro { padding: 1px 4px; margin: -1px -4px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; transition: background .15s, box-shadow .15s; }
-.tiro:hover, .tiro:focus-visible { background: rgb(from var(--t-e2c27a) r g b / .1); box-shadow: 0 0 0 1px rgb(from var(--t-e2c27a) r g b / .45); outline: none; }
-.tiro:hover b, .tiro:hover i, .tiro:hover span { color: var(--oro-claro); }
+.tiro:not(.quieto):hover, .tiro:focus-visible { background: rgb(from var(--t-e2c27a) r g b / .1); box-shadow: 0 0 0 1px rgb(from var(--t-e2c27a) r g b / .45); outline: none; }
+.tiro.quieto { cursor: default; }
+.tiro:not(.quieto):hover b, .tiro:not(.quieto):hover i, .tiro:not(.quieto):hover span { color: var(--oro-claro); }
 
 /* En el inventario grupal, dentro del pie del alijo */
 

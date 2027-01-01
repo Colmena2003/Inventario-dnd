@@ -60,7 +60,7 @@ export function BotonesTirada({ p, h, bonos, acciones, nivelPj, grande }: {
   const tirar = useTirarRasgo();
   const tiradas = tiradasListas(h, nivelPj);
   const salv = tieneSalvacion(h) ? h.salvacion : undefined;
-  if (!tiradas.length && !salv) return null;
+  if (acciones.ajena || (!tiradas.length && !salv)) return null;
   const tam = grande ? 17 : 14;
   return (
     <>
@@ -97,6 +97,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
   const clase = grande ? 'rs-usar grande' : 'rs-usar';
   const dentro = (texto: string) => <><Icono d={UI.rayo} size={grande ? 17 : 15} />{grande && texto}</>;
 
+  if (acciones.ajena) return null;
   if (h.conjuro) {
     const opciones = opcionesDe(p, h, [], edicionPj(estado, p));
     const lanzar = (o: (typeof opciones)[number]) => acciones.lanzar(h, o);
@@ -155,7 +156,7 @@ export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: Habilid
 }
 
 export function BotonOjo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo }) {
-  return <BotonMostrarEnRegistro nombre={h.nombre} onMostrar={() => acciones.enviar(h)} />;
+  return acciones.ajena ? null : <BotonMostrarEnRegistro nombre={h.nombre} onMostrar={() => acciones.enviar(h)} />;
 }
 
 /** Una fila de la lista: se arrastra entera para ordenarla y sus tiradas salen a un clic sin abrirla. */
@@ -165,7 +166,7 @@ export function FilaRasgo({ p, h, bonos, acciones, nivelPj, orden, activa, abier
 }) {
   const est = estiloTipo(h.tipo);
   const quedan = h.usos ?? h.usosMax;
-  const hayTiros = tiradasDe(h).length > 0 || tieneSalvacion(h);
+  const hayTiros = !acciones.ajena && (tiradasDe(h).length > 0 || tieneSalvacion(h));
   return (
     <li className={`rs-fila ${activa || abierta ? 'on' : ''} ${orden ? '' : 'fija'}`} style={{ '--t': est.c } as CSSProperties} {...orden?.fila(h.id)}>
       <div className="rs-cab">
@@ -230,7 +231,7 @@ function UsosRasgo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo })
         <span>{capital(textoRecarga(h.recarga))}</span>
       </div>
       <span className="rs-rombos" role="group" aria-label={`Usos de ${h.nombre}: quedan ${quedan} de ${h.usosMax}`}>
-        {h.usosMax > MAX_ROMBOS ? (
+        {h.usosMax > MAX_ROMBOS ? !acciones.ajena && (
           <span className="rg-ajuste">
             <button type="button" className="ibtn" aria-label="Quitar un punto" title="Ajustar a mano: quitar un punto" disabled={quedan <= 0} onClick={() => acciones.gastar(h, -1)}><Icono d={UI.menos} /></button>
             <button type="button" className="ibtn" aria-label="Devolver un punto" title="Ajustar a mano: devolver un punto" disabled={quedan >= h.usosMax} onClick={() => acciones.gastar(h, 1)}><Icono d={UI.mas} /></button>
@@ -239,7 +240,7 @@ function UsosRasgo({ h, acciones }: { h: HabilidadPj; acciones: AccionesRasgo })
           const lleno = i < quedan;
           return (
             <button
-              key={i} type="button" className={lleno ? 'lleno' : ''} title={lleno ? 'Gastar un uso' : 'Recuperar un uso'} aria-label={lleno ? 'Gastar un uso' : 'Recuperar un uso'}
+              key={i} type="button" disabled={acciones.ajena} className={lleno ? 'lleno' : ''} title={acciones.ajena ? undefined : lleno ? 'Gastar un uso' : 'Recuperar un uso'} aria-label={lleno ? 'Gastar un uso' : 'Recuperar un uso'}
               onClick={() => acciones.gastar(h, lleno ? -1 : 1)}
             />
           );
@@ -264,12 +265,12 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
     <div className="rs-mods rs-resistencia" data-sin-arrastre>
       <h4>{titulo}</h4>
       <div className="chips" role="radiogroup" aria-label={`${titulo} de ${h.nombre}`}>
-        <button type="button" role="radio" aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>Ninguna</button>
+        <button type="button" role="radio" disabled={acciones.ajena} aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>Ninguna</button>
         {v.de.map((t) => {
           const { d, tipo } = iconoDano(t);
           const on = actual === t;
           return (
-            <button key={t} type="button" role="radio" aria-checked={on} className={`chip fx-dano dano-${tipo} ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, t)}>
+            <button key={t} type="button" role="radio" disabled={acciones.ajena} aria-checked={on} className={`chip fx-dano dano-${tipo} ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, t)}>
               <IconoDanoTexto texto={t} d={d} /> {capital(t)}
             </button>
           );
@@ -277,7 +278,7 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
         {v.beneficios?.map((b) => {
           const on = actual === b.nombre;
           return (
-            <button key={b.nombre} type="button" role="radio" aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, b.nombre)}>
+            <button key={b.nombre} type="button" role="radio" disabled={acciones.ajena} aria-checked={on} className={`chip ${on ? 'on' : ''}`} onClick={() => !on && acciones.cambiarResistencia(h, b.nombre)}>
               <IconoLinea d={LINEA.chispa} /> {capital(b.nombre)}
             </button>
           );
@@ -303,7 +304,7 @@ function SelectorCarConjuros({ p, h, acciones }: { p: Personaje; h: HabilidadPj;
       <h4>Lanza sus conjuros con</h4>
       <div className="chips" role="radiogroup" aria-label={`Característica de los conjuros de ${h.nombre}`}>
         {c.de.map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={actual === k} className={`chip ${actual === k ? 'on' : ''}`} onClick={() => k !== c.elegida && acciones.cambiarCarConjuros(h, k)}>
+          <button key={k} type="button" role="radio" disabled={acciones.ajena} aria-checked={actual === k} className={`chip ${actual === k ? 'on' : ''}`} onClick={() => k !== c.elegida && acciones.cambiarCarConjuros(h, k)}>
             <img src={iconoCar(k) ?? ''} alt="" width={20} height={20} /> {NOMBRE_CAR[k]}
           </button>
         ))}
@@ -337,7 +338,7 @@ export function CuerpoRasgo({ p, h, bonos, acciones, zona, nivelPj, pie }: {
   // El compendio no trae la acción de Forma salvaje ni la de los rasgos de círculo: sale de su regla
   const coste = costeDeRasgo(h) ?? (receta?.id === 'forma-salvaje' ? (gastoForma(p, edicionPj(estado, p)) === 'accion' ? 'Acción' : 'Acción adicional') : undefined);
   const c = h.conjuro, texto = textoReparado(h);
-  const conZona = zona && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
+  const conZona = zona && !acciones.ajena && (tiradas.length > 0 || !!salv || puedeUsarse(h, !!receta));
   // El área (A2.7), de lo que dice la descripción, si el alcance no la dice ya («Personal (cono de 15 pies)»)
   const area = c?.alcance?.includes('(') ? undefined : alcanceDe(c, h.descripcion).area;
   return (
