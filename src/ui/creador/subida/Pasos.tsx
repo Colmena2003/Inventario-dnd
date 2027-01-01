@@ -8,6 +8,7 @@ import { competenciasMulticlase, habilidadesMulti, motivosMulticlase, requisitoD
 import { NOMBRE_HAB } from '../../../domain/catalogo';
 import type { EntradaClase, RasgoClase } from '../../../domain/compendio';
 import { competenciasEquipo } from '../../../domain/competenciasEquipo';
+import { tocanExperto } from '../../../domain/decisiones';
 import { herramientasDeClase } from '../../../domain/herramientasOrigen';
 import { hoja } from '../../../domain/hoja';
 import { esCambioDeConjuro, magiaDeNivel, type MagiaNivel } from '../../../domain/magiaNivel';
@@ -134,7 +135,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
         <section className="se-parte">
           <h4>En este nivel decides</h4>
           <div className="sn-decides">
-            {decide.map((x) => <button key={x.id} type="button" onClick={() => onPaso(x.id)}><IconoPaso paso={x} g={g} /><span><b>{x.titulo}</b><small>{cuanto(x, g, magia)}</small></span></button>)}
+            {decide.map((x) => <button key={x.id} type="button" onClick={() => onPaso(x.id)}><IconoPaso paso={x} g={g} /><span><b>{x.titulo}</b><small>{cuanto(x, g, magia, antes)}</small></span></button>)}
           </div>
         </section>
       )}
@@ -161,7 +162,7 @@ export function PasoGanas({ cat, g, elegida, opciones, antes, d, onCambio, onCla
 }
 
 /** Cuántas cosas se eligen en ese paso, en corto. */
-function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null): string {
+function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null, p: Personaje): string {
   if (x.tipo === 'subclase') return `Entre ${g.clase.subclases?.length ?? 0}`;
   if (x.tipo === 'conjuros' && m) {
     const nuevos = m.huecos.filter((h) => h.tipo !== 'cambio'), trucos = nuevos.filter((h) => h.truco).length, resto = nuevos.length - trucos;
@@ -171,7 +172,7 @@ function cuanto(x: PasoNivel, g: Ganancia, m: MagiaNivel | null): string {
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   if (x.tipo === 'eleccion') return `${cuantos(x.eleccion!.nuevas, 'nueva', 'nuevas')}, entre ${x.eleccion!.eleccion.opciones?.length ?? 0}`;
-  if (x.tipo === 'experto') return cuantos(g.experto!.cuantas, 'pericia', 'pericias');
+  if (x.tipo === 'experto') { const n = tocanExperto(p, g.experto!.cuantas, g.experto!.herramientas); return n ? cuantos(n, 'pericia', 'pericias') : 'Ya las tiene todas'; }
   if (x.tipo === 'mejora') return 'Dos puntos o una dote';
   if (x.tipo === 'cambios') return 'Si quieres';
   if (x.tipo === 'origen') return x.origen!.some((o) => o.elige) ? 'Lo que te deja tu raza' : 'La característica de sus conjuros';

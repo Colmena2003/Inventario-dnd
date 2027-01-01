@@ -63,6 +63,25 @@ describe('Experto del pícaro [2014]', () => {
     expect(faltaEnNivel(c14, g, { experto: ['sigilo', HERRAMIENTAS_LADRON] }, base([])).join()).toMatch(/primero elige tus competencias/);
   });
 
+  it('[5e][5.5e] quien se queda sin competencias elige las que le queden: no se queda sin poder subir', () => {
+    const de = (ed: '2014' | '2024', id: string, nivel: number, con: string[], sin: string[]) => {
+      const cat = ed === '2014' ? c14 : c24, c = cat.clases.find((x) => x.id === id)!;
+      const p = { ...base([...con, ...sin]), edicion: ed, clases: [{ clase: c.nombre, nivel: nivel - 1 }], habilidades: [{ id: 'x', nombre: 'Experto', tipo: 'clase', mecanica: 'texto', origen: `${id}:expertise`, modificadores: con.map((texto) => ({ objetivo: 'pericia', texto })) }] } as unknown as Personaje;
+      const g = gananciaDeNivel(c, nivel, p);
+      return (experto?: string[], deAntes?: true) => faltaEnNivel(cat, { ...g, mejora: false, eligeSubclase: false, conjuros: null, elecciones: [], conjurosRasgo: [] }, { experto, deAntes }, p);
+    };
+    for (const falta of [de('2014', 'clase:bard', 10, ['sigilo', 'engano'], ['percepcion']), de('2024', 'clase:bard-2024', 9, ['sigilo', 'engano'], ['percepcion'])]) {
+      expect(falta()).toEqual(['Experto: elige 1 competencia']);
+      expect(falta(['percepcion'])).toEqual([]);
+      expect(falta(['sigilo'])).toHaveLength(1);
+    }
+    expect(de('2024', 'clase:rogue-2024', 6, ['sigilo', 'engano'], [])()).toEqual([]);
+    // Un nivel guardado con menos de las que hoy podría elegir se rehace tal cual
+    const ahora = de('2024', 'clase:bard-2024', 9, ['sigilo', 'engano'], ['percepcion', 'arcanos']);
+    expect(ahora(['percepcion'])).toEqual(['Experto: elige 2 competencias']);
+    expect(ahora(['percepcion'], true)).toEqual([]);
+  });
+
   it('el Experto elegido sube la pericia en la hoja; el nivel 6 ofrece otras dos', () => {
     const p0 = base(['sigilo', 'juegoDeManos', 'percepcion', 'engano']);
     const p1 = aplicarNivel(p0, c14, rogue, 1, { habilidades: [], experto: ['sigilo', HERRAMIENTAS_LADRON] }, ids);
