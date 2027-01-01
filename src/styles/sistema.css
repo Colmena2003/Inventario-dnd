@@ -33,7 +33,8 @@
    cajas que solo se desplazan en vertical llevan overflow-x: hidden, para que no salga la barra horizontal del sistema. */
 * { scrollbar-width: thin; scrollbar-color: var(--t-4d3e25) transparent; }
 html, body { margin: 0; height: 100%; background: #060504; color: var(--texto); }
-body { font-family: var(--f-texto); overflow: hidden; }
+/* Un enlace o una palabra muy larga pasa a la línea de abajo en vez de salirse de su panel */
+body { font-family: var(--f-texto); overflow: hidden; overflow-wrap: break-word; }
 button { font: inherit; }
 
 /* Rareza */

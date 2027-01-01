@@ -24,6 +24,8 @@
 }
 .marca { display: flex; align-items: center; gap: 12px; }
 .marca-t { display: flex; flex-direction: column; gap: 1px; }
+/* El nombre de la campaña: si es largo, con puntos suspensivos (entero al pasar el ratón), sin pisar el título */
+.marca-t b + span { width: max-content; max-width: 345px; overflow: hidden; text-overflow: ellipsis; }
 .marca-t b { font: 600 16px var(--f-titulo); letter-spacing: .03em; white-space: nowrap; color: var(--oro-claro); }
 .marca-t span { font-size: 12px; letter-spacing: .14em; white-space: nowrap; text-transform: uppercase; color: var(--texto-3); }
 .tabs { min-width: 0; display: flex; justify-content: safe center; gap: 4px; overflow: hidden; }

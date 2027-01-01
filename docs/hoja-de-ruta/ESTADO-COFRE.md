@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 101 del repaso general: datos largos y espectador.** `overflow-wrap: break-word` en `body` (`sistema.css`): los
+  enlaces largos parten en vez de salirse; donde el texto va en una fila flexible hace falta `anywhere` o `min-width: 0`. El nombre
+  de la campaña se corta a 345 px con puntos. El espectador entra al combate mirando a quien actúa (`EsqueletoMesa`) y sin reloj de
+  turno (`BarraMano`). Medido con 3.000 mensajes, 600 objetos, 250 criaturas y 120 documentos: sin parones. Sin SQL.
 - **2027-01-01 · Ronda 99 del repaso general: jugadores al azar contra el servidor local.** Con un objeto sin identificar en manos de
   un personaje (al jugador le llega sin `fichaId`), la app le ponía ficha en cada acción y el servidor rechazaba **todo** lo de los
   demás. Ahora `sincronizarBiblioteca` no toca los `limitado` sin ficha y `cambiosDeAccion` (`tablas.ts`) manda de un jugador solo lo
