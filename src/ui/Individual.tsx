@@ -269,8 +269,8 @@ function EtiquetaDano({ texto, clave, origen, clase }: { texto: string; clave: s
  * la party al pasar el ratón) y las escritas a mano. El lápiz abre la lista para ponerlas o quitarlas.
  */
 function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
-  const { rol, cambiarCondiciones } = useCofre();
-  const mira = soloMirar(rol);
+  const { estado, rol, cambiarCondiciones } = useCofre();
+  const mira = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const [editando, setEditando] = useState(false);
   const c = h.condiciones;
   const nivel = nivelAgotamiento(p);
@@ -347,8 +347,8 @@ function BloqueCondiciones({ p, h }: { p: Personaje; h: Hoja }) {
  * estabilizar). Se reinician al curarse (automatizacion.ts).
  */
 function SalvacionesMuerte({ p, avisar }: { p: Personaje; avisar: Avisar }) {
-  const { rol, tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
-  const mira = soloMirar(rol);
+  const { estado, rol, tirarSalvacionMuerte, marcarSalvacionesMuerte } = useCofre();
+  const mira = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const [tirando, setTirando] = useState(false);
   const situacion = estadoMuerte(p);
   const tirar = async () => {
@@ -605,9 +605,9 @@ export function Inventario({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda
       <Esquinas />
       <header>
         <h2>Inventario <span>· {cuantos(inventario.length, 'objeto', 'objetos')}{enBolsas ? ` · ${enBolsas} en bolsas` : ''}</span></h2>
-        <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
+        {!motivoSinPermiso(estado, rol, { personajeId: p.id }) && <BotonMenu className="chip chip-i" etiqueta="Ordenar inventario" lado="dcha" opciones={[{ titulo: 'Ordenar por' }, ...ordenesDe(estado).map((o) => ({ texto: o.texto, icono: UI.ordenar, onClick: () => ordenar(dueno, o.id) }))]}>
           <Icono d={UI.ordenar} />Ordenar
-        </BotonMenu>
+        </BotonMenu>}
         {rol?.tipo !== 'espectador' && (
           <button type="button" className="chip on chip-i" onClick={() => editor.nuevo({ propietario: { tipo: 'personaje', id: p.id } })}>
             <Icono d={UI.mas} />Añadir objeto

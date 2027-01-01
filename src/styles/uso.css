@@ -164,7 +164,8 @@
 .vida-col { position: relative; }
 /* El margen negativo compensa su relleno y su borde: el corazón y la barra empiezan donde la pesa y la barra de peso */
 .vida-boton { width: calc(100% + 10px); margin: 0 -5px; padding: 4px 4px; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit; text-align: left; cursor: pointer; }
-.vida-boton:hover, .vida-boton[aria-expanded='true'] { border-color: var(--t-3a2f1d); background: rgb(0 0 0 / .3); }
+.vida-boton:disabled { cursor: default; }
+.vida-boton:hover:not(:disabled), .vida-boton[aria-expanded='true'] { border-color: var(--t-3a2f1d); background: rgb(0 0 0 / .3); }
 .vida-boton:focus-visible { outline: 1px solid var(--oro); }
 .vida-boton > svg { width: 18px; height: 18px; filter: drop-shadow(0 0 4px currentColor); align-self: flex-start; margin-top: -3px; }
 .vida-temp-txt { font-style: normal; font-weight: 600; color: #fff; text-shadow: 0 0 6px rgb(255 255 255 / .6); }

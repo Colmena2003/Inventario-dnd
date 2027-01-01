@@ -101,7 +101,7 @@
 .ti-directo .ti-trato { border-color: var(--t-5e4c2c); }
 
 /* ── «Crear tienda» (prefijo tn-; escaparate, fase 1: ui/tiendas/CrearTienda.tsx; hoja diseno/Tiendas.dc.html, tablero 4) ── */
-.dialogo.tn { width: min(1440px, 97vw); max-height: calc(var(--alto, 1080px) * .94); padding: 22px 26px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); }
+.dialogo.tn { container: tienda / inline-size; width: min(1440px, 97vw); max-height: calc(var(--alto, 1080px) * .94); padding: 22px 26px 16px; display: flex; flex-direction: column; gap: 12px; font-family: var(--f-datos); }
 .tn-cuerpo { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 28px; }
 .tn-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .tn-titulo { margin: 0 44px 0 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
@@ -169,17 +169,16 @@
 .r-hostil { color: #ff9c84; } .r-amistosa { color: #a8e08c; } .r-venerada { color: var(--t-e2c27a); }
 .tn-pie { display: flex; gap: 10px; align-items: center; padding-top: 10px; border-top: 1px solid var(--t-2b241b); }
 @media (max-width: 900px) {
-  .tn-cuerpo { grid-template-columns: 1fr; }
-  .tn-fila, .tn-lista .tn-fila { grid-template-columns: 30px minmax(0, 1fr) 90px 90px; }
-  .tn-fila > small, .tn-fila > .tn-secreto:empty { display: none; }
+  .tn-resultados .tn-fila { grid-template-columns: 30px minmax(0, 1fr) 90px 90px; }
+  .tn-resultados .tn-fila > small { display: none; }
 }
 
 /* ── Escaparate (prefijo esc-; ui/tiendas/Escaparate.tsx y Escena.tsx; rediseño 2026-12-21) ──
    Cabecera con las dos caras de la tienda (escaparate | trueque); cuerpo en dos columnas: a la izquierda la escena en
    pequeño, las pestañas de categoría con búsqueda y orden y el género en tarjetas; a la derecha el vendedor y la cesta.
-   El cofre se pinta siempre en un lienzo de 1920 px que se escala (ui/lienzo.ts): no hay medidas para móvil. */
+   En el cofre va en el lienzo de 1920 px que se escala. Encima de la Mesa la ventana puede ser estrecha: al final, «Ventana estrecha». */
 .dialogo.esc {
-  width: 1840px; height: calc(100% - 40px); max-height: none; padding: 16px 22px 18px; gap: 14px; overflow: hidden;
+  container: tienda / inline-size; width: 1840px; height: calc(100% - 40px); max-height: none; padding: 16px 22px 18px; gap: 14px; overflow: hidden;
   display: grid; grid-template-rows: auto minmax(0, 1fr); font-family: var(--f-datos);
   background: linear-gradient(180deg, var(--t-1b1611, #1b1611) 0%, var(--t-100d0a, #100d0a) 100%);
 }
@@ -553,3 +552,49 @@
 @keyframes ti-res-flecha-d { from { opacity: 0; transform: translateX(-24px) rotate(-90deg); } }
 @keyframes ti-res-flecha-i { from { opacity: 0; transform: translateX(24px) rotate(90deg); } }
 @keyframes ti-res-sello { from { opacity: 0; transform: rotate(-8deg) scale(2.2); } }
+
+/* ── Ventana estrecha: la tienda encima del tablero en tableta y móvil ──
+   Se mide la ventana, no la pantalla: en el cofre el lienzo es siempre de 1920 px. */
+@container tienda (max-width: 1150px) {
+  /* El editor: una columna, para que la lista enseñe el nombre de cada cosa */
+  .tn-cuerpo { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .tn-lista { flex: none; }
+  .tn-lista:not(.tn-servicios, .tn-rebajas) { max-height: 420px; }
+  .tq .esc-cara-ventana:not([hidden]) { position: absolute; inset: 14px 16px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .tq .esc-cara-ventana > * { flex: none; }
+  .dialogo.esc.tq .esc-cara-ventana > header.esc-cab { position: relative; padding-right: 44px; }
+  .tq .esc-cab > .ibtn { position: absolute; top: 0; right: 0; }
+  .tq .esc-cab > span:empty { display: none; }
+  .tq-zonas { height: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; gap: 12px; }
+  .tq-rejilla { flex: none; min-height: 72px; max-height: 236px; }
+  .tq-pie { position: sticky; bottom: 0; z-index: 2; }
+  .tq-nota { display: none; }
+  .esc-zona-escena { --esc-h: 200px; }
+  .esc-zona-escena .esc-vendedor { min-width: 0; }
+}
+@container tienda (max-width: 760px) {
+  /* Las listas del editor se desplazan a los lados */
+  .tn-lista > * { min-width: 660px; }
+  .tn-busca { flex-wrap: wrap; } .tn-busca input { flex: 1 1 100%; }
+  .tn-pie-reglas { grid-template-columns: minmax(0, 1fr); }
+  .tn-pie { flex-wrap: wrap; } .tn-pie .btn { flex: 1 1 auto; padding: 0 12px; }
+  .esc:not(.tq) .esc-cara-ventana:not([hidden]) { position: absolute; inset: 14px 16px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .esc:not(.tq) .esc-cara-ventana > * { flex: none; }
+  .dialogo.esc .esc-cara-ventana > header.esc-cab { position: relative; padding-right: 44px; }
+  .esc-cab > .ibtn { position: absolute; top: 0; right: 0; }
+  .esc-espacio { display: none; }
+  .esc-cuerpo { display: flex; flex-direction: column; gap: 12px; }
+  .esc-escena { display: none; }
+  .esc-zona-escena .esc-vendedor { padding: 12px 14px; }
+  .esc-zona-escena .esc-vendedor > .esc-cara { width: 72px; height: 72px; }
+  .esc-genero { flex: none; overflow: visible; padding: 0; }
+  .esc-busca { flex: 1; } .esc-busca input { width: 100%; min-width: 0; }
+  .esc-herr { width: 100%; }
+  /* La cesta, pegada abajo; vacía no quita sitio */
+  .esc-lado:has(.esc-lineas) { position: sticky; bottom: 0; z-index: 2; }
+  .esc-lado:has(.esc-cesta-vacia) { display: none; }
+  .esc-lineas { flex: none; max-height: 132px; }
+  .esc-paga + .esc-fila-cesta, .esc-ir-trueque { display: none; }
+  .tq-zonas { grid-template-columns: minmax(0, 1fr); }
+  .tq-pie { gap: 8px; padding: 10px; } .tq-pie .tq-dif { flex-basis: 100%; } .tq-pie .btn { flex: 1; padding: 0 8px; font-size: 13px; }
+}

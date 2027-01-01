@@ -1315,6 +1315,11 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto .editor :is(.ed-cuerpo, .cw-mano-cuerpo) > * { flex: none; min-height: 0; overflow: visible; padding: 0; border: 0; }
   .lienzo.compacto .ed-rejilla { display: flex; flex-wrap: wrap; }
   .lienzo.compacto .ed-rejilla > * { flex: 1 1 130px; min-width: 0; }
+  /* Un fieldset no encoge por debajo de su contenido si no se le dice, y los 15 iconos en fila lo estiraban */
+  .lienzo.compacto .ed-sec { min-width: 0; padding-inline: 12px; }
+  .lienzo.compacto .iconos { grid-template-columns: repeat(auto-fill, 40px); }
+  /* Los campos anchos (rareza, icono, descripción), en su propia línea: encogidos, se salían por la derecha */
+  .lienzo.compacto .ed-rejilla > :is([style*='span 4'], [style*='span 5'], [style*='span 6'], [style*='span 8']) { flex-basis: 100%; }
   .lienzo.compacto .habs-pj { grid-template-columns: minmax(0, 1fr); }
   .lienzo.compacto .est-tabla-scroll { overflow-x: auto; }
   .lienzo.compacto .ed-cab { flex-wrap: wrap; gap: 4px 14px; padding-right: 48px; }

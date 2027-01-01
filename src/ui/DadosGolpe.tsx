@@ -3,12 +3,12 @@
 
 import { dadosGolpeDe } from '../domain/descanso';
 import type { Personaje } from '../domain/tipos';
-import { soloMirar } from '../domain/roles';
+import { motivoSinPermiso } from '../domain/roles';
 import { useCofre } from '../store/cofre';
 
 export function DadosGolpe({ p, avisar }: { p: Personaje; avisar: (texto: string, error?: boolean) => void }) {
-  const { rol, gastarDadoGolpe } = useCofre();
-  const mira = soloMirar(rol);
+  const { estado, rol, gastarDadoGolpe } = useCofre();
+  const mira = !!motivoSinPermiso(estado, rol, { personajeId: p.id });
   const grupos = dadosGolpeDe(p);
   if (!grupos.length) return null;
   return (

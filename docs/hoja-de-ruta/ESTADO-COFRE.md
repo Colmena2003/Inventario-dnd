@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 95 del repaso general: la ficha ajena y la tienda en pantallas pequeñas.** Los botones de la ficha de otro
+  que siempre acababan en «Eso es de…» ya no se pintan o salen desactivados, también para el espectador: `useAccionesRasgo`
+  devuelve `ajena`, y `TiroAtaque`/`TiroDano` pintan un `.tiro.quieto`. Daño, curar, efectos, descansar y dar objetos a otro
+  siguen, porque están permitidos. Las ventanas de tienda y su editor se adaptan con `@container tienda` (`tiendas.css`), por el
+  ancho de la ventana y no de la pantalla: en el Cofre no cambian. En el editor de objetos del móvil, `.ed-sec` no encogía y los
+  iconos iban en 15 columnas fijas (`mesa.css`). Sin SQL.
+
 - **2027-01-01 · Ronda 94 del repaso general: los pendientes de las tiendas.** La cesta se guarda en `sessionStorage` por tienda
   y personaje (`leerCesta` en `cestaTienda.ts`). Al salir de la tienda, el trueque del jugador que siga vacío se cancela
   (`VentanaTienda.tsx`), sin aviso ni resumen (`truequeSinUsar`). Si el Máster cierra la tienda, al jugador se le dice, en el

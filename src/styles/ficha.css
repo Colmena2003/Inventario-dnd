@@ -165,7 +165,8 @@
 .fx-dg-tipo { flex: none; font: 700 14px var(--f-titulo); letter-spacing: .05em; color: var(--fx-a300); }
 .fx-rombos { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 3px; }
 .fx-rombo { width: 14px; height: 14px; padding: 0; border: 1px solid var(--fx-borde-fuerte); background: var(--fx-foso); transform: rotate(45deg); cursor: pointer; transition: transform .2s, border-color .2s; }
-.fx-rombo:hover { border-color: var(--fx-oro); }
+.fx-rombo:disabled { cursor: default; }
+.fx-rombo:hover:not(:disabled) { border-color: var(--fx-oro); }
 .fx-rombo.lleno { background: linear-gradient(135deg, #f5d98e 0%, #d09a35 45%, #8d5f17 100%); border-color: #f0d694; box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
 .fx-rombo.lleno:hover { transform: rotate(45deg) scale(1.12); }
 .fx-dg-quedan { flex: none; font: 600 12px var(--fx-cifras); color: var(--fx-a200); white-space: nowrap; }

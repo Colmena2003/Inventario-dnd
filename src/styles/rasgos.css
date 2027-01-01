@@ -111,7 +111,8 @@ body.ordenando-rasgo, body.ordenando-rasgo * { cursor: grabbing !important; }
 .rs-rombos { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 4px; }
 .rs-rombos > button { width: 16px; height: 16px; padding: 0; border: 1px solid var(--fx-borde-fuerte); background: var(--fx-foso); transform: rotate(45deg); cursor: pointer; transition: transform .12s, border-color .12s; }
 .rs-rombos > button.lleno { border-color: #f0d694; background: linear-gradient(135deg, #f5d98e 0%, #d09a35 45%, #8d5f17 100%); box-shadow: 0 1px 2px rgb(0 0 0 / .7); }
-.rs-rombos > button:hover { transform: rotate(45deg) scale(1.15); border-color: var(--fx-oro-claro); }
+.rs-rombos > button:disabled { cursor: default; }
+.rs-rombos > button:hover:not(:disabled) { transform: rotate(45deg) scale(1.15); border-color: var(--fx-oro-claro); }
 
 .rs-salv { padding: 6px 12px; border-left: 3px solid #a7c4ea; background: rgb(167 196 234 / .07); }
 .rs-salv p { margin: 0; font: 15px/1.4 var(--fx-letra); color: var(--t-e3d9c4); }

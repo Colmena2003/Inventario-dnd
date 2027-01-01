@@ -23,9 +23,15 @@ function copiaConTemplo(): string {
   const e = copia.estado;
   e.personajes = e.personajes.map((p) => (/Blancanieves/.test(p.nombre) ? { ...p, pvActual: 1, monedas: { ...p.monedas, po: 50 } } : p));
   e.tiendas = [{
-    id: 't-templo', nombre: 'Templo de la Aurora', vendedor: { nombre: 'Hermana Alba' }, abierta: true, articulos: [],
+    id: 't-templo', nombre: 'Templo de la Aurora', vendedor: { nombre: 'Hermana Alba' }, enCriatura: 'alba-1', abierta: true, articulos: [],
     servicios: [{ id: 's-cur', nombre: 'Curación completa', tipo: 'curacion', precioPo: 10 }], tiradas: [{ id: 'x1', nombre: 'Regatear con la hermana', habilidad: 'persuasion', criterio: 'cd', habilitada: true, intentos: 2 }], rebajas: [{ id: 'r-todo', pct: 50 }], creada: 1, actualizada: 1,
   }, { id: 't-templo~tiradas', de: 't-templo', nombre: 'x', articulos: [], secretoTiradas: [{ id: 'x1', cd: 1, exito: { descuento: 10, texto: 'Te rebaja.' }, fallo: { descuento: -5, texto: 'Se enfada.' } }], creada: 1, actualizada: 1 }];
+  // El vendedor, también en el tablero
+  e.escenas = [{ id: 'esc-plaza', nombre: 'Plaza', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }];
+  e.mesa = { activa: 'esc-plaza' };
+  e.bestiario = [...((e.bestiario as unknown[]) ?? []), { id: 'c-alba', nombre: 'Hermana Alba', actitud: 'no-agresiva', tamano: 'Mediano', ca: 10, pv: 8, habilidades: [], botin: [], creada: 1, actualizada: 1 }];
+  e.instancias = [{ id: 'alba-1', criaturaId: 'c-alba', nombre: 'Hermana Alba', numero: 1, pvActual: 8, pvMax: 8, condiciones: [], creada: 1 }];
+  e.fichas = [{ id: 'ficha-alba', escenaId: 'esc-plaza', actorId: 'alba-1', x: 10, y: 5, creada: 1, actualizada: 1 }, { id: 'ficha-b', escenaId: 'esc-plaza', actorId: e.personajes.find((p) => /Blancanieves/.test(p.nombre))!.id, x: 9, y: 5, creada: 1, actualizada: 1 }];
   return JSON.stringify(copia);
 }
 
@@ -126,5 +132,25 @@ test('tiendas: tirar para regatear, salir de un trueque vacío y que el Máster 
     await dm.getByRole('button', { name: 'Cerrar la tienda' }).click();
     await expect(jug.getByText('Templo de la Aurora ha cerrado')).toBeVisible();
     await expect(jug.getByRole('dialog')).toHaveCount(0);
+  });
+
+  await test.step('lo mismo en el tablero, entrando por el vendedor del mapa; «Tirar Persuasión» sale en el registro', async () => {
+    await dm.getByRole('button', { name: 'Abrir la tienda' }).click();
+    const u = new URL(jug.url());
+    await jug.goto(`${u.pathname}${u.search}#mesa`);
+    await jug.reload();
+    await jug.getByRole('button', { name: 'Entrar en Templo de la Aurora' }).click();
+    await jug.getByRole('button', { name: /^Trueque/ }).click();
+    await jug.getByRole('button', { name: 'Tirar Persuasión' }).click();
+    await expect(jug.getByText(/Persuasión · regatear en Templo/).first()).toBeVisible({ timeout: 20_000 });
+    await jug.screenshot({ path: 'test-results/tienda-tablero.png' });
+    // En un móvil, los botones del trato siguen dentro de la pantalla
+    const antes = jug.viewportSize()!;
+    await jug.setViewportSize({ width: 390, height: 844 });
+    await expect(jug.getByRole('button', { name: 'No hay trato' })).toBeInViewport({ ratio: 1 });
+    await jug.setViewportSize(antes);
+    await dm.getByRole('button', { name: 'Cerrar la tienda' }).click();
+    await expect(jug.getByText('Templo de la Aurora ha cerrado')).toBeVisible();
+    await expect(jug.getByRole('dialog', { name: /Templo|Hermana/ })).toHaveCount(0);
   });
 });

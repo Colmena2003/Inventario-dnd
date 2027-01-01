@@ -8,6 +8,7 @@ import { yaCompetente } from '../domain/competenciasEquipo';
 import { apuntarCambio, elegirDeRaza, eleccionesDeRaza, esDelDescanso, motivoTrasDescanso, type EleccionRaza, type OpcionRaza } from '../domain/elegirRaza';
 import { HABILIDADES } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
+import { motivoSinPermiso } from '../domain/roles';
 import type { HabilidadPj, Personaje } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -33,7 +34,7 @@ export function ElegirDeRaza({ p, h }: { p: Personaje; h: HabilidadPj }) {
         <CartasDeRaza
           key={x.titulo} x={x} onElegir={elegir}
           // Lo que aún le falta por elegir se puede siempre
-          motivo={delDescanso && x.elegidas.length >= x.cuantas ? motivoTrasDescanso(estado, h, esDm) : null}
+          motivo={motivoSinPermiso(estado, rol, { personajeId: p.id }) ?? (delDescanso && x.elegidas.length >= x.cuantas ? motivoTrasDescanso(estado, h, esDm) : null)}
           // «Two proficiencies that you don't have»: las que ya tiene por otro lado salen apagadas
           no={(o) => (sinCompetencia(o) ? 'No eres competente' : null)}
           ya={(o) => (o.grupo === 'Armas' || o.grupo === 'Herramientas') && !x.elegidas.includes(o.nombre) && yaCompetente(equipo, o.nombre)}

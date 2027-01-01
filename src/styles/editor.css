@@ -15,7 +15,7 @@
 .enlace { padding: 0; border: 0; background: none; color: var(--oro-claro); font: 15px var(--f-datos); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Paso 1: tipo */
-.tipos-rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.tipos-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(140px, (100% - 42px) / 4), 1fr)); gap: 14px; }
 .tipo-tarjeta {
   display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto auto; column-gap: 14px; row-gap: 2px; align-items: center;
   padding: 14px 16px; text-align: left; border: 1px solid var(--t-3e321f); background: var(--t-0f0c0a); color: var(--texto); cursor: pointer;
