@@ -194,9 +194,9 @@ const GUARDIAN: ReglaConjuro = {
 const HADAR = (frio: (nivel: number) => number): ReglaConjuro => ({
   tiradas: [], dificil: 'todos', area: { empieza: { dano: (nv) => `${frio(nv)}d6`, tipo: 'frío' }, acaba: { dano: () => '2d6', tipo: 'ácido', car: 'des' } }, queda: 'Dentro no hay luz: quien está entero dentro está cegado',
 });
-/** Desterrado: su ficha desaparece y vuelve sola a su sitio al acabar. */
 /** Devuelto a su plano, o enviado a otro: no vuelve al acabar el conjuro. */
 const EXPULSADO: Deja = { fuera: true, dura: 'siempre', nota: 'Enviado a otro plano: no vuelve por sí solo' };
+/** Desterrado: su ficha desaparece y vuelve sola a su sitio al acabar. */
 const DESTIERRO: Deja = { condiciones: ['Incapacitado'], fuera: true, nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' };
 /** Los siete rayos de Prismatic Spray, iguales en 2014 y en 2024 salvo los dados. */
 const RAYOS: Rayo[] = [
@@ -229,6 +229,19 @@ const MEDIA: Modificador[] = [n('ca', 2), n('salv:des', 2)];
 const VENT_SALV_DES: Modificador = { objetivo: 'ventaja', texto: 'salvaciones de Destreza', aplicaA: ['salv:des'] };
 const VENT_SALV_SAB: Modificador = { objetivo: 'ventaja', texto: 'salvaciones de Sabiduría', aplicaA: ['salv:sab'] };
 const TIPOS = ['ácido', 'contundente', 'cortante', 'frío', 'fuego', 'fuerza', 'necrótico', 'perforante', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
+const GOLPES = ['contundente', 'perforante', 'cortante'];
+const efectoDe = (nombre: string, segundos: number, modificadores: Modificador[]) => ({ nombre, duracion: { tipo: 'tiempo' as const, segundos }, modificadores });
+/** Hecho niebla: solo vuela. */
+const NIEBLA = (pies: number): Modificador[] => [
+  { objetivo: 'vel:volar', valor: pies, fijar: true }, { objetivo: 'velocidadMax', valor: pies },
+  { objetivo: 'ventaja', texto: 'salvaciones de Fuerza, Destreza y Constitución', aplicaA: ['salv:fue', 'salv:des', 'salv:con'] }, nota('No ataca, no lanza conjuros, no habla ni usa objetos; pasa por rendijas'),
+];
+/** Parece muerto: ciego, incapacitado, sin moverse y resistente a todo salvo al psíquico. */
+const INERTE = (...mas: Modificador[]): ReglaConjuro => ({
+  conjuro: aliados('Feign Death', 3600, 1, [PARADO, ...TIPOS.filter((t) => t !== 'psíquico').map((t) => defensa('resistencia', t)), ...mas, nota('Parece muerto')]),
+  lleva: { condiciones: ['Cegado', 'Incapacitado'] }, queda: null,
+});
+const NUBE: Modificador[] = [{ objetivo: 'vel:volar', valor: 300, fijar: true }];
 /** Una mejora sobre aliados: cuántos (y cuántos más por nivel) y qué les da. */
 const aliados = (nombre: string, segundos: number, base: number, modificadores: Modificador[], suma = 0): Partial<DatosConjuro> => ({
   tipo: 'mejora', objetivos: { tipo: 'aliado', base, ...(suma ? { escala: { suma } } : {}) }, efecto: { nombre, duracion: { tipo: 'tiempo', segundos }, modificadores },
@@ -247,6 +260,25 @@ const TABLA: Record<string, Entrada> = {
     queda: 'Ajusta la altura si el techo está más bajo. Cada pilar: CA 5 y 30 PV; al romperse deja terreno difícil a 10 pies',
   },
   "mordenkainen's faithful hound": { 2024: solo("Mordenkainen's Faithful Hound", 28800, [nota('Perro invisible que vigila a 30 pies y muerde (4d8 de fuerza, salva DES) a quien tenga a 5; con tu acción de Magia lo mueves 30 pies')]) },
+  // «immune to psychic damage […] and the charmed condition»
+  'mind blank': { conjuro: { efecto: efectoDe('Mind Blank', 86400, [defensa('inmunidad', 'psíquico'), { objetivo: 'inmuneCondicion', texto: 'hechizado' }, nota('No le leen la mente ni lo localizan con adivinación')]) } },
+  // En 2024, resistencia al daño mágico también
+  stoneskin: { 2024: { conjuro: { efecto: efectoDe('Stoneskin', 3600, GOLPES.map((t) => defensa('resistencia', t))) } } },
+  // 2024: «Resistance to Poison damage», y ya no da ventaja en Sabiduría
+  "heroes' feast": { 2024: { conjuro: { efecto: { ...efectoDe("Heroes' Feast", 86400, [
+    defensa('resistencia', 'veneno'), { objetivo: 'inmuneCondicion', texto: 'envenenado' }, { objetivo: 'inmuneCondicion', texto: 'asustado' }, { objetivo: 'pvMax', dado: '2d10' },
+  ]), subePvActual: true } } } },
+  'gaseous form': {
+    2014: { conjuro: { efecto: efectoDe('Gaseous Form', 3600, [...NIEBLA(10), ...TIPOS.map((t) => defensa('resistencia', `${t} no mágico`))]) } },
+    2024: { conjuro: { efecto: efectoDe('Gaseous Form', 3600, [...NIEBLA(10), ...GOLPES.map((t) => defensa('resistencia', t)), { objetivo: 'inmuneCondicion', texto: 'derribado' }]) } },
+  },
+  'wind walk': {
+    2014: { conjuro: { tipo: 'mejora', efecto: efectoDe('Wind Walk', 28800, [...NUBE, ...GOLPES.map((t) => defensa('resistencia', `${t} no mágico`)), nota('Solo puede Correr o volver a su forma (1 minuto incapacitado y sin moverse)')]) }, queda: null },
+    2024: { conjuro: { efecto: efectoDe('Wind Walk', 28800, [...NUBE, ...GOLPES.map((t) => defensa('resistencia', t)), { objetivo: 'inmuneCondicion', texto: 'derribado' }, nota('Solo puede Correr o volver a su forma (1 minuto aturdido)')]) } },
+  },
+  'spider climb': { conjuro: { efecto: efectoDe('Spider Climb', 3600, [{ objetivo: 'vel:trepar', texto: 'caminar' }, nota('Trepa por paredes y techos con las manos libres')]) } },
+  // 2024: «has a Swim Speed equal to its Speed»
+  'freedom of movement': { 2024: { conjuro: { efecto: efectoDe('Freedom of Movement', 3600, [{ objetivo: 'vel:nadar', texto: 'caminar' }, nota('Su velocidad no baja por terreno difícil; la magia no puede paralizarlo ni apresarlo. Con 5 pies de movimiento se libra de ataduras no mágicas')]) } } },
   // «When you cast the spell and as a Bonus Action until it ends, you can make two attacks» (2024); en 2014, desde el turno siguiente
   'swift quiver': { 2024: { conjuro: { daAtaques: 2 } } },
   'dispel evil and good': { 2024: { queda: null } },
@@ -324,7 +356,7 @@ const TABLA: Record<string, Entrada> = {
     conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: 'Mislead', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Un doble ilusorio actúa por ti: con tu acción lo mueves hasta el doble de tu velocidad, y ves y oyes a través de él')] } },
     aparte: { nombre: 'Invisible (Mislead)', deja: { condiciones: ['Invisible'], acabaAl: 'atacar-o-lanzar' } }, queda: null,
   },
-  'feign death': { conjuro: aliados('Feign Death', 3600, 1, [PARADO, ...TIPOS.filter((t) => t !== 'psíquico').map((t) => defensa('resistencia', t)), nota('Parece muerto')]), lleva: { condiciones: ['Cegado', 'Incapacitado'] }, queda: null },
+  'feign death': { 2014: INERTE(), 2024: INERTE({ objetivo: 'inmuneCondicion', texto: 'envenenado' }) },
   'time stop': { tiradas: [{ tipo: 'otra', formula: '1d4+1', etiqueta: 'turnos seguidos' }], queda: 'Juega esos turnos seguidos: el tuyo no pasa hasta acabarlos. Termina si afectas a otra criatura o a lo que lleva' },
   'expeditious retreat': { corre: true, queda: null },
   // Sin salvación: sale con su acción, y al acabar vuelve a su sitio
