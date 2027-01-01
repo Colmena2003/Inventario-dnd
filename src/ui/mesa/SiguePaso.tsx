@@ -21,6 +21,7 @@ import { conUnaVez } from '../../domain/unaVez';
 import { ataqueDeRef, formulaSiguiente, useTirarArma, useTirarSiguiente } from '../TirarArma';
 import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Oportunidad } from '../../domain/oportunidad';
 import { useAvisar } from '../avisos';
+import { motivoSalvarEfecto } from '../../domain/trasGolpe';
 import { useAccionesCriatura } from './accionesCriatura';
 import { lanzadoAqui } from '../../store/ataquesPropios';
 import { useAtaqueMesa, useAtaqueOportunidad } from './apuntarMesa';
@@ -60,7 +61,7 @@ function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: 
 
 /** `alSalir`: ya se ha pulsado «Tirar daño» en el aviso del área, así que el del conjuro se tira solo. */
 export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clave: string) => void; alSalir?: boolean }) {
-  const { estado, confirmarImpacto, tirarDanoConjuro, tirarYAnotar } = useCofre();
+  const { estado, confirmarImpacto, pedirSalvacion, tirarDanoConjuro, tirarYAnotar } = useCofre();
   const arma = useTirarArma();
   const tirarSiguiente = useTirarSiguiente();
   const chat = useChat();
@@ -134,6 +135,10 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
         {!tirando && extras.map((y) => (
           <button key={y.i} type="button" className={`btn sec peq sigue-extra ${suma.includes(y.i) ? 'on' : ''}`} aria-pressed={suma.includes(y.i)} title={`${y.origen}: ${y.cuando}`}
             onClick={() => setSuma((l) => alternarExtra(l, extras, y.i))}>+ {y.texto}{y.origen !== nombre && <small>{y.origen}</small>}</button>
+        ))}
+        {/* Topple y los demás efectos que le hacen salvar si quieres: uno por golpe, sin abrir el registro */}
+        {(x.ataque.efectos ?? []).filter((ef) => motivoSalvarEfecto(estado, x.id, ef.id) === null).map((ef) => (
+          <button key={ef.id} type="button" className="btn sec peq" title={ef.descripcion ?? ef.nombre} onClick={() => pedirSalvacion(x.id, ef.id)}>{ef.nombre.replace(/^Maestría: /, '')}: que salve</button>
         ))}
       </Tarjeta>
     );

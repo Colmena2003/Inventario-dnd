@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 112 del repaso general: golpes que hacen salvar.** Acción `salvar-efecto` (`trasGolpe.ts`): los efectos de un ataque con
+  salvación y CD, sin daño propio (Topple, el lobo en Forma salvaje, Nine Lives Stealer…), tienen «Que salve» en la tarjeta y encima de la
+  barra. El objetivo la tira con sus bonos y recibe la condición o el empujón si falla; sin condición conocida, su tarjeta lo dice. Los que hacen
+  daño según salga siguen tirándose desde la tarjeta. Prueba en `golpesDeClase.test.ts` y `e2e/mesa-topple.e2e.ts`. Sin SQL.
+  Mirado sin fallos: 18.700 textos, la Mesa a 1100×480, 10.000 clics al azar y cuánto tarda en abrirse (1,4 s con 12 Mb/s).
 - **2027-01-01 · Ronda 111 del repaso general: datos a medias.** Un personaje sin clases en una sola campaña local tiraba la lista entera
   (`resumenDe` lee lo guardado sin migrar). `normalizar` (objetos.ts) rellena ahora también personajes, criaturas, criaturas en mesa,
   tiendas y notas a los que les falte algo, sin tocar lo que está bien. Abiertas las 12 secciones y la Mesa con nueve campañas
@@ -438,7 +443,7 @@ Rama `claude/project-thread-4ahne0`. **Sin SQL.** Un «Mago de sangre» de nivel
   (`golpesHomebrew`, `trasGolpe.ts`): pide la salvación y la deja sola. Una por golpe; si hay más de una salvación, las otras se quedan en la tarjeta.
 - **Daños condicionales:** `extrasOfrecidos` (`furtivo.ts`) los ofrece como casillas junto a «Tirar daño», en la Mesa (`SiguePaso`) y en el registro. Antes solo salían con el clic derecho de la ficha.
 - «Gastar los puntos que quieras» no iba contra nadie: ahora marca a su objetivo.
-- **Queda a mano:** la condición de los objetos con salvación y la de la maestría Topple (que es «si quieres») sigue siendo texto en la tarjeta. Que un daño
+- **Queda a mano:** la condición de los objetos con salvación sigue siendo texto en la tarjeta (Topple, desde la ronda 112, con un botón). Que un daño
   sea «una vez por turno» lo lleva quien juega: la app no cuenta si ya lo usó.
 
 ### 2026-12-24 · Clases, subclases y rasgos homebrew del jugador

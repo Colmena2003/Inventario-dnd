@@ -85,6 +85,9 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
       b.hacer({ tipo: 'confirmar-impacto', entrada, ...(at.quien ? { atacante: at.quien } : {}) }, { avisar: true });
     };
 
+    /** Un efecto de un golpe que pide salvar (Topple): se le pide a su objetivo. */
+    const pedirSalvacion = (ataqueId: string, efectoId: string) => { b.hacer({ tipo: 'salvar-efecto', ataqueId, efectoId }, { avisar: true }); };
+
     // Con el chat dentro, vaciarlo borra la conversación de todos: solo lo hace el DM
     const vaciarRegistro = () => {
       if (!b.hacer({ tipo: 'vaciar-registro' }, { avisar: true })) setRegistroLocal(() => []);
@@ -92,6 +95,6 @@ export function useRegistro(b: Base, difundir: (t: Tirada) => void, setRegistroL
 
     const reiniciarRecords = (de?: string) => { b.hacer({ tipo: 'reiniciar-records', ...(de ? { de } : {}) }, { avisar: true }); };
 
-    return { lanzarDados, escribir, anotarTirada, tirarYAnotar, confirmarImpacto, vaciarRegistro, reiniciarRecords };
+    return { lanzarDados, escribir, anotarTirada, tirarYAnotar, confirmarImpacto, pedirSalvacion, vaciarRegistro, reiniciarRecords };
   }, [b, difundir, setRegistroLocal]);
 }

@@ -55,7 +55,7 @@ import {
 } from './encuentro';
 import { aplicarSalvacionCondicion, conTurno } from './turnos';
 import { trasFallar } from './golpesDeClase';
-import { aplicarAlImpactar, conGolpeEspera, golpeTirado, trasAtacar, trasDanoArma } from './trasGolpe';
+import { aplicarAlImpactar, conGolpeEspera, golpeTirado, motivoSalvarEfecto, salvarEfecto, trasAtacar, trasDanoArma } from './trasGolpe';
 import { aplicar, descartar, deshacer, proponer, validarPeticion, type PeticionAplicacion } from './aplicar';
 import { pedir, responder, validarPedida, type DatosPedida } from './pedidas';
 import { usarLegendaria } from './monstruo';
@@ -200,6 +200,8 @@ export type CuerpoAccion =
   // `regla`: la tira la app por una regla (la salvación de concentración del herido), no quien pulsa
   | { tipo: 'anotar-tirada'; entrada: EntradaRegistro; tirada: Tirada; objeto?: string; rasgo?: string; regla?: boolean }
   | { tipo: 'confirmar-impacto'; entrada: EntradaRegistro; atacante?: string }
+  // Quien ataca le pide la salvación de un efecto de su golpe (Topple) al objetivo (trasGolpe.ts)
+  | { tipo: 'salvar-efecto'; ataqueId: string; efectoId: string }
   | { tipo: 'vaciar-registro' }
   | { tipo: 'reiniciar-records'; de?: string }
   // ── Bestiario ──
@@ -503,6 +505,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       return a.regla ? null : motivoPorQuien(e, rol, a.tirada.quien, 'Solo el DM tira como DM');
     case 'confirmar-impacto':
       return motivoPorQuien(e, rol, a.atacante, 'Solo el DM decide este ataque');
+    case 'salvar-efecto':
+      return motivoPorQuien(e, rol, e.registro?.find((x) => x.id === a.ataqueId)?.quien, 'Solo el DM decide este ataque');
     case 'iniciativa': {
       if (esDm(rol)) return null;
       if (a.puestos.some((p) => p.tipo !== 'personaje' || instancia(e, p.id))) return 'Solo el DM tira la iniciativa de las criaturas';
@@ -932,6 +936,11 @@ function reducir(e: Estado, a: Accion): Estado {
         : a.entrada.tipo === 'tirada' ? trasDanoArma(aplicarAlImpactar(r, a.entrada.respondeA, a.fecha), a.entrada) : r;
     }
     case 'confirmar-impacto': return a.entrada.tipo === 'impacto' ? trasFallar(golpeTirado(aplicarAlImpactar(confirmarImpacto(e, a.entrada), a.entrada.respondeA, a.fecha), a.entrada.respondeA), a.entrada.respondeA) : e;
+    case 'salvar-efecto': {
+      const motivo = motivoSalvarEfecto(e, a.ataqueId, a.efectoId);
+      if (motivo) throw new ErrorAccion(motivo);
+      return salvarEfecto(e, a.ataqueId, a.efectoId, a.fecha);
+    }
     case 'vaciar-registro': return vaciarRegistro(e);
     case 'reiniciar-records': {
       if (!a.de) return { ...e, records: {} };

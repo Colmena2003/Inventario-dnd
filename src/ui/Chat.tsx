@@ -50,6 +50,7 @@ import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { FilasGolpes, FilasPendientes, FilasSalvacion } from './FilasTarjeta';
 import { BotonesMejora, useSalvarPendiente } from './SalvarPendiente';
 import { faltanParaDano } from '../domain/salvacionesPendientes';
+import { motivoSalvarEfecto } from '../domain/trasGolpe';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
@@ -430,7 +431,7 @@ const ICONO_EFECTO: Record<EfectoAtaque['tipo'], string> = { dano: '✦', curaci
 function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
   l: LineaChat; efectos: EfectoAtaque[]; ctx: ContextoEfecto; colgadas: EntradaRegistro[]; puedo: boolean;
 }) {
-  const { estado, rol, tirarYAnotar } = useCofre();
+  const { estado, rol, tirarYAnotar, pedirSalvacion } = useCofre();
   const [pendiente, setPendiente] = useState<string | null>(null);
   const [bonos, setBonos] = useState<Record<string, string>>({});
   const [abierto, setAbierto] = useState(true);
@@ -465,7 +466,9 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
         const [salv] = tiradasDeEfecto(colgadas, l.id, claveSalvacion(ef.id));
         const s = ef.salvacion;
         const superada = salv && s ? supera(salv.tirada, s.cd) : null;
-        const clase = hecha ? 'hecho' : est.listo ? 'listo' : est.descartado ? 'fuera' : 'espera';
+        // Con un objetivo elegido, se le pide a él: la tira quien lo lleva, con sus bonos, y si la falla queda como dice
+        const noPide = s ? motivoSalvarEfecto(estado, l.id, ef.id) : 'No pide salvar', pedida = noPide === 'Ya se le ha pedido';
+        const clase = hecha || pedida ? 'hecho' : est.listo ? 'listo' : est.descartado ? 'fuera' : 'espera';
         const etiqueta = hecha ? `${total(hecha.tirada)}${superada && s?.mitad ? ` · mitad ${Math.floor(total(hecha.tirada) / 2)}` : ''}` : est.motivo;
         const formulaVista = ef.formula ? (critico && ef.tipo === 'dano' ? formulaCritica(ef.formula, ef.critDano, reglasMesaDe(estado).critico) : ef.formula) : '';
         return (
@@ -485,7 +488,11 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
                   <span className="tj-k">Salvación del objetivo{superada != null && <em className={superada ? 'supera' : 'falla'}>{superada ? ' · la supera' : ' · la falla'}</em>}</span>
                   <Resultado t={salv.tirada} pequeno />
                 </div>
-              ) : puedo && est.listo && (
+              ) : pedida ? <p className="tj-ef-motivo">Salvación pedida: está en su propia tarjeta.</p> : puedo && est.listo && (noPide === null ? (
+                <div className="tj-botones">
+                  <button type="button" className="tj-boton sec" onClick={() => pedirSalvacion(l.id, ef.id)}><Icono d={DADOS.d20} size={15} />Que salve</button>
+                </div>
+              ) : (
                 <div className="tj-ef-salv">
                   <label>Bono del objetivo
                     <EntradaNumero min={-20} max={20} value={bonos[ef.id] ?? ''} placeholder="+0" onChange={(e) => setBonos((b) => ({ ...b, [ef.id]: e.target.value }))} />
@@ -494,7 +501,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
                     <Icono d={DADOS.d20} size={15} />{pendiente === claveSalvacion(ef.id) ? 'Tirando…' : 'Tirar su salvación'}
                   </button>
                 </div>
-              ))}
+              )))}
               {hecha && (
                 <div className="tj-dano">
                   <span className="tj-k">{ef.tipo === 'curacion' ? 'Curación' : ef.tipo === 'otro' ? 'Tirada' : 'Daño'}</span>
