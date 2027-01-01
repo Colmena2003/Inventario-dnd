@@ -76,8 +76,9 @@ export function acabarLoQueDepende(e: Estado): Estado {
 /**
  * Compara el antes y el después de un cambio, venga de donde venga (daño a mano, conjuro, objeto, descanso): solo
  * reacciona al cruzar el 0, así que quitar a mano la condición a quien sigue a 0 PV no la vuelve a poner.
+ * `alDeshacer`: las condiciones son las que tenía (quien dormía cuando le pegaron sigue dormido), no se despierta a nadie.
  */
-export function reaccionarPv(antes: Estado, despues: Estado): Estado {
+export function reaccionarPv(antes: Estado, despues: Estado, alDeshacer = false): Estado {
   if ((antes.personajes === despues.personajes && antes.instancias === despues.instancias) || !usa(despues, 'automatizacion')) return despues;
   let r = despues;
   const ed = edicionDe(despues);
@@ -105,7 +106,7 @@ export function reaccionarPv(antes: Estado, despues: Estado): Estado {
       });
     } else if (previo.pvActual === 0 && p.pvActual > 0) {
       // [5e] Recuperar PV levanta y reinicia las salvaciones de muerte
-      r = fijar(r, p.id, (x) => ({ ...sinMuerte(x), condiciones: x.condiciones.filter((c) => condicionDe(c) !== INCONSCIENTE) }));
+      r = fijar(r, p.id, (x) => (alDeshacer ? sinMuerte(x) : { ...sinMuerte(x), condiciones: x.condiciones.filter((c) => condicionDe(c) !== INCONSCIENTE) }));
     }
   }
   return r;

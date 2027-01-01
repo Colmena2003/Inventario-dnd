@@ -223,7 +223,8 @@ export function motivoCambiado(e: Estado, cambios: CambioDeshacer[]): string | n
     const ahora = leerFila(e, c.t, c.fila);
     if (!c.despues) { if (ahora) return YA_CAMBIADO; continue; }
     if (!ahora) return YA_CAMBIADO;
-    for (const k of c.campos) if (!igual(ahora[k], c.despues[k])) return YA_CAMBIADO;
+    // Quién tuvo por última vez una ficha lo pone la app sola al mover el objeto: no es que alguien lo haya tocado
+    for (const k of c.campos) if (k !== 'ultimoDueno' && !igual(ahora[k], c.despues[k])) return YA_CAMBIADO;
   }
   return motivoSinSitio(e, cambios) ?? motivoColgado(e, cambios);
 }

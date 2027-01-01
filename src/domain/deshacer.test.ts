@@ -140,6 +140,23 @@ describe('deshacer cuando otro ha seguido jugando', () => {
     expect(motivoCambiado(poner(b, 'd', true), h)).toMatch(/máximo de objetos/);
   });
 
+  it('deshacer un golpe no despierta a quien ya dormía, y a quien tiró el golpe lo levanta', () => {
+    const con = (condiciones: string[]): Estado => ({ ...e0, personajes: e0.personajes.map((p) => (p.id === pj1.id ? { ...p, pvActual: 5, condiciones } : p)) });
+    for (const antes of [con(['inconsciente']), con([])]) {
+      const b = hacer(antes, { tipo: 'cambiar-pv', personajeId: pj1.id, delta: -8 });
+      expect(pj(b, pj1.id)).toMatchObject({ pvActual: 0 });
+      const c = deshacer(b, huella(antes, b));
+      expect(pj(c, pj1.id)).toMatchObject({ pvActual: 5, condiciones: pj(antes, pj1.id).condiciones });
+    }
+  });
+
+  it('se rehace aunque la app haya cambiado sola quién tuvo la ficha por última vez', () => {
+    const o = objetoDe(e0, pj1.id), b = hacer(e0, { tipo: 'mover-objeto', objetoId: o.id, destino: { propietario: { tipo: 'personaje', id: pj2.id } } });
+    const h = huella(e0, b);
+    const otro: Estado = { ...b, biblioteca: b.biblioteca!.map((f) => (f.id === o.fichaId ? { ...f, ultimoDueno: 'Otra' } : f)) };
+    expect(motivoCambiado(otro, h)).toBeNull();
+  });
+
   it('ni quita el tablero de investigación en el que otro ya ha puesto algo', () => {
     const a = hacer(e0, { tipo: 'crear-tablero-inv', tableroId: 't', nombre: 'Caso', color: 'rojo' }), h = huella(e0, a);
     expect(motivoCambiado(a, h)).toBeNull();
