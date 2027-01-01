@@ -114,6 +114,7 @@ test('derribar, agarrar, soltar, empujar y ayudar desde la barra', async ({ brow
   await test.step('Empujar: su ficha retrocede una casilla', async () => {
     await intentar('Empujar');
     await expect.poll(() => columna(dm, 'ficha-lobo')).toBe(15);
+    await expect.poll(() => columna(jug, 'ficha-lobo')).toBe(15);
     // Ya no hay nadie pegado: lo dice y no tira
     await barra.getByRole('button', { name: /^Empujar/ }).first().click();
     await expect(jug.getByText('No hay ningún enemigo a 5 pies').first()).toBeVisible();

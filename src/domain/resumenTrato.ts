@@ -5,7 +5,7 @@
 // están en el inventario; si faltan, tira de los nombres que el trato guardó al cerrarse (`vendido`, `comprado`).
 import { CLASE_RAREZA } from './reglas';
 import { norm } from './texto';
-import { pctPara, valorTrueque, type Articulo, type Tienda, type Trato } from './tiendas';
+import { pctPara, truequeSinUsar, valorTrueque, type Articulo, type Tienda, type Trato } from './tiendas';
 import type { Estado, Objeto, Rareza } from './tipos';
 
 export type FinTrato = 'cerrado' | 'rechazado' | 'cancelado' | 'fallido';
@@ -141,7 +141,7 @@ export function tratosTerminados(antes: Estado, ahora: Estado, desde: number, va
   const fuera: ResumenTrato[] = [];
   const compras = new Map<string, ResumenTrato[]>();
   for (const x of ahora.tratos ?? []) {
-    if (!conResumen(x) || !tratoTerminado(x) || !vale(x)) continue;
+    if (!conResumen(x) || !tratoTerminado(x) || truequeSinUsar(x) || !vale(x)) continue;
     const p = previos.get(x.id);
     if (p) { if (!tratoTerminado(p)) fuera.push(resumenTrato(antes, x)); continue; }
     // Nace terminado: solo las compras recientes de una tienda que ya estaba cargada

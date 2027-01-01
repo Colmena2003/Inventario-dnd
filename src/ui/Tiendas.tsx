@@ -4,9 +4,10 @@
 // (tiendas/VentanaTienda.tsx); el Máster las crea y edita
 // con tiendas/CrearTienda.tsx. Los tratos de regateo de antes siguen saliendo aquí para responderlos. Dominio en
 // domain/tiendas.ts y accionesTiendas.ts.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { categoriaTienda, CATEGORIAS_TIENDA, esperaA, NOMBRE_REPUTACION, pctTienda, reputacionEn, tiendasDeLista, trastiendaDe, vendedorDe, type CategoriaTienda, type Tienda } from '../domain/tiendas';
 import { useCofre } from '../store/cofre';
+import { useAvisar } from './avisos';
 import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { CrearTienda } from './tiendas/CrearTienda';
@@ -29,6 +30,17 @@ export function Tiendas({ abrir }: { abrir?: string }) {
   useEffect(() => { if (abrir) { setVer(abrir); setTrueque(true); } }, [abrir]);
   const enTrueque = esDm ? (estado.tratos ?? []).filter((t) => t.trueque && t.estado === 'propuesto') : [];
   const abierta = tiendas.find((t) => t.id === ver);
+  // Si el Máster la cierra mientras se mira, al jugador le deja de llegar: se le dice, y no vuelve a salir sola al abrirla
+  const avisar = useAvisar();
+  const mirada = useRef<string | null>(null);
+  useEffect(() => {
+    if (abierta) { mirada.current = abierta.nombre; return; }
+    if (!ver || !mirada.current) return;
+    if (!esDm) avisar(`${mirada.current} ha cerrado`);
+    mirada.current = null;
+    setVer(null);
+    setTrueque(false);
+  }, [abierta, ver, avisar, esDm]);
   const pendientes = (estado.tratos ?? []).filter((t) => esperaA(t) === (esDm ? 'dm' : 'jugador'));
   // Por ciudad, en orden alfabético; las que no tienen ciudad, al final
   const porCiudad = [...tiendas.reduce((m, t) => m.set(t.ciudad?.trim() ?? '', [...(m.get(t.ciudad?.trim() ?? '') ?? []), t]), new Map<string, Tienda[]>())]

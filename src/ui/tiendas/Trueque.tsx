@@ -5,7 +5,8 @@
 // una oferta, se anulan las aceptaciones (accionesTiendas.ts: abrir-trueque, cambiar-trueque, responder-trato).
 import { leerReloj, segundosDe } from '../../domain/reloj';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { estiloDe, tirar, type Tirada } from '../../domain/dados';
+import { tiradaDeValor } from '../../domain/ataques';
+import { crearTirada, estiloDe } from '../../domain/dados';
 import { hoja } from '../../domain/hoja';
 import { valorPc } from '../../domain/monedas';
 import { atrapado } from '../../domain/reglas';
@@ -13,7 +14,7 @@ import { sincronizarTrueques, truequesPorCerrar } from '../../domain/accionesTie
 import {
   categoriaTienda, CATEGORIAS_TIENDA, idAyuda, pagosAyuda, type Ayudado, type LineaAyuda, type ModoAyuda, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, tocaReponer, precioVentaPc, reputacionEn, sueltoDeOferta, valorTrueque, vendedorDe,
   textoPc, type Articulo, type CategoriaTienda, type Tienda, type Trato,
-  truequeVacio,
+  truequeSinUsar, truequeVacio,
 } from '../../domain/tiendas';
 import type { Estado, Objeto, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -164,8 +165,7 @@ export function Trueque({ t, onVolver, onCerrar }: { t: Tienda; onVolver: () => 
   };
   const tirarPersuasion = async () => {
     if (!pj) return;
-    const tr: Tirada = { id: crypto.randomUUID(), fecha: Date.now(), quien: pj.id, nombre: primero(pj.nombre), estilo: estiloDe(pj), dados: tirar({ d20: 1 }), modificador: hoja(estado, pj).habilidades.persuasion.total, motivo: `Persuasión · regatear en ${t.nombre}` };
-    await tirarYAnotar(tr);
+    await tirarYAnotar(crearTirada({ quien: pj.id, nombre: primero(pj.nombre), estilo: estiloDe(pj), ...tiradaDeValor(hoja(estado, pj).habilidades.persuasion, `Persuasión · regatear en ${t.nombre}`), sinCritico: true }));
   };
 
   const existencias = t.articulos.filter((a) => !filtroT || categoriaTienda(a.datos) === filtroT);
@@ -445,6 +445,7 @@ function AvisosTrueque({ onIr }: { onIr: (tiendaId: string) => void }) {
       const v = primero(t ? vendedorDe(estado, t)?.nombre : undefined);
       const pj = primero(estado.personajes.find((p) => p.id === x.personajeId)?.nombre);
       if (!antes && x.estado === 'propuesto') { if (esDm) { avisar(`${pj} quiere hacer un trueque en ${t?.nombre ?? 'una tienda'}`); setNuevos((l) => [...l, x.id]); } continue; }
+      if (truequeSinUsar(x)) continue;
       if (x.estado === 'cerrado') avisar(esDm ? `Trueque cerrado con ${pj}` : `Trueque cerrado con ${v}: todo ha cambiado de manos`);
       else if (x.estado !== 'propuesto') avisar(esDm ? `${pj} ha cancelado el trueque` : 'El trueque se ha cancelado');
       // Que el otro acaba de aceptar (la firma es «estado:DJ», con 1 si acepta el Máster y el jugador)

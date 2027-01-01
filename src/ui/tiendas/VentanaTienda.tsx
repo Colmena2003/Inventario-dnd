@@ -4,7 +4,7 @@
 // al montarse, el jugador empieza su trueque (Trueque.tsx), y eso no debe pasar solo por mirar el escaparate.
 // La usan la pestaña de tiendas del cofre (Tiendas.tsx) y la tienda encima del tablero (mesa/TiendaEnMesa.tsx).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { trastiendaDe, type Tienda } from '../../domain/tiendas';
+import { trastiendaDe, truequeVacio, type Tienda } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
@@ -16,8 +16,14 @@ import { Trueque } from './Trueque';
 
 export type CaraTienda = 'escaparate' | 'trueque';
 
-export function VentanaTienda({ t, en, onEn, onEditar, onCerrar }: { t: Tienda; en: CaraTienda; onEn: (c: CaraTienda) => void; onEditar: () => void; onCerrar: () => void }) {
-  const { estado } = useCofre();
+export function VentanaTienda({ t, en, onEn, onEditar, onCerrar: cerrar }: { t: Tienda; en: CaraTienda; onEn: (c: CaraTienda) => void; onEditar: () => void; onCerrar: () => void }) {
+  const { estado, rol, hacerTiendas } = useCofre();
+  // Entrar en el trueque ya lo empieza: si el jugador sale sin haber puesto nada nadie, no se queda «en marcha» para el Máster
+  const onCerrar = () => {
+    const mio = rol?.tipo === 'jugador' ? (estado.tratos ?? []).find((x) => x.trueque && x.tiendaId === t.id && x.personajeId === rol.personajeId && x.estado === 'propuesto') : undefined;
+    if (mio && truequeVacio(mio)) hacerTiendas({ tipo: 'responder-trato', tratoId: mio.id, respuesta: 'cancelar' });
+    cerrar();
+  };
   useEscape(onCerrar);
   // Cada cara se monta la primera vez que se ve y ya no se desmonta
   const [vistas, setVistas] = useState<Record<CaraTienda, boolean>>({ escaparate: en === 'escaparate', trueque: en === 'trueque' });

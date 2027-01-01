@@ -4,14 +4,14 @@
 // Un clic mete el objeto en la cesta (a la derecha, con el vendedor); allí se cambian las cantidades, se ve el total y lo
 // que queda en la bolsa, y «Comprar» lo compra al precio marcado sin esperar al Máster (accionesTiendas: responder-trato
 // «comprar»). Para regatear o vender, la pestaña «Trueque» de la cabecera. El Máster ve lo mismo, con sus botones.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { norm } from '../../domain/texto';
 import {
   categoriaTienda, CATEGORIAS_TIENDA, cdDeLlamada, llamadaDe, NOMBRE_CATEGORIA, NOMBRE_REPUTACION, pctPara, pctTienda, precioConPct, rebajasDe, pcDePo, reputacionEn, trastiendaDe, vendedorDe,
   type Articulo, type CategoriaTienda, type Servicio, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
-import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
+import { leerCesta, lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
 import { CLASE_RAREZA, fmtNum } from '../../domain/reglas';
 import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
@@ -110,7 +110,13 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   }, [base, busca, orden]);
 
   // ── La cesta (domain/cestaTienda.ts) ──
-  const [cesta, setCesta] = useState<LineaCesta[]>([]);
+  // Se guarda mientras dure la pestaña del navegador: recargar no la vacía
+  const claveCesta = pjId ? `cofre:cesta:${t.id}:${pjId}` : null;
+  const [cesta, setCesta] = useState<LineaCesta[]>(() => { try { return leerCesta(claveCesta && sessionStorage.getItem(claveCesta)); } catch { return []; } });
+  useEffect(() => {
+    if (!claveCesta) return;
+    try { if (cesta.length) sessionStorage.setItem(claveCesta, JSON.stringify(cesta)); else sessionStorage.removeItem(claveCesta); } catch { /* se pierde al recargar */ }
+  }, [cesta, claveCesta]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
   /** El Máster crea un objeto nuevo con el editor completo y lo pone a la venta aquí mismo. */
   const [creando, setCreando] = useState(false);
