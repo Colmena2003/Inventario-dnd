@@ -42,7 +42,7 @@ import { efectosDeConjuro, temporalesAlLanzar, pasivasCuracion, pasivasDano, typ
 import { EFECTO_EMPUJE_CONJURO, EMPUJE_AL_FALLAR, escenaDeAmbos } from './empuje';
 import { cambiarPv, estaMuerto, fijarPvTemporales } from './personajes';
 import { anotar, DESCRIPCION_MAX } from './registro';
-import { conjuroTurnoDe, conjurosDelTurno, motivoConjuroEnTurno } from './economia';
+import { conjuroTurnoDe, conjurosDelTurno, darAtaques, motivoConjuroEnTurno } from './economia';
 import { aplicarMetamagia, potenciar, type IdMetamagia } from './metamagia';
 import type { UsoAtajo } from './atajosTirada';
 import { alLanzarGratis, gratisDeDote, hablaConMonstruos, monstruosidadTonta } from './conjurosDeDote';
@@ -399,6 +399,8 @@ export interface PlanLanzamiento {
   temporales: { personajeId: string; n: number }[];
   efectos: { personajeId: string; efecto: EfectoTemporal; subePv?: boolean }[];
   quitar: { personajeId: string; condicion?: string; agotamiento?: boolean }[];
+  /** Ataques con arma ya pagados que le quedan a quien lo lanza (Swift Quiver). */
+  daAtaques?: number;
   /** Condiciones que pone a quien falla la salvación (condicionesConjuro.ts), ligadas al lanzamiento. */
   condiciones?: { actorId: string; condiciones: string[]; salvacion?: { car: Caracteristica; cd: number; cuando: 'fin' } }[];
   /** Lo que deja en cada uno según su salvación (efectosConjuro.ts), en los que ya la han tirado. */
@@ -1052,6 +1054,10 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     if (regla.disipa === 'conjuros' && gastaEspacio && !el.pacto && !acabados && elegidos.length + otros.length && noGastaSiFalla(e, p)) { plan.recupera = el.nivel; pasivas.push('Spell Breaker: no gasta el espacio'); }
   }
 
+  if (c.daAtaques) {
+    plan.daAtaques = c.daAtaques;
+    anotarCambio(p.id, `${c.daAtaques} ataques con arma, ya pagados`);
+  }
   // Lo que quita: la primera condición que tenga y, si no, un nivel de agotamiento
   if (c.quita) {
     for (const id of elegidos) {
@@ -1423,6 +1429,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
   // [5e] Una concentración nueva acaba con la anterior, en todos sus objetivos
   if (plan.concentracion) r = terminarConcentracion(r, plan.lanzadorId);
 
+  if (plan.daAtaques) r = darAtaques(r, plan.lanzadorId, plan.daAtaques);
   if (plan.subeNivel) r = quitarEfecto(r, plan.lanzadorId, plan.subeNivel);
   for (const x of plan.disipa ?? []) r = x.lanzamientoId ? acabarConjuroEn(r, x.personajeId, x.lanzamientoId) : quitarEfecto(r, x.personajeId, x.efectoId!);
   for (const { personajeId, condicion, agotamiento } of plan.quitar) {

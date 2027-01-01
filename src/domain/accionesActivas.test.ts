@@ -6,10 +6,12 @@ import { estadoInicial } from '../data/semilla';
 import { accionesActivas, accionesDe, conjurosConAcciones } from './accionesActivas';
 import { contenidoBarra } from './barraMano';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
-import { costeHabilidad } from './economia';
+import { costeHabilidad, economiaDe } from './economia';
 import type { Edicion } from './ediciones';
 import { conReglaConjuro, reglaDeConjuro } from './efectosConjuro';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento } from './lanzamiento';
+import { modosDe } from './modosConjuro';
+import { cambiarAutomatismo } from './automatismos';
 import type { Estado, HabilidadPj, Instancia, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
 
@@ -110,6 +112,70 @@ describe('acciones de un conjuro en marcha', () => {
     const r = lanzar({ ...e, personajes: [...e.personajes, amiga] }, h, { objetivos: ['amiga'], criaturas: [], nivel: 3, elegido: 'fuego' }).e;
     const [x] = accionesActivas(r.personajes[1]);
     expect(x).toMatchObject({ tiradas: [{ formula: '4d6', etiqueta: 'fuego' }], salvacion: { car: 'des', cd: 18 } });
+  });
+});
+
+describe('lo que unos conjuros hacían solo en su nota', () => {
+  const botones = (nombre: string, ed: Edicion) => { const { e } = empezar(nombre, ed); return { e, l: activas(e) }; };
+  const pendiente = (r: ReturnType<typeof lanzar>) => r.plan.tarjeta!.objetivos[0].pendiente;
+
+  it("Mordenkainen's Faithful Hound: en 2014 ataca por 4d8 perforante; en 2024 salva DES o 4d8 de fuerza", () => {
+    const [v] = botones("Mordenkainen's Faithful Hound", '2014').l, [n] = botones("Mordenkainen's Faithful Hound", '2024').l;
+    expect(v.tiradas!.map((t) => [t.tipo, t.formula])).toEqual([['ataque', '1d20'], ['dano', '4d8']]);
+    expect(v.salvacion).toBeUndefined();
+    expect(n).toMatchObject({ tiradas: [{ formula: '4d8', etiqueta: 'fuerza' }], salvacion: { car: 'des' } });
+  });
+
+  it.each(['2014', '2024'] as const)('Dispel Evil and Good (%s): desterrar o romper un hechizo acaba el conjuro, y el destierro se queda', (ed) => {
+    const { e, l } = botones('Dispel Evil and Good', ed);
+    expect(l.map((h) => h.nombre.split(': ')[1])).toEqual(['Romper hechizo', 'Desterrar']);
+    const r = lanzar(e, l[1]);
+    expect(activas(r.e)).toEqual([]);
+    if (ed === '2014') expect(r.plan.ataques[0].alImpactar![0].salva).toMatchObject({ car: 'car', falla: { efectos: [{ fuera: true, duracion: { tipo: 'indefinida' } }] } });
+    else expect(pendiente(r)).toMatchObject({ tipo: 'salvacion', car: 'car', falla: { efectos: [{ fuera: true, duracion: { tipo: 'indefinida' } }] } });
+    if (ed === '2024') {
+      // Con la salvación ya tirada: el conjuro se acaba y el desterrado no vuelve con él
+      const ya = lanzar(cambiarAutomatismo(e, 'cadaUnoSuSalvacion', false), l[1]).e;
+      expect(activas(ya)).toEqual([]);
+      expect(ya.instancias!.find((i) => i.id === 'orco')!.efectos?.some((x) => x.fuera)).toBe(true);
+    }
+    const hechizado = { ...e, personajes: [{ ...e.personajes[0], condiciones: ['Hechizado'] }] };
+    const s = lanzar(hechizado, l[0], { objetivos: ['mago'], criaturas: [] }).e;
+    expect(s.personajes[0].condiciones).toEqual([]);
+    expect(activas(s)).toEqual([]);
+  });
+
+  it('Fount of Moonlight y Holy Aura ciegan a quien falla CON', () => {
+    for (const [nombre, ed] of [['Fount of Moonlight', '2024'], ['Holy Aura', '2014'], ['Holy Aura', '2024']] as const) {
+      const { e, l } = botones(nombre, ed);
+      expect(pendiente(lanzar(e, l[0])), nombre).toMatchObject({ car: 'con', falla: { condiciones: { anadir: ['Cegado'] } } });
+    }
+  });
+
+  it('Control Water: el remolino hace 2d8, la mitad si supera FUE', () => {
+    const { l } = botones('Control Water', '2014');
+    expect(l[0]).toMatchObject({ tiradas: [{ formula: '2d8' }], salvacion: { car: 'fue', exito: 'mitad de daño' } });
+  });
+
+  it('Swift Quiver: su botón da dos ataques ya pagados; en 2024, también al lanzarlo', () => {
+    for (const [ed, alLanzar] of [['2014', undefined], ['2024', 2]] as const) {
+      const r = empezar('Swift Quiver', ed);
+      expect(r.plan.daAtaques, ed).toBe(alLanzar);
+      const [h] = activas(r.e);
+      expect(h.coste).toBe('Acción adicional');
+      const c = { ...r.e, encuentro: { activo: true, orden: [{ id: 'mago', tipo: 'pj', iniciativa: 10 }], turno: 0, ronda: 1 } } as unknown as Estado;
+      const antes = economiaDe(c, 'mago').sueltos ?? 0;
+      expect((economiaDe(lanzar(c, h).e, 'mago').sueltos ?? 0) - antes).toBe(2);
+    }
+  });
+
+  it('Plane Shift: en 2014 se viaja o se destierra; en 2024 solo se viaja', () => {
+    expect(modosDe(rasgo('Plane Shift', '2014')).map((m) => m.nombre)).toEqual(['Viajar', 'Desterrar']);
+    const viaje = empezar('Plane Shift', '2014', { modo: 'Viajar', objetivos: ['mago'], criaturas: [] }).plan;
+    expect(viaje.ataques).toEqual([]);
+    expect(empezar('Plane Shift', '2014', { modo: 'Desterrar' }).plan.ataques[0].alImpactar![0].salva).toMatchObject({ car: 'car', falla: { efectos: [{ fuera: true }] } });
+    expect(modosDe(rasgo('Plane Shift', '2024'))).toEqual([]);
+    expect(empezar('Plane Shift', '2024').plan.tarjeta!.objetivos.map((x) => x.personajeId)).not.toContain('orco');
   });
 });
 

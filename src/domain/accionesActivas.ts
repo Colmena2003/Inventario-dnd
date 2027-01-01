@@ -41,6 +41,8 @@ interface Accion {
   conjuro?: Partial<DatosConjuro>;
   /** El conjuro sigue aunque se gasten sus usos. */
   sigue?: true;
+  /** Con él se acaba el conjuro, aunque le queden otros botones. */
+  acaba?: true;
   /** Pasa la marca del conjuro de quien la lleva a otro (Hunter's Mark, Hex): lanzamiento.ts. */
   mueve?: true;
 }
@@ -66,6 +68,15 @@ const bigby = (puno: string, aplasta: string, ed: Edicion): Acciones => ({
 });
 const investidura = (x: Omit<Accion, 'coste'>): Acciones => ({ acciones: [{ ...x, coste: A }] });
 
+const contraElMal = (ed: Edicion): Acciones => ({
+  acciones: [
+    { nombre: 'Romper hechizo', coste: A, texto: 'Tocas a alguien hechizado o asustado por uno de ellos: se libra, y el conjuro acaba', tiradas: [], salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 1, acaba: true, regla: '', conjuro: { tipo: 'utilidad', quita: { condiciones: ['hechizado', 'asustado'] } } },
+    {
+      nombre: 'Desterrar', coste: A, texto: 'A un celestial, elemental, feérico, infernal o muerto viviente a tu alcance: salva o vuelve a su plano, y el conjuro acaba',
+      tiradas: ed === '2014' ? [ATAQUE] : [], salvacion: ed === '2014' ? null : salva('car', 'se queda'), objetivos: ENEMIGO, alcance: TOQUE, usos: () => 1, acaba: true, regla: ed === '2014' ? 'expulsión tras el golpe' : 'expulsión',
+    },
+  ],
+});
 const MARCA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: ENEMIGO, alcance: a(90), regla: '', mueve: true };
 const BAYA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 10, regla: '', conjuro: { tipo: 'curacion', curaFija: { base: 1 } } };
 
@@ -119,6 +130,20 @@ const TABLA: Record<string, Entrada> = {
     ],
   },
   "syluné's viper": igual('Mordisco', A, 'Ataque de conjuro a 50 pies: envenenado e incapacitado hasta tu siguiente turno', { tiradas: [ATAQUE, dano('1d6', 'fuerza')], porNivel: '1d6', salvacion: null, objetivos: ENEMIGO, alcance: a(50), regla: 'mordisco de la víbora' }),
+  // [5e] «At the start of each of your turns, the hound attempts to bite one creature within 5 feet of it»: ataque con tu bono de
+  // conjuros y 4d8 perforante; en 2024, salvación de DES o 4d8 de fuerza
+  "mordenkainen's faithful hound": {
+    2014: igual('Morder', '', 'Al empezar cada turno tuyo: a un enemigo a 5 pies del perro', { tiradas: [ATAQUE, dano('4d8', 'perforante')], salvacion: null, objetivos: ENEMIGO, alcance: a(105), regla: '' }),
+    2024: igual('Morder', '', 'Al empezar cada turno tuyo: un enemigo a 5 pies del perro salva o recibe el mordisco', { tiradas: [dano('4d8', 'fuerza')], salvacion: salva('des', 'no le muerde'), objetivos: ENEMIGO, alcance: a(305), regla: '' }),
+  },
+  // «You can end the spell early by using either of the following special functions»
+  'dispel evil and good': { 2014: contraElMal('2014'), 2024: contraElMal('2024') },
+  'fount of moonlight': igual('Cegar', 'Reacción', 'A quien te acaba de dañar, a 60 pies: salva o queda cegado hasta el final de tu siguiente turno', { tiradas: [], salvacion: salva('con', 'no le ciega'), objetivos: ENEMIGO, alcance: a(60), regla: 'ceguera de luna' }),
+  'holy aura': {
+    2014: igual('Deslumbrar', '', 'Al infernal o muerto viviente que golpee cuerpo a cuerpo a alguien del aura', { tiradas: [], salvacion: salva('con', 'no le ciega'), objetivos: ENEMIGO, alcance: a(40), regla: 'destello del aura' }),
+    2024: igual('Deslumbrar', '', 'Al infernal o muerto viviente que golpee cuerpo a cuerpo a alguien del aura', { tiradas: [], salvacion: salva('con', 'no le ciega'), objetivos: ENEMIGO, alcance: a(40), regla: 'destello breve del aura' }),
+  },
+  'control water': igual('Remolino', '', 'Si has hecho un remolino: a quien entre en él o le toque el turno dentro', { tiradas: [dano('2d8', 'contundente')], salvacion: salva('fue'), objetivos: ZONA, alcance: { tipo: 'distancia', pies: 300, area: { forma: 'esfera', pies: 25 } }, regla: '' }),
   'far step': igual('Saltar', BA, 'You teleport up to 60 feet to an unoccupied space you can see.', { tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 } }),
   'aura of vitality': igual('Curar', BA, 'Una criatura del aura recupera 2d6 PV'),
   "bigby's hand": { 2014: bigby('4d8', '2d6', '2014'), 2024: bigby('5d8', '4d6', '2024') },
@@ -187,6 +212,8 @@ const TABLA: Record<string, Entrada> = {
     2014: igual('Mantener el arco', A, '1d12 al mismo objetivo, sin tirar ataque; acaba si haces otra cosa con tu acción', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
     2024: igual('Mantener el arco', BA, '1d12 al mismo objetivo, sin tirar ataque', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
   },
+  // «use a bonus action to make two attacks with a weapon that uses ammunition from the quiver»
+  'swift quiver': igual('Dos disparos', BA, 'Dos ataques con un arma que use la munición del carcaj, que no se gasta', { tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', conjuro: { tipo: 'utilidad', daAtaques: 2 } }),
   'wrath of nature': igual('Piedra', BA, 'A una criatura del cubo; si la piedra da, salva FUE o cae', { tiradas: [ATAQUE, dano('3d8', 'contundente')], salvacion: null, objetivos: ENEMIGO, alcance: a(120), regla: 'piedra de la naturaleza' }),
 };
 
@@ -226,7 +253,7 @@ export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: strin
       id: `${PREFIJO}${x.efectoId}:${i}`, nombre: `${h.nombre}: ${q.nombre}`, tipo: 'conjuro', coste: q.coste, descripcion: q.texto, mecanica: salvacion ? 'salvacion' : tiradas.length ? 'tirada' : 'texto',
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), ...(tiradas.length ? { tiradas } : {}), ...(salvacion ? { salvacion } : {}), ...(usos !== undefined ? { usos, usosMax: usos } : {}),
       conjuro: {
-        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel, ...(q.sigue ? { sigue: true as const } : {}), ...(q.mueve ? { mueveMarca: true as const } : {}) }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
+        ...resto, nivel: c.nivel ? x.nivel : 0, innato: true, repite: { efectoId: x.efectoId, conjuro: q.regla ?? h.nombre, base: c.nivel, ...(q.sigue ? { sigue: true as const } : {}), ...(q.acaba ? { acaba: true as const } : {}), ...(q.mueve ? { mueveMarca: true as const } : {}) }, objetivos: q.objetivos ?? c.objetivos ?? ENEMIGO,
         ...(q.alcance ? { alcancePies: q.alcance } : {}), ...q.conjuro,
       },
     } satisfies HabilidadPj;
