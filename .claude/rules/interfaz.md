@@ -27,6 +27,7 @@ paths:
 | Un buscador | compara con `norm` y `sinAcentos` (`domain/texto.ts`): «pocion» encuentra «Poción» |
 | Una casilla de número | `EntradaNumero` (`ui/EntradaNumero.tsx`); nunca `<input type="number">` a secas, que corrige el número mientras se escribe |
 | Elegir una imagen del ordenador | `useAbrirImagen` (`ui/archivoImagen.ts`), que avisa si no se puede abrir; `prepararImagen` a secas falla en silencio |
+| Un editor de algo que otros pueden cambiar a la vez | Manda solo lo tocado: `loCambiado` o `sobreLoDeAhora` (`domain/loCambiado.ts`), con cómo estaba al abrirlo; la ficha entera borra lo del otro |
 | Elegir entre opciones | `ui/CartasEleccion.tsx`; al crear o subir de nivel, `creador/Selector.tsx` con el icono de `iconosEleccion.tsx` |
 | Las seis características, si llevan icono | `iconoCar` (`ui/iconosEleccion.tsx`): los oficiales, con su marco |
 | Repartir puntos de característica | `creador/EscudosMejora.tsx` |

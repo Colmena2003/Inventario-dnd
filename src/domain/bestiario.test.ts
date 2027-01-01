@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
 import { filasPara } from './acceso';
 import { accion, aplicarAccion, type Quien } from './acciones';
-import { copiaEnParty, criaturaAlDia, criaturaVacia, datosParaParty, deLibro, libroDe } from './bestiario';
+import { copiaEnParty, criaturaVacia, datosParaParty, deLibro, libroDe } from './bestiario';
 import { migrar } from './objetos';
 import { repartir } from './tablas';
 import type { Criatura, Estado } from './tipos';
@@ -87,11 +87,4 @@ describe('pasar una criatura del Máster a la party', () => {
     expect(filas[0].d).toMatchObject({ ca: 13, caracteristicas: { fue: 16, des: 13 } });
     expect(filas[0].d.notasDm).toBeUndefined();
   });
-});
-
-it('dos jugadores apuntan a la vez en la misma criatura: se queda lo de los dos', () => {
-  const alAbrir: Partial<Criatura> = { nombre: 'Huargo', ca: 13, tipo: 'Bestia', velocidad: '50 pies' };
-  const ahora: Partial<Criatura> = { ...alAbrir, pv: 26, encuentros: 1 };
-  const { velocidad: _v, ...resto } = alAbrir;
-  expect(criaturaAlDia(alAbrir, ahora, { ...resto, ca: 14 })).toEqual({ nombre: 'Huargo', ca: 14, tipo: 'Bestia', pv: 26, encuentros: 1 });
 });
