@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 97 del repaso general: pruebas al azar del combate.** `azarCombate.test.ts`: 260 acciones seguidas sobre un
+  combate con mapas, criaturas, efectos, muerte y descansos; revisa el orden, el turno, los PV, repetir, las tablas y deshacer.
+  Encontró dos fallos de `eliminar-personaje`: el puesto se quedaba en la iniciativa (ahora sale si lo borra el Máster; si es su
+  jugador no, porque `turnos_permitidos` rechazaría la baja) y lo suelto conservaba su casilla en el alijo. Sin fallos: los 2.816
+  lanzamientos y 1.324 usos de rasgo de un barrido de todo el compendio, y unos 950 clics por las once pantallas. Sin SQL.
+
 - **2027-01-01 · Ronda 95 del repaso general: la ficha ajena y la tienda en pantallas pequeñas.** Los botones de la ficha de otro
   que siempre acababan en «Eso es de…» ya no se pintan o salen desactivados, también para el espectador: `useAccionesRasgo`
   devuelve `ajena`, y `TiroAtaque`/`TiroDano` pintan un `.tiro.quieto`. Daño, curar, efectos, descansar y dar objetos a otro

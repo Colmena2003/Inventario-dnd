@@ -751,7 +751,12 @@ function reducir(e: Estado, a: Accion): Estado {
       return r;
     }
     // Lo que mantenía con concentración en otros acaba con él (la acción toca a otros: tablas_tocan_otros, SQL 28)
-    case 'eliminar-personaje': return eliminarPersonaje(terminarConcentracion(e, a.personajeId), a.personajeId);
+    case 'eliminar-personaje': {
+      const sin = eliminarPersonaje(terminarConcentracion(e, a.personajeId), a.personajeId, a.fecha);
+      // También sale de la iniciativa (si era su turno, pasa al siguiente). Si lo borra su jugador, no: el orden solo lo cambia el
+      // Máster (27-iniciativa.sql) y el servidor rechazaría la baja entera; su puesto vacío se salta solo
+      return esDm(a.quien.rol) ? quitarDeIniciativa(sin, [a.personajeId], a.fecha) : sin;
+    }
     case 'imagen-personaje': return { ...e, personajes: e.personajes.map((p) => (p.id === a.personajeId ? { ...p, imagenUrl: a.url } : p)) };
     case 'condiciones':
       // Añadir y quitar (no la lista entera): dos que marcan a la vez condiciones distintas conservan las dos
