@@ -45,6 +45,29 @@ test('los PV, abiertos con el teclado, devuelven el foco a su botón con Escape'
   await expect(boton).toBeFocused();
 });
 
+test('al recargar se sigue en la misma sección y Atrás va a la anterior, sin perder lo que se escribe', async ({ page }) => {
+  await entrarComoDm(page);
+  const ir = async (s: string) => { await page.getByRole('button', { name: 'Secciones del cofre' }).click(); await page.locator('.cajon-item', { hasText: s }).click(); };
+  const titulo = page.locator('.top-seccion');
+  await ir('Diario');
+  await ir('Despensa');
+  await page.reload();
+  await expect(titulo).toHaveText('Despensa');
+  await page.goBack();
+  await expect(titulo).toHaveText('Diario de la party');
+  await page.goBack();
+  await expect(titulo).toHaveText('Inventario grupal');
+  await page.goForward();
+  await expect(titulo).toHaveText('Diario de la party');
+  // Con una ventana abierta no cambia lo de debajo
+  await ir('Despensa');
+  await page.getByRole('button', { name: 'Añadir comida' }).click();
+  await page.getByRole('dialog').getByLabel('Cantidad').fill('7');
+  await page.goBack();
+  await expect(titulo).toHaveText('Despensa');
+  await expect(page.getByRole('dialog').getByLabel('Cantidad')).toHaveValue('7');
+});
+
 test('una casilla de número deja escribir y se corrige al salir de ella', async ({ page }) => {
   await entrarComoDm(page);
   await page.getByRole('button', { name: 'Secciones del cofre' }).click();

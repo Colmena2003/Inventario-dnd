@@ -33,6 +33,7 @@ import { MenuProvider } from './ui/Menu';
 import { PESTANAS, pestanaDisponible, Retratos, Topbar, type Pestana } from './ui/Marco';
 import { ANCHO_MIN, CtxLienzo, useMedidasLienzo } from './ui/lienzo';
 import { useWeb, type Web } from './ui/web';
+import { seccionGuardada, useSeccionRecordada } from './ui/seccion';
 import { pantallaDiferida } from './ui/pantallaDiferida';
 import { decirVentanas, oirVentanas, ponerLado, traerDelante, useOtraVentana } from './store/ventanas';
 import { BotonViaje } from './ui/BotonViaje';
@@ -115,10 +116,10 @@ export default function App() {
   useEffect(() => { if (listo && !rol) setQuien(true); }, [listo, rol]);
   const [party, setParty] = useState(false);
 
-  // Cada campaña empieza en la vista grupal, sin nada abierto de la anterior
+  // Cada campaña empieza en la vista grupal, sin nada abierto de la anterior (al recargar, donde estaba)
   const campana = sync.activa?.id;
   useEffect(() => {
-    setPestana('grupal'); setActivo(leerActivo(campana)); setBusqueda(''); setDividir(null); setParty(false); setAviso(null);
+    setPestana(seccionGuardada(campana)); setActivo(leerActivo(campana)); setBusqueda(''); setDividir(null); setParty(false); setAviso(null);
     if (!campana) setQuien(false);
     else precargarPantallas();
   }, [campana]);
@@ -231,6 +232,7 @@ export default function App() {
   useEffect(() => { if (!disponible) setPestana('grupal'); }, [disponible]);
   // Si la campaña no usa el tablero, la Mesa no se abre: se queda en el cofre
   const enMesa = web === 'mesa' && herramientas.tablero;
+  useSeccionRecordada(campana, pestana, listo && !enMesa, irAPestana);
   // Dos pantallas (ui/DosPantallas.tsx): si el otro lado está en otra ventana, se enseña allí y esta se queda como está
   const aqui: Web = enMesa ? 'mesa' : 'cofre';
   useEffect(() => { ponerLado(aqui); }, [aqui]);
