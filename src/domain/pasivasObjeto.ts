@@ -261,7 +261,7 @@ const SOBRE_BASE: readonly (readonly [string, string, string])[] = ([
   ['frost brand ', '', 'frost brand'], ['giant slayer ', '', 'giant slayer'], ['gloomwrought ', '', 'gloomwrought armor'],
   ['holy avenger ', '', 'holy avenger'], ["mariner's ", '', "mariner's armor"], ['mind carapace ', '', 'mind carapace armor'],
   ['walloping ', '', 'walloping ammunition'], ['goading ', '', 'goading ammunition'], ['dispelling ', '', 'dispelling ammunition'], ['dried leech ', '', 'dried leech'],
-  ['bloodseeker ', '', 'bloodseeker ammunition'], ['winged ', '', 'winged ammunition'], ['', ' of slaying', 'ammunition of slaying'],
+  ['bloodseeker ', '', 'bloodseeker ammunition'], ['winged ', '', 'winged ammunition'], ['', ' of slaying', 'ammunition of slaying'], ['', ' of safeguarding', 'armor of safeguarding'],
   ['nine lives stealer ', '', 'nine lives stealer'], ['oath ', '', 'oathbow'], ["slumbering dragon's wrath ", '', "slumbering dragon's wrath weapon"],
   ["stirring dragon's wrath ", '', "stirring dragon's wrath weapon"], ['', ' of life stealing', 'sword of life stealing'],
   ['', ' of sharpness', 'sword of sharpness'], ['', ' of vengeance', 'sword of vengeance'], ['', ' of wounding', 'sword of wounding'],
