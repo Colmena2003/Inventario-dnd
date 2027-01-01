@@ -48,6 +48,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 108 del repaso general: deshacer.** Unas 5.000 acciones al azar, cada una deshecha y rehecha, comparando la
+  campaña entera. `reaccionarPv` quitaba «inconsciente» al deshacer un golpe aunque ya lo estuviera de antes (`alDeshacer`), y
+  `motivoCambiado` tomaba `ultimoDueno`, que lo pone la app sola, por un cambio de otra persona. Sin SQL.
 - **2027-01-01 · Ronda 107 del repaso general: investigación y Atlas a la vez.** Editar una pieza, un cordel o una marca mandaba todos
   sus campos, así que quien guardaba después borraba lo del otro. Ahora solo lo tocado (`loCambiado`, `domain/loCambiado.ts`, que
   compara con `igualDatos`). Si los dos cambian el mismo texto, sigue quedando el último. Regla en `interfaz.md`. Sin SQL.
