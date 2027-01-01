@@ -195,7 +195,7 @@ function Tarjeta({ h, onElegir }: { h: Hoja; onElegir: () => void }) {
       <Esquinas />
       <header>
         <span className="est-ini"><Imagen src={p.imagenUrl} alt="" siFalla={iniciales(p.nombre)} /></span>
-        <span className="est-nombre"><b>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
+        <span className="est-nombre"><b title={p.nombre}>{p.nombre}</b><span>{p.raza} · <ClasesConIcono p={p} tam={14} /></span></span>
         <span className="est-ca" title={desglose(h.ca)}><span>CA</span><Num v={h.ca} titulo={`${desglose(h.ca)}${h.caDistancia ? ` · ${conSignoCa(h.caDistancia.valor)} contra ataques a distancia (${h.caDistancia.origen})` : ''}`} /></span>
       </header>
       <div className="est-pv" title={desglose(h.pvMax)}>
@@ -284,7 +284,7 @@ function Hexagono({ hojas }: { hojas: Hoja[] }) {
             <li key={h.p.id}>
               <button type="button" className={`leg ${off ? 'off' : ''}`} aria-pressed={!off} onClick={() => setOcultos((o) => (off ? o.filter((x) => x !== h.p.id) : [...o, h.p.id]))}>
                 <span className="punto" style={{ background: h.p.color }} />
-                <span><b>{h.p.nombre}</b><small>Mejor: {ABREV_CAR[fuerte]} {h.car[fuerte].total}</small></span>
+                <span><b title={h.p.nombre}>{h.p.nombre}</b><small>Mejor: {ABREV_CAR[fuerte]} {h.car[fuerte].total}</small></span>
               </button>
             </li>
           );

@@ -224,6 +224,19 @@ describe('turnos (A3.3)', () => {
     expect(siguienteTurno(visto, visto.encuentro!, 1)).toEqual({ turno: 'g:0', ronda: 1 });
   });
 
+  it('dar de baja a un personaje en pleno combate lo saca de la iniciativa y pasa el turno; si lo hace su jugador, el orden no se toca', () => {
+    const e = hacer(preparado(), { tipo: 'empezar-combate' });
+    const turno = e.encuentro!.turno!;
+    const quien = turno.startsWith('g:') ? pj1.id : turno;
+    const baja = hacer(e, { tipo: 'eliminar-personaje', personajeId: quien });
+    expect(baja.encuentro!.orden.some((p) => p.id === quien)).toBe(false);
+    expect(baja.encuentro!.orden.some((p) => p.id === baja.encuentro!.turno)).toBe(true);
+    // El servidor no deja a un jugador cambiar el orden (27-iniciativa.sql): su puesto queda vacío y se salta al avanzar
+    const suya = hacer(e, { tipo: 'eliminar-personaje', personajeId: pj1.id }, jugador);
+    expect(suya.encuentro).toEqual(e.encuentro);
+    expect(siguienteTurno(suya, suya.encuentro!, 1)!.turno).not.toBe(pj1.id);
+  });
+
   it('el encuentro viaja en su propia fila de la party y vuelve igual', () => {
     const e = hacer(preparado(), { tipo: 'empezar-combate' });
     const filas = repartir(e);

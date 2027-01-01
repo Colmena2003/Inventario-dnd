@@ -78,6 +78,7 @@ describe('acciones al azar', () => {
       () => ({ tipo: 'cambiar-pv', personajeId: uno(pjs), delta: n(60) - 35 }),
       () => ({ tipo: 'condiciones', personajeId: uno(pjs), anadir: [uno(['envenenado', 'derribado'])] }),
       () => ({ tipo: 'descansar', plan: prepararDescanso(e, pjs, uno(['corto', 'largo'] as const)) }),
+      () => (pjs.length > 2 && r() < 0.3 ? { tipo: 'eliminar-personaje', personajeId: pjs.splice(1 + n(pjs.length - 1), 1)[0] } : { tipo: 'vaciar-bolsa', bolsaId: 'saco' }),
     ];
     let hechas = 0;
     for (let i = 0; i < 80; i++) {

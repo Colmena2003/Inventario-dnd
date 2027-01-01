@@ -147,7 +147,8 @@ export function eliminarPersonaje(e: Estado, id: string, ahora = Date.now()): Es
     party: { ...e.party, tesoro: { ppt: t.ppt + m.ppt, po: t.po + m.po, pe: t.pe + m.pe, pp: t.pp + m.pp, pc: t.pc + m.pc } },
     personajes: e.personajes.filter((x) => x.id !== id),
     objetos: e.objetos.map((o) => (o.propietario.tipo === 'personaje' && o.propietario.id === id
-      ? { ...o, propietario: { tipo: 'alijo' as const }, equipadoEn: null, sintonizado: false }
+      // Lo suelto, en el primer hueco del alijo: su casilla de la mochila podía estar ya ocupada allí. Lo de una bolsa no se mueve
+      ? { ...o, propietario: { tipo: 'alijo' as const }, equipadoEn: null, sintonizado: false, ...(o.dentroDe ? {} : { posicion: undefined }) }
       : o)),
     // Sus peticiones pendientes, las que hizo y las que le hicieron, se cancelan: ya no hay quién las conteste
     ...(e.peticiones?.some((x) => x.estado === 'pendiente' && (x.solicitante === id || x.dueno === id))
