@@ -24,9 +24,25 @@ function copiaConTemplo(): string {
   e.personajes = e.personajes.map((p) => (/Blancanieves/.test(p.nombre) ? { ...p, pvActual: 1, monedas: { ...p.monedas, po: 50 } } : p));
   e.tiendas = [{
     id: 't-templo', nombre: 'Templo de la Aurora', vendedor: { nombre: 'Hermana Alba' }, abierta: true, articulos: [],
-    servicios: [{ id: 's-cur', nombre: 'Curación completa', tipo: 'curacion', precioPo: 10 }], rebajas: [{ id: 'r-todo', pct: 50 }], creada: 1, actualizada: 1,
-  }];
+    servicios: [{ id: 's-cur', nombre: 'Curación completa', tipo: 'curacion', precioPo: 10 }], tiradas: [{ id: 'x1', nombre: 'Regatear con la hermana', habilidad: 'persuasion', criterio: 'cd', habilitada: true, intentos: 2 }], rebajas: [{ id: 'r-todo', pct: 50 }], creada: 1, actualizada: 1,
+  }, { id: 't-templo~tiradas', de: 't-templo', nombre: 'x', articulos: [], secretoTiradas: [{ id: 'x1', cd: 1, exito: { descuento: 10, texto: 'Te rebaja.' }, fallo: { descuento: -5, texto: 'Se enfada.' } }], creada: 1, actualizada: 1 }];
   return JSON.stringify(copia);
+}
+
+/** El Máster abre la campaña de prueba y la jugadora entra con su código. */
+async function entrar(dm: Page, jug: Page) {
+  await dm.goto('/');
+  const elegir = dm.waitForEvent('filechooser');
+  await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
+  await (await elegir).setFiles({ name: 'prueba-templo.json', mimeType: 'application/json', buffer: Buffer.from(copiaConTemplo()) });
+  await expect(dm).toHaveURL(/party=/);
+  const codigo = new URL(dm.url()).searchParams.get('party')!;
+  await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
+  await dm.reload();
+  await jug.goto(`/?party=${codigo}`);
+  await jug.getByRole('complementary').getByRole('button', { name: 'Entrar' }).click();
+  await jug.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
+  await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
 }
 
 test('servicios: la jugadora contrata una curación, el Máster la acepta y sale en el historial', async ({ browser }) => {
@@ -34,20 +50,7 @@ test('servicios: la jugadora contrata una curación, el Máster la acepta y sale
   const jug = await (await browser.newContext()).newPage();
   dm.on('dialog', (d) => { void d.accept(); });
 
-  await test.step('el Máster abre la campaña y la jugadora entra con el código', async () => {
-    await dm.goto('/');
-    const elegir = dm.waitForEvent('filechooser');
-    await dm.getByRole('button', { name: 'o abrir una copia (.json)' }).click();
-    await (await elegir).setFiles({ name: 'prueba-templo.json', mimeType: 'application/json', buffer: Buffer.from(copiaConTemplo()) });
-    await expect(dm).toHaveURL(/party=/);
-    const codigo = new URL(dm.url()).searchParams.get('party')!;
-    await dm.getByRole('dialog').getByRole('button', { name: 'Hecho' }).click();
-    await dm.reload();
-    await jug.goto(`/?party=${codigo}`);
-    await jug.getByRole('complementary').getByRole('button', { name: 'Entrar' }).click();
-    await jug.getByRole('dialog').getByRole('button', { name: /Blancanieves/ }).click();
-    await expect(jug.getByRole('heading', { name: '¿Quién eres?' })).toBeHidden();
-  });
+  await test.step('el Máster abre la campaña y la jugadora entra con el código', () => entrar(dm, jug));
 
   await test.step('la jugadora entra en el templo y contrata la curación', async () => {
     await aTiendas(jug);
@@ -86,5 +89,42 @@ test('servicios: la jugadora contrata una curación, el Máster la acepta y sale
     await historial.locator('summary').click();
     await expect(historial).toContainText('contrató Curación completa');
     await jug.screenshot({ path: 'test-results/servicios-historial.png' });
+  });
+});
+
+test('tiendas: tirar para regatear, salir de un trueque vacío y que el Máster cierre con la ventana abierta', async ({ browser }) => {
+  const dm = await (await browser.newContext()).newPage();
+  const jug = await (await browser.newContext()).newPage();
+  await entrar(dm, jug);
+  await aTiendas(dm);
+  await aTiendas(jug);
+  const templo = jug.getByRole('button', { name: /Templo de la Aurora/ });
+  const enMarcha = dm.getByRole('region', { name: 'Trueques en marcha' });
+
+  await test.step('la tirada la resuelve la web del Máster', async () => {
+    await templo.click();
+    await jug.locator('.tdh-carta').getByRole('button', { name: 'Tirar' }).click();
+    await expect(jug.locator('.tdh-veredicto')).toBeVisible({ timeout: 20_000 });
+    // Ni mientras aparece se sale de su ventana
+    expect(await jug.locator('.tdh-veredicto').evaluate((v) => { v.getAnimations().forEach((x) => { x.pause(); x.currentTime = 200; }); const d = v.closest('[role=dialog]')!.getBoundingClientRect(), r = v.getBoundingClientRect(); v.getAnimations().forEach((x) => x.finish()); return r.left >= d.left && r.right <= d.right; })).toBe(true);
+    await jug.screenshot({ path: 'test-results/tienda-tirada.png' });
+    await jug.keyboard.press('Escape');
+  });
+
+  await test.step('el trueque vacío se retira al salir, sin avisos ni resumen', async () => {
+    await jug.getByRole('button', { name: /^Trueque/ }).click();
+    await expect(enMarcha).toContainText('Templo de la Aurora');
+    await jug.getByRole('button', { name: 'Salir de la tienda' }).click();
+    await expect(enMarcha).toBeHidden();
+    await expect(dm.getByText(/ha cancelado el trueque/)).toHaveCount(0);
+    await expect(jug.getByText('No hay trato')).toHaveCount(0);
+  });
+
+  await test.step('si el Máster cierra la tienda, a la jugadora se le dice', async () => {
+    await templo.click();
+    await dm.getByRole('button', { name: /Entrar en Templo de la Aurora/ }).click();
+    await dm.getByRole('button', { name: 'Cerrar la tienda' }).click();
+    await expect(jug.getByText('Templo de la Aurora ha cerrado')).toBeVisible();
+    await expect(jug.getByRole('dialog')).toHaveCount(0);
   });
 });

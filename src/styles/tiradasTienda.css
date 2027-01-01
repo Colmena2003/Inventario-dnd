@@ -30,7 +30,9 @@
 @keyframes tdh-gira { to { transform: rotate(360deg); } }
 .tdh-cuenta { margin: 0; font: 18px var(--f-datos); color: var(--texto-2); }
 .tdh-cuenta b { font: 700 26px var(--f-texto); color: var(--oro-claro); }
-.tdh-veredicto { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--borde-suave); border-radius: 3px; background: rgba(0, 0, 0, .3); animation: pop .25s ease-out; }
+/* La «pop» de las ventanas centra con translate(-50%): en una caja normal la saca por la izquierda */
+@keyframes tdh-entra { from { opacity: 0; transform: translateY(8px); } }
+.tdh-veredicto { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--borde-suave); border-radius: 3px; background: rgba(0, 0, 0, .3); animation: tdh-entra .25s ease-out; }
 .tdh-veredicto h3 { margin: 0; font: 700 24px var(--f-titulo); letter-spacing: .08em; }
 .tdh-veredicto.exito { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 .tdh-veredicto.exito h3 { color: var(--ok); }

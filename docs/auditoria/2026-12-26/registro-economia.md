@@ -74,10 +74,10 @@ servicio con contraoferta y retirar la oferta; cofre de botín con monedas a la 
 
 - **Lo comprado no se junta con lo que ya se tenía**: comprar o recuperar una poción deja «Potion ×1» y «Potion ×5» separadas
   (se juntan con «Ordenar»).
-- **La cesta del escaparate se pierde al recargar** (el trueque sí se guarda).
-- **Un trueque que se abre al entrar en la pestaña se queda abierto** en «Trueques en marcha» del Máster hasta que alguien
+- (Arreglado el 2027-01-01) **La cesta del escaparate se pierde al recargar** (el trueque sí se guarda).
+- (Arreglado el 2027-01-01) **Un trueque que se abre al entrar en la pestaña se queda abierto** en «Trueques en marcha» del Máster hasta que alguien
   pulsa «No hay trato».
-- **Al aceptar con la tienda cerrada mientras la jugadora estaba dentro**, el escaparate se cierra sin aviso.
+- (Arreglado el 2027-01-01) **Al aceptar con la tienda cerrada mientras la jugadora estaba dentro**, el escaparate se cierra sin aviso.
 - **Servidor (fuera de la pantalla):** las acciones de `tablas_tocan_otros` (por ejemplo `monedas`) dejan a un jugador escribir
   cualquier campo de la fila de otro personaje, no solo lo que la acción cambia. No se ha tocado SQL.
 - **No probado:** suelo y monedas en el mapa, cofres con llave o forzados, trastienda, reputación y rebajas, reposición diaria,

@@ -1,6 +1,6 @@
 // La cesta del escaparate (rediseño de las tiendas, 2026-12-21).
 import { describe, expect, it } from 'vitest';
-import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from './cestaTienda';
+import { leerCesta, lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from './cestaTienda';
 import type { Articulo } from './tiendas';
 import type { DatosFicha } from './tipos';
 
@@ -10,6 +10,14 @@ const cuerda = art('cuerda', 1);
 const agotada = art('agotada', 5, 0);
 
 describe('Cesta del escaparate', () => {
+  it('guardada y leída queda igual; lo roto no rompe nada', () => {
+    const c: LineaCesta[] = [{ id: 'espada', tras: false, n: 2 }, { id: 'cuerda', tras: true, n: 1 }];
+    expect(leerCesta(JSON.stringify(c))).toEqual(c);
+    expect(leerCesta(null)).toEqual([]);
+    expect(leerCesta('{{')).toEqual([]);
+    expect(leerCesta('[null,{"id":"x","n":-1},{"id":"y","n":"2"}]')).toEqual([]);
+  });
+
   it('añade, cambia la cantidad y quita líneas; la tienda y la trastienda van aparte', () => {
     let c: LineaCesta[] = [];
     c = ponerEnCesta(c, espada, false, 1);

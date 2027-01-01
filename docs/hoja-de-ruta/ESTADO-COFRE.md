@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 94 del repaso general: los pendientes de las tiendas.** La cesta se guarda en `sessionStorage` por tienda
+  y personaje (`leerCesta` en `cestaTienda.ts`). Al salir de la tienda, el trueque del jugador que siga vacío se cancela
+  (`VentanaTienda.tsx`), sin aviso ni resumen (`truequeSinUsar`). Si el Máster cierra la tienda, al jugador se le dice, en el
+  cofre y en la Mesa. «Tirar Persuasión» usa `tiradaDeValor`. El veredicto de una tirada de tienda ya no usa la animación `pop`,
+  que es de ventanas centradas. Prueba nueva en `tiendas-servicios.e2e.ts`; `mesa-forcejeo.e2e.ts` esperaba en la pantalla
+  que no era. Sin SQL.
+
 - **2026-12-28 · Peso y carga, opcional por campaña** (rama `cofre/peso-opcional`, sin SQL ni versión nueva del modelo). Encargo de la dueña. Herramienta
   `peso` (`domain/herramientas.ts`), encendida por defecto, también en las campañas de antes. Apagada: `limiteCargaDe` (`reglas.ts`) no pone tope al mover,
   crear objetos, recibir monedas ni en el equipo inicial; `monedasPesan` es falso; y la variante `carga` no cuenta, porque la necesita (`requiere`; lo elegido
