@@ -11,7 +11,7 @@ import {
 } from '../domain/campanas';
 import { EDICION_DEFECTO, nombreEdicion, type Edicion } from '../domain/ediciones';
 import { cuantasActivas, cuantasDisponibles, herramientasDe, HERRAMIENTAS_DEFECTO, type SeleccionHerramientas } from '../domain/herramientas';
-import { nivelTotal } from '../domain/reglas';
+import { nivelTotal, totalEnPo } from '../domain/reglas';
 import { leerCopia } from '../domain/copia';
 import type { Personaje } from '../domain/tipos';
 import { esDmEn, listarCampanas } from '../store/campanas';
@@ -288,7 +288,8 @@ function CodigoCampana({ codigo }: { codigo: string }) {
 function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCampana; abriendo: boolean; onEntrar: () => void; onBorrar: () => void; onOlvidar: () => void }) {
   const p = c.party;
   const dias = diasParaSesion(p.proximaSesion);
-  const oro = p.tesoro?.po ?? 0;
+  // Lo que vale toda la bolsa común, no solo sus piezas de oro (10 de platino y 1 de oro decían «1»)
+  const oro = p.tesoro ? totalEnPo({ ppt: 0, po: 0, pe: 0, pp: 0, pc: 0, ...p.tesoro }) : 0;
   const edicion = edicionDeResumen(c);
   const herr = herramientasDe(c);
   return (
