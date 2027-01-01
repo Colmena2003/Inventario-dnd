@@ -270,8 +270,8 @@ test('el máster muestra una habilidad del token en el registro de ambos navegad
     await colocar.getByRole('button', { name: 'Una más' }).click();
     await colocar.getByRole('button', { name: 'Ponerlas' }).click();
     await expect(cajon.locator('li').filter({ hasText: 'Mantícora' }).getByText('2 en el mapa', { exact: true })).toBeVisible();
-    // Llegan con el nombre escondido (encuentro.ts): el Máster lo revela con el clic derecho
-    // Para el Máster la ficha lleva el nombre real; a las jugadoras les sale «Criatura desconocida»
+    // Llegan con el nombre escondido (encuentro.ts): el Máster ve su nombre real en la ficha y lo revela con el clic derecho
+    await expect(jug.locator('[data-ficha][aria-label^="Criatura desconocida 2"]')).toBeVisible();
     await dm.locator('[data-ficha][aria-label^="Mantícora 2"]').click({ button: 'right' });
     await dm.getByRole('menuitem', { name: /Revelar su nombre/ }).click();
     await mostrarHabilidad(dm, jug, dm.locator('[data-ficha][aria-label^="Mantícora 2"]'), 'Mantícora 2', 'Rugido de piedra', 'Los muros tiemblan.');
