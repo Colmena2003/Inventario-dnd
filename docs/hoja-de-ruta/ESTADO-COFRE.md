@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Auditoría jugable, tercera vuelta (misma rama `cofre/auditoria-2`).** Tres campañas a la vez en un
+  Supabase local común: mazmorra 2024 con cinco jugadoras (`docs/auditoria/2027-01-mazmorra/`), ciudad 2014 con tres y
+  espectadora (`2027-01-ciudad/`) y viaje mixto con cuatro (`2027-01-viaje/`). Aislamiento entre campañas comprobado en la
+  red de cada jugadora (cero filtraciones). Arreglos: barra apagada con incapacitada (2014/2024), luces de mano que se
+  gastan (`luzMano.ts`, campo opcional `quemada`), forma salvaje 2024 con sus PV y la CON de la bestia, metamagia solo al
+  lanzar, «Aplicar daño» sin delatar PV, arma de más daño en la mano al crear, platino en los totales, puerta con llave
+  (abierta/cerrada), nombres repetidos en el descanso, fecha del calendario en la luz, texto del tablero de investigación.
+  Sin SQL. Dudas y observaciones sin arreglar en cada `registro.md`.
+
 - **2026-12-31 · Auditoría jugable, segunda vuelta (rama `cofre/auditoria-2`).** Combate en la Mesa, ficha y creador, y el
   Cofre fuera del combate, con varios navegadores contra el Supabase local (`docs/auditoria/2026-12-31/`). 18 arreglos: escudo
   en la mano del arma en el kit de clériga/paladín 2024 (`progresion.ts`), pericia de pícaro en multiclase, conjuros repetidos
