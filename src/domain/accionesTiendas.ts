@@ -786,7 +786,7 @@ export function reducirTiendas(e: Estado, a: CuerpoAccionTiendas & { id: string;
         return nota(r, { ...a, quien: { ...a.quien, actor: quien } }, `no deja pasar a ${pj} a la trastienda de ${t.nombre}`);
       }
       const r = abrirTrastienda(ponerTrato(e, { ...x, estado: 'cerrado', actualizada: a.fecha }), t, true, a.fecha);
-      return nota(r, { ...a, quien: { ...a.quien, actor: quien } }, `abre la trastienda de ${t.nombre} a ${pj}`);
+      return nota(r, { ...a, quien: { ...a.quien, actor: quien } }, `abre la trastienda de ${t.nombre} a la party (llamó ${pj})`);
     }
     case 'abrir-trastienda': {
       const t = tienda(e, a.tiendaId);

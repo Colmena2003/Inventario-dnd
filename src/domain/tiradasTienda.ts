@@ -66,7 +66,7 @@ export interface SecretoTirada {
   fallo: DesenlaceTirada;
 }
 
-/** Cómo quedó una tirada: superada o no (con la CD o el % y lo que pasó), o rechazada y por qué. */
+/** Cómo quedó una tirada: superada o no (con la CD o el % solo en la fila secreta del Máster, y lo que pasó), o rechazada y por qué. */
 export interface ResultadoTirada {
   exito?: boolean;
   objetivo?: number;
@@ -316,7 +316,7 @@ export const hayTiradasPorResolver = (e: Pick<Estado, 'tratos'>) => (e.tratos ??
 /** Una línea para el registro de la partida, de lo que resolvió la app del Máster. */
 export interface NotaTirada { tratoId: string; personajeId: string; texto: string; rechazada: boolean }
 
-const igualResultado = (a: ResultadoTirada | undefined, b: ResultadoTirada) => !!a && a.exito === b.exito && a.objetivo === b.objetivo && a.descuento === b.descuento && a.texto === b.texto && a.rechazo === b.rechazo;
+const igualResultado = (a: ResultadoTirada | undefined, b: ResultadoTirada) => !!a && a.exito === b.exito && a.descuento === b.descuento && a.texto === b.texto && a.rechazo === b.rechazo;
 
 /**
  * Resuelve las tiradas que esperan al Máster (lo hace su app, la única que sabe la CD): para cada una, de la más vieja a
@@ -336,7 +336,8 @@ export function resolverTiradas(e: Estado, fecha: number): { estado: Estado; not
   const nombrePj = (id: string) => e.personajes.find((p) => p.id === id)?.nombre.split(' ')[0] ?? 'Alguien';
   const ponerTienda = (t: Tienda) => { tiendas = tiendas.some((y) => y.id === t.id) ? tiendas.map((y) => (y.id === t.id ? t : y)) : [...tiendas, t]; };
   const ponerTrato = (x: Trato) => { tratos = tratos.map((y) => (y.id === x.id ? x : y)); };
-  const resolver = (x: Trato, resultado: ResultadoTirada) =>
+  // Al jugador le llega si lo consigue y qué pasa, no la CD ni el %: esos se quedan en la fila secreta del Máster
+  const resolver = (x: Trato, { objetivo: _cd, ...resultado }: ResultadoTirada) =>
     ponerTrato({ ...x, estado: resultado.rechazo ? 'rechazado' : 'cerrado', tiradaTienda: { ...x.tiradaTienda!, resultado }, actualizada: fecha });
 
   for (const x0 of pendientes) {

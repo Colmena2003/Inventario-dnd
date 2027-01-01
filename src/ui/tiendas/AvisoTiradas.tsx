@@ -5,7 +5,7 @@
 //     resultado si no lo está viendo ya en la ventana (TiradasTienda.tsx).
 import { useEffect, useRef } from 'react';
 import { primerNombre } from '../../domain/reglas';
-import { dadoQueCuenta, hayTiradasPorResolver, textoDescuento } from '../../domain/tiradasTienda';
+import { dadoQueCuenta, filaSecreta, hayTiradasPorResolver, textoDescuento } from '../../domain/tiradasTienda';
 import type { Estado } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useVentanaPrincipal } from '../../store/ventanas';
@@ -49,8 +49,12 @@ export function AvisoTiradas(): JSX.Element | null {
       const saca = th.criterio === 'pct' ? `${dadoQueCuenta(th)} en el d100` : `${th.total}`;
       const efecto = textoDescuento(r.descuento);
       if (r.rechazo) avisar(esDm ? `La tirada de ${pj} («${th.nombre}») no cuenta: ${r.rechazo}` : `Tu tirada «${th.nombre}» no cuenta: ${r.rechazo}`, true);
-      else if (esDm) avisar(`${pj} · ${th.nombre}: ${saca} contra ${th.criterio === 'pct' ? `${r.objetivo} %` : `CD ${r.objetivo}`} · ${r.exito ? 'éxito' : 'fallo'}${efecto ? ` · ${efecto}` : ''}`);
-      else avisar(`«${th.nombre}»: ${r.exito ? 'lo consigues' : 'no lo consigues'}${efecto ? ` · ${efecto}` : ''}${r.texto ? `. ${r.texto}` : ''}`);
+      else if (esDm) {
+        // La CD o el % los guarda solo la fila secreta (el trato del jugador no los lleva)
+        const cd = filaSecreta(estado.tiendas ?? [], x.tiendaId)?.hechas?.find((h) => h.tratoId === x.id)?.resultado.objetivo ?? r.objetivo;
+        const contra = cd == null ? '' : ` contra ${th.criterio === 'pct' ? `${cd} %` : `CD ${cd}`}`;
+        avisar(`${pj} · ${th.nombre}: ${saca}${contra} · ${r.exito ? 'éxito' : 'fallo'}${efecto ? ` · ${efecto}` : ''}`);
+      } else avisar(`«${th.nombre}»: ${r.exito ? 'lo consigues' : 'no lo consigues'}${efecto ? ` · ${efecto}` : ''}${r.texto ? `. ${r.texto}` : ''}`);
     }
   });
   return null;

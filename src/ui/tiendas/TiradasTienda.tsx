@@ -98,11 +98,9 @@ function Veredicto({ th, tienda }: { th: TiradaHecha; tienda: string }) {
   if (!r) return <div className="tdh-espera" role="status"><i><span /></i>Esperando al Máster… Se completa sola en cuanto su app la vea.</div>;
   if (r.rechazo) return <div className="tdh-veredicto rechazo" role="status"><h3>No cuenta</h3><p>{r.rechazo}</p></div>;
   const efecto = textoDescuento(r.descuento);
-  const objetivo = th.criterio === 'pct' ? `necesitabas ${r.objetivo} o menos` : `CD ${r.objetivo}`;
   return (
     <div className={`tdh-veredicto ${r.exito ? 'exito' : 'fallo'}`} role="status">
       <h3>{r.exito ? 'Éxito' : 'Fallo'}</h3>
-      <small>{objetivo}</small>
       {r.texto && <blockquote>{r.texto}</blockquote>}
       <span className="tdh-cambio">{efecto ? `${efecto} en ${tienda}` : 'El precio no cambia'}</span>
     </div>

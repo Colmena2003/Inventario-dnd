@@ -10,7 +10,7 @@ import { migrar } from './objetos';
 import { repartir } from './tablas';
 import { esTrato, esperaA, historialTratos, pctPara, precioJusto, tiendasDeLista, trastiendaDe, type Trato } from './tiendas';
 import {
-  configDe, dadosValidos, hayTiradasPorResolver, idSecretoTiradas, intentosQuedan, prepararTiradaTienda, resolverTiradas, tiradaNueva, tiradasPara,
+  configDe, dadosValidos, hayTiradasPorResolver, filaSecreta, idSecretoTiradas, intentosQuedan, prepararTiradaTienda, resolverTiradas, tiradaNueva, tiradasPara,
   type ConfigTirada, type CuerpoTirarEnTienda,
 } from './tiradasTienda';
 import type { DatosFicha, Estado } from './tipos';
@@ -197,7 +197,7 @@ describe('Tiradas de tienda: la app del Máster resuelve', () => {
     const x = trato(e, 'x1');
     const exito = d20 + mod(e, aldric.id) >= 15;
     expect(x.estado).toBe('cerrado');
-    expect(x.tiradaTienda!.resultado).toMatchObject({ exito, objetivo: 15, descuento: exito ? 10 : -5 });
+    expect(x.tiradaTienda!.resultado).toMatchObject({ exito, descuento: exito ? 10 : -5 });
     expect(precio(e, aldric.id)).toBe(exito ? Math.round(antes * 0.9) : Math.round(antes * 1.05));
     // A Bryn no le cambia el precio
     expect(precio(e, bryn.id)).toBe(antes);
@@ -216,14 +216,14 @@ describe('Tiradas de tienda: la app del Máster resuelve', () => {
     e = configurar(e, [regatear({ habilitada: true, cd: 1, exito: { descuento: 0, texto: 'Te mira con respeto.' } })]);
     e = hacer(e, { tipo: 'reiniciar-tiradas-tienda', tiendaId: 't1', intentos: true });
     e = resolver(hacer(e, tirar(e, aldric.id, 'x2', dados(20)), ald));
-    expect(trato(e, 'x2').tiradaTienda!.resultado).toEqual({ exito: true, objetivo: 1, descuento: 0, texto: 'Te mira con respeto.' });
+    expect(trato(e, 'x2').tiradaTienda!.resultado).toEqual({ exito: true, descuento: 0, texto: 'Te mira con respeto.' });
     expect(lista(e).efectos).toHaveLength(1); // solo el recargo de antes
     // Quitar los efectos
     e = hacer(e, { tipo: 'reiniciar-tiradas-tienda', tiendaId: 't1', personajeId: aldric.id, efectos: true });
     expect(lista(e).efectos).toBeUndefined();
     e = configurar(e, [{ ...tiradaNueva('pct', 'Suerte'), criterio: 'pct', porcentaje: 30, habilitada: true, intentos: 2, exito: { descuento: 20 }, fallo: { descuento: 0 } }]);
     e = resolver(hacer(hacer(e, tirar(e, aldric.id, 'p1', dados(30), 'pct'), ald), tirar(e, aldric.id, 'p2', dados(31), 'pct'), ald));
-    expect(trato(e, 'p1').tiradaTienda!.resultado).toMatchObject({ exito: true, objetivo: 30, descuento: 20 });
+    expect(trato(e, 'p1').tiradaTienda!.resultado).toMatchObject({ exito: true, descuento: 20 });
     expect(trato(e, 'p2').tiradaTienda!.resultado).toMatchObject({ exito: false, descuento: 0 });
   });
 
@@ -238,9 +238,11 @@ describe('Tiradas de tienda: la app del Máster resuelve', () => {
     expect(filasPara(repartir(e), lector(bryn.id)).some((f) => f.t === 'tratos' && f.id === 'x1')).toBe(false);
     // El Máster sí recibe la fila secreta
     expect(filasPara(repartir(e), { esDm: true, personajes: [] }).some((f) => f.id === idSecretoTiradas('t1'))).toBe(true);
-    // Resuelta, el jugador ve su resultado (con la CD de ese momento)
+    // Resuelta, el jugador ve si lo consigue, pero no la CD (decisión de la dueña, 2027-01-01); el Máster sí la guarda
     e = resolver(e);
-    expect(JSON.stringify(alJugador().find((f) => f.id === 'x1'))).toMatch(/"objetivo":15/);
+    expect(JSON.stringify(alJugador().find((f) => f.id === 'x1'))).toMatch(/"exito":/);
+    expect(JSON.stringify(alJugador().find((f) => f.id === 'x1'))).not.toMatch(/"objetivo"/);
+    expect(filaSecreta(e.tiendas ?? [], 't1')?.hechas?.[0].resultado.objetivo).toBe(15);
   });
 
   it('tiradas de más escritas saltándose la pantalla: solo cuentan las primeras N, las demás se rechazan', () => {
@@ -277,7 +279,7 @@ describe('Tiradas de tienda: la app del Máster resuelve', () => {
     e = hacer(e, tirar(e, bryn.id, 'x2', dados(10)), bry);
     e = configurar(e, [regatear({ habilitada: true, cd: 2, para: [aldric.id] })]);
     e = resolver(e);
-    expect(trato(e, 'x1').tiradaTienda!.resultado).toMatchObject({ exito: true, objetivo: 2 });
+    expect(trato(e, 'x1').tiradaTienda!.resultado).toMatchObject({ exito: true });
     expect(trato(e, 'x2').tiradaTienda!.resultado!.rechazo).toMatch(/habilitada/);
     // Reiniciar con una pendiente: la de antes no cuenta y se puede tirar otra vez
     e = hacer(e, { tipo: 'reiniciar-tiradas-tienda', tiendaId: 't1', intentos: true });

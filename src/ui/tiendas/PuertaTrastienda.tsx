@@ -48,7 +48,7 @@ export function PuertaTrastienda() {
       if (esDm || antes === x.estado || x.estado === 'propuesto') continue;
       const t = tienda(x);
       const v = primero(t ? vendedorDe(estado, t)?.nombre : undefined);
-      if (x.estado === 'cerrado') avisar(`${v} te abre la trastienda de ${t?.nombre ?? 'la tienda'}`);
+      if (x.estado === 'cerrado') avisar(`${v} abre la trastienda de ${t?.nombre ?? 'la tienda'} a toda la party`);
       else if (x.estado === 'rechazado') avisar(`${v} no te deja pasar a la trastienda`);
     }
   });
