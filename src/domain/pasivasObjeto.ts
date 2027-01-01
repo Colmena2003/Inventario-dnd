@@ -44,6 +44,7 @@ const CARGAS_FUERZA: Pasiva = { extras: [1, 2, 3].map(() => ({ dado: '1d6', tipo
 const CONTRA_KAS: DanoExtra = { dado: '2d10', tipo: 'cortante', condicion: 'contra muertos vivientes' };
 /** Cortar cabezas con un 20 (vorpal de 2014): el daño es para quien no la pierde. */
 const SIN_CABEZA: EfectoAtaque = { id: 'magico-20', nombre: 'Si no pierde la cabeza', disparo: 'critico', tipo: 'dano', formula: '6d8', etiqueta: 'cortante', descripcion: 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene, es inmune o tiene acciones legendarias' };
+const UNA_SALVACION = { chronolometer: 'int', 'dimensional loop': 'fue', 'far gear': 'car', 'rotor of return': 'con', 'timepiece of travel': 'des' } as const;
 const MENTIRA = ventaja('Perspicacia para notar una mentira');
 /** «…must make a DC 17 Constitution saving throw, taking an extra 6d10 … damage on a failed save, or half as much». */
 const matadora = (tipo: string): Pasiva => ({ efectos: [salva('mata', 'Matadora (solo su tipo de criatura)', 'dano', 'con', 17, '', { formula: '6d10', etiqueta: tipo, salvacion: { car: 'con', cd: 17, mitad: true } })] });
@@ -116,7 +117,7 @@ const TABLA: Record<string, Entrada> = {
   ...vestigio("infiltrator's key", [ventaja('Sigilo para moverte sin ruido'), ventaja('Abrir cerraduras')]),
   ...vestigio('verminshroud', [ventaja('Percepción que dependa del olfato'), nota('Inmune a las enfermedades')]),
   // Lo que se empuña
-  'rod of alertness': { mods: [ventaja('Percepción', 'hab:percepcion'), ventaja('Iniciativa', 'iniciativa')] },
+  'rod of alertness': { mods: [ventaja('Percepción', 'hab:percepcion'), ventaja('Iniciativa', 'iniciativa'), nota('Plantada y encendida: tú y tus aliados, +1 a la CA y a las salvaciones dentro de su luz brillante')] },
   'dragonstaff of ahghairon': { mods: [ventaja('Salvaciones contra los conjuros y el aliento de los dragones')] },
   ...Object.fromEntries(['chattering', 'ominous', 'pulverizing'].map((x): [string, Entrada] => [`${x} staff of skulls`, { mods: [INTIMIDA] }])),
   ...vestigio('will of the talon', resiste('ácido', 'frío', 'fuego', 'relámpago', 'veneno'), ['awakened', 'exalted']),
@@ -194,6 +195,18 @@ const TABLA: Record<string, Entrada> = {
   'rakdos riteknife': { extras: [1, 2, 3, 4, 5].map(() => ({ dado: '1d4', tipo: 'necrótico', condicion: 'por un alma encerrada' })) },
   'staff of the forgotten one': { extras: [{ dado: '3d6', tipo: 'necrótico' }] },
   'thunderous greatclub': { mods: [nota('A los objetos que nadie lleva les hace 3d8 de trueno más')], extras: [{ dado: '1d8', tipo: 'trueno' }] },
+  // Los cinco de Acquisitions Incorporated dan su bono a UNA salvación; el importador lo leyó como a todas (LEIDO_DE_MAS)
+  ...Object.fromEntries(Object.entries(UNA_SALVACION).map(([n, k]): [string, Entrada] => [n, { mods: [{ objetivo: `salv:${k}`, valor: 1 }] }])),
+  'armor of safeguarding': { mods: [{ objetivo: 'pvMax', valor: 10 }, { objetivo: 'pvNivel', valor: 1 }] },
+  "tloques' berserker battleaxe": { mods: [{ objetivo: 'pvNivel', valor: 1 }] },
+  'eyes of deceit': { mods: [{ objetivo: 'hab:engano', valor: 5 }] },
+  'ring of candor': { mods: [{ objetivo: 'hab:perspicacia', valor: 5 }] },
+  "wayfarer's boots": { mods: [{ objetivo: 'vel:caminar', valor: 10 }] },
+  'orb of skoraeus': { mods: [{ objetivo: 'salv:concentracion', valor: 2 }] },
+  'shield of the tortoise': { mods: [{ objetivo: 'velocidadMitad', valor: 1 }, nota('Maldición: en la iniciativa tu d20 cuenta como un 1')] },
+  'staff of the lost': { mods: [{ objetivo: 'desventaja', texto: 'Supervivencia para orientarte' }] },
+  'bracers of archery': { mods: [nota('Competencia con el arco largo y el corto')] },
+  ...Object.fromEntries([1, 2, 3].map((n): [string, Entrada] => [`+${n} dragonhide belt`, { mods: [nota(`+${n} a la CD de tus rasgos de ki`)] }])),
   // Munición (municion.ts): se carga y cada disparo gasta una
   'walloping ammunition': { efectos: [deja('Derribar', 'fue', 10, 'Derribado')] },
   'goading ammunition': { efectos: [salva('provoca', 'Provocar', 'dano', 'car', 13, 'sin reacciones hasta el inicio de su próximo turno')] },
@@ -248,7 +261,7 @@ const SOBRE_BASE: readonly (readonly [string, string, string])[] = ([
   ['frost brand ', '', 'frost brand'], ['giant slayer ', '', 'giant slayer'], ['gloomwrought ', '', 'gloomwrought armor'],
   ['holy avenger ', '', 'holy avenger'], ["mariner's ", '', "mariner's armor"], ['mind carapace ', '', 'mind carapace armor'],
   ['walloping ', '', 'walloping ammunition'], ['goading ', '', 'goading ammunition'], ['dispelling ', '', 'dispelling ammunition'], ['dried leech ', '', 'dried leech'],
-  ['bloodseeker ', '', 'bloodseeker ammunition'], ['winged ', '', 'winged ammunition'], ['', ' of slaying', 'ammunition of slaying'],
+  ['bloodseeker ', '', 'bloodseeker ammunition'], ['winged ', '', 'winged ammunition'], ['', ' of slaying', 'ammunition of slaying'], ['', ' of safeguarding', 'armor of safeguarding'],
   ['nine lives stealer ', '', 'nine lives stealer'], ['oath ', '', 'oathbow'], ["slumbering dragon's wrath ", '', "slumbering dragon's wrath weapon"],
   ["stirring dragon's wrath ", '', "stirring dragon's wrath weapon"], ['', ' of life stealing', 'sword of life stealing'],
   ['', ' of sharpness', 'sword of sharpness'], ['', ' of vengeance', 'sword of vengeance'], ['', ' of wounding', 'sword of wounding'],
@@ -282,9 +295,10 @@ const alDia = (m: Modificador): Modificador => {
   const v = m.objetivo === 'nota' ? VELOCIDAD.exec(m.texto ?? '')?.[1].toLowerCase() : undefined;
   return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v === 'nado' ? 'nadar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
 };
-/** Lo que el importador leyó de más: Orcsplitter («can't be frightened while you're not incapacitated») y el fuego de la maza antes de exaltarse. */
-const LEIDO_DE_MAS: Record<string, [Modificador['objetivo'], string]> = { orcsplitter: ['inmuneCondicion', 'incapacitado'], 'mace of the black crown (awakened)': ['resistencia', 'fuego'] };
-const sobra = (o: ObjetoLeido, m: Modificador) => { const k = clave(o.nombre ?? ''), x = Object.hasOwn(LEIDO_DE_MAS, k) ? LEIDO_DE_MAS[k] : null; return !!x && m.objetivo === x[0] && m.texto === x[1]; };
+/** Lo que el importador leyó de más: las salvaciones de UNA_SALVACION, Orcsplitter («can't be frightened while you're not incapacitated») y el fuego de la maza antes de exaltarse. */
+const LEIDO_DE_MAS: Record<string, [Modificador['objetivo'], string]> = { orcsplitter: ['inmuneCondicion', 'incapacitado'], 'mace of the black crown (awakened)': ['resistencia', 'fuego'],
+  ...Object.fromEntries(Object.keys(UNA_SALVACION).map((n): [string, [Modificador['objetivo'], string]] => [n, ['salv:todas', '']])) };
+const sobra = (o: ObjetoLeido, m: Modificador) => { const k = clave(o.nombre ?? ''), x = Object.hasOwn(LEIDO_DE_MAS, k) ? LEIDO_DE_MAS[k] : null; return !!x && m.objetivo === x[0] && (m.texto ?? '') === x[1]; };
 const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia', 'inmunidad', 'inmuneCondicion'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
 
 /** Sus modificadores, con los que le faltan. */

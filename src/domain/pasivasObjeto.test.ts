@@ -217,6 +217,21 @@ describe('Armas', () => {
     for (const ed of ED) expect(m("Harkon's Bite", ed)).toContain('pruebas:todas 1');
   });
 
+  it.each([['Chronolometer', 'int'], ['Dimensional Loop', 'fue'], ['Far Gear', 'car'], ['Rotor of Return', 'con'], ['Timepiece of Travel', 'des']] as const)('%s: +1 solo a la salvación de %s', (n, k) => {
+    const { e, p, h } = mesa(n, '2014'), sin = hoja({ ...e, objetos: [] }, p);
+    for (const c of ['fue', 'des', 'con', 'int', 'sab', 'car'] as const) expect(h.salvaciones[c].total - sin.salvaciones[c].total, c).toBe(c === k ? 1 : 0);
+  });
+
+  it('bonos que no sumaban: PV, habilidades y velocidad', () => {
+    const a = mesa('Armor of Safeguarding', '2014');
+    expect(a.h.pvMax.total - a.sin.pvMax.total).toBe(10 + 5);
+    const engano = mesa('Eyes of Deceit', '2024'), candor = mesa('Ring of Candor', '2024'), botas = mesa("Wayfarer's Boots", '2014'), tortuga = mesa('Shield of the Tortoise', '2014');
+    expect(engano.h.habilidades.engano.total - engano.sin.habilidades.engano.total).toBe(5);
+    expect(candor.h.habilidades.perspicacia.total - candor.sin.habilidades.perspicacia.total).toBe(5);
+    expect(botas.h.velocidad.caminar.total - botas.sin.velocidad.caminar.total).toBe(10);
+    expect(tortuga.h.velocidad.caminar.total).toBe(Math.floor(tortuga.sin.velocidad.caminar.total / 2));
+  });
+
   it('la ficha del objeto lo cuenta', () => {
     const f = TODO.find((x) => x.nombre === 'Vicious Weapon' && x.version === '2014')!;
     expect(JSON.stringify(resumenObjeto({ ...f.objeto, ...ARMA, nombre: f.nombre, edicion: '2014' }).alAtacar)).toContain('Al sacar un 20');
