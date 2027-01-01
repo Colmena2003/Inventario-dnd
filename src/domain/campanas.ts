@@ -67,9 +67,12 @@ export const nivelMedio = (r: Pick<ResumenCampana, 'personajes'>) =>
 
 export const edicionDeResumen = (r: ResumenCampana): Edicion => edicionDe(r);
 
-/** «hoy», «ayer», «hace 3 días», «hace 2 meses»… */
+/** El día del calendario de aquí, en días (para restarlos sin que estorbe el cambio de hora). */
+const diaDe = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+
+/** «hoy», «ayer», «hace 3 días», «hace 2 meses»… Por días del calendario: lo de anoche es «ayer», no «hoy». */
 export function haceCuanto(ms: number, ahora = Date.now()): string {
-  const dias = Math.floor((ahora - ms) / 86_400_000);
+  const dias = diaDe(new Date(ahora)) - diaDe(new Date(ms));
   if (dias <= 0) return 'hoy';
   if (dias === 1) return 'ayer';
   if (dias < 30) return `hace ${dias} días`;
@@ -83,8 +86,7 @@ export function haceCuanto(ms: number, ahora = Date.now()): string {
 export function diasParaSesion(fecha: string | undefined, ahora = new Date()): number | null {
   if (!fecha) return null;
   const [a, m, d] = fecha.split('-').map(Number);
-  const hoy = Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
-  const dias = Math.round((Date.UTC(a, m - 1, d) - hoy) / 86_400_000);
+  const dias = Date.UTC(a, m - 1, d) / 86_400_000 - diaDe(ahora);
   return dias >= 0 ? dias : null;
 }
 

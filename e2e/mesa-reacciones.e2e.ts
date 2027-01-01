@@ -39,6 +39,8 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
   const dm = await (await browser.newContext()).newPage();
   const jug = await (await browser.newContext()).newPage();
   dm.on('dialog', (d) => { void d.accept(); });
+  // El ordenador de la jugadora va diez minutos adelantado: la app se pone a la hora del servidor (store/horaServidor.ts)
+  await jug.addInitScript(() => { const real = Date.now; Date.now = () => real() + 10 * 60_000; });
 
   await test.step('el Máster abre la campaña y la jugadora entra con el código', async () => {
     await dm.goto('/');
@@ -84,6 +86,8 @@ test('ventana de respuesta: Esquiva asombrosa antes de que el golpe se aplique',
     await expect(aviso).toBeVisible({ timeout: 30_000 });
     await expect(aviso).toContainText('Oso 1 · Garra');
     await expect(aviso).toContainText('22 contra CA');
+    expect(Math.abs(await jug.evaluate(() => Date.now()) - Date.now())).toBeLessThan(3000);
+    expect(parseFloat(await aviso.locator('.mv-caja').first().evaluate((x) => x.style.getPropertyValue('--resto')))).toBeGreaterThan(0);
     await expect(aviso.getByRole('button', { name: /Esquiva asombrosa/ })).toContainText('9 en vez de 18');
     await expect(aviso.getByRole('button', { name: /Suerte \(3\)/ })).toBeVisible();
     // En el registro del Máster, aún sin aplicar

@@ -53,7 +53,9 @@ describe('campañas', () => {
     expect(diasParaSesion('2026-11-09', hoy)).toBe(7);
     expect(diasParaSesion('2026-11-01', hoy)).toBeNull();
     expect(diasParaSesion(undefined, hoy)).toBeNull();
-    const ahora = Date.UTC(2026, 10, 2);
+    const ahora = new Date(2026, 10, 2, 10).getTime();
+    // Anoche a las 23:00, mirado a las 10:00: es «ayer», aunque no hayan pasado 24 horas
+    expect(haceCuanto(new Date(2026, 10, 1, 23).getTime(), ahora)).toBe('ayer');
     expect(haceCuanto(ahora - 3600_000, ahora)).toBe('hoy');
     expect(haceCuanto(ahora - 86_400_000, ahora)).toBe('ayer');
     expect(haceCuanto(ahora - 5 * 86_400_000, ahora)).toBe('hace 5 días');
