@@ -31,6 +31,7 @@ import { Imagen } from '../Imagen';
 import { resumenTrato } from '../../domain/resumenTrato';
 import { mostrarResumen, VigiaResumenes } from './ResumenTrueque';
 import { CasillaRareza, rarezaVisible } from './RarezaTienda';
+import { EntradaNumero } from '../EntradaNumero';
 
 const comoObjeto = (a: Articulo, cantidad = 1): Objeto => ({ ...(a.datos as Objeto), id: `art:${a.id}`, cantidad, propietario: { tipo: 'alijo' }, equipadoEn: null });
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
@@ -86,7 +87,7 @@ function Monedas({ pc, editable, onCambiar, etiqueta }: { pc: number; editable: 
     <div className="tq-monedas" role="group" aria-label={etiqueta}>
       <span>Monedas</span>
       {(['po', 'pp', 'pc'] as const).map((k) => (
-        <label key={k}><input type="number" min={0} value={v[k]} aria-label={`${etiqueta}: ${k}`} onChange={(e) => setV({ ...v, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} onBlur={guardar} onKeyDown={(e) => { if (e.key === 'Enter') guardar(); }} /> {k}</label>
+        <label key={k}><EntradaNumero min={0} value={v[k]} aria-label={`${etiqueta}: ${k}`} onChange={(e) => setV({ ...v, [k]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} onBlur={guardar} onKeyDown={(e) => { if (e.key === 'Enter') guardar(); }} /> {k}</label>
       ))}
     </div>
   );

@@ -10,6 +10,7 @@ import { UI } from './iconos';
 import { Esquinas, Icono } from './piezas';
 import '../styles/tiendas.css';
 import { Imagen } from './Imagen';
+import { EntradaNumero } from './EntradaNumero';
 
 const primero = (n?: string) => n?.split(' ')[0] ?? 'Alguien';
 
@@ -66,7 +67,7 @@ export function TarjetaTrato({ t }: { t: Trato }) {
       </p>
       {mio && (
         <div className="ti-botones">
-          {(esDm || !t.servicio) && <input type="number" min={0} step="0.1" value={precio} placeholder="po" aria-label={esDm ? 'Tu precio en po' : 'Otra oferta en po'} onChange={(e) => setPrecio(e.target.value)} />}
+          {(esDm || !t.servicio) && <EntradaNumero min={0} step="0.1" value={precio} placeholder="po" aria-label={esDm ? 'Tu precio en po' : 'Otra oferta en po'} onChange={(e) => setPrecio(e.target.value)} />}
           {esDm
             ? <button type="button" className="btn sec" disabled={!precio.trim()} onClick={() => responder('contraofertar', pcEscrito())}>{vendiendo ? 'Ofrecer' : 'Pedir'} este precio</button>
             : !t.servicio && <button type="button" className="btn sec" disabled={!precio.trim()} onClick={ofrecerOtro}>Ofrecer otro precio</button>}

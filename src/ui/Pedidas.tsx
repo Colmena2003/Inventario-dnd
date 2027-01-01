@@ -17,6 +17,7 @@ import { Capa } from './Capa';
 import { ConLaVista } from './ConLaVista';
 import { useEscape } from './Dialogos';
 import { Esquinas } from './piezas';
+import { EntradaNumero } from './EntradaNumero';
 
 const CARS = Object.keys(ABREV_CAR) as Caracteristica[];
 type TipoQue = QueTirada['tipo'];
@@ -67,7 +68,7 @@ export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
             </div>
           )}
           <label className="en-check"><input type="checkbox" checked={conCd} onChange={(e) => setConCd(e.target.checked)} />CD</label>
-          {conCd && <input type="number" className="ped-cd" min={1} max={40} value={cd} aria-label="CD" onChange={(e) => setCd(Math.max(1, Math.min(40, Math.floor(Number(e.target.value)) || 10)))} />}
+          {conCd && <EntradaNumero className="ped-cd" min={1} max={40} value={cd} aria-label="CD" onChange={(e) => setCd(Math.max(1, Math.min(40, Math.floor(Number(e.target.value)) || 10)))} />}
         </div>
         <input className="ped-motivo" type="text" maxLength={80} placeholder="Para qué (opcional): trampa de foso, oír la emboscada…" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
         <ul className="ped-lista">
@@ -102,7 +103,7 @@ function DanoDeSalvacion({ l }: { l: Pedida }) {
   };
   return (
     <div className="ped-dano">
-      <input type="number" min={1} placeholder="Daño" aria-label="Daño" value={dano} onChange={(e) => setDano(e.target.value)} />
+      <EntradaNumero min={1} placeholder="Daño" aria-label="Daño" value={dano} onChange={(e) => setDano(e.target.value)} />
       <select aria-label="Tipo de daño" value={tipo} onChange={(e) => setTipo(e.target.value)}>
         {TIPOS_DANO.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
       </select>

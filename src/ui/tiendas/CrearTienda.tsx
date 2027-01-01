@@ -38,6 +38,7 @@ import { useCompendio } from '../useCompendio';
 import { ConfigTiradas } from './ConfigTiradas';
 import { CrearObjetoTienda } from './CrearObjetoTienda';
 import { LADO_FONDO_TIENDA, useSubirImagen } from './subirImagen';
+import { EntradaNumero } from '../EntradaNumero';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -282,7 +283,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 </div>
               </div>
             </div>
-            <label className="tn-campo tn-corto"><span>Compra lo que le venden a</span><span className="tn-pct"><input type="number" min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /> % de su valor</span></label>
+            <label className="tn-campo tn-corto"><span>Compra lo que le venden a</span><span className="tn-pct"><EntradaNumero min={0} max={200} value={ventaPct} onChange={(e) => setVentaPct(Number(e.target.value) || 0)} /> % de su valor</span></label>
           </div>
 
           {/* ── El género ── */}
@@ -331,7 +332,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                     <b>＋</b><span className="tn-n">«{buscar.trim()}»</span>
                     <select aria-label="Zona del escaparate" value={nuevo.zona} onChange={(e) => setNuevo({ ...nuevo, zona: e.target.value as CategoriaTienda })}>{(Object.keys(NOMBRE_CATEGORIA) as CategoriaTienda[]).map((k) => <option key={k} value={k}>{NOMBRE_CATEGORIA[k]}</option>)}</select>
                     <select aria-label="Rareza" value={nuevo.rareza} onChange={(e) => setNuevo({ ...nuevo, rareza: e.target.value as Rareza })}>{RAREZAS.map((r) => <option key={r} value={r}>{r}</option>)}</select>
-                    <label className="tn-pct"><input type="number" min={0} aria-label="Precio en po" value={nuevo.precio} onChange={(e) => setNuevo({ ...nuevo, precio: Number(e.target.value) || 0 })} /> po</label>
+                    <label className="tn-pct"><EntradaNumero min={0} aria-label="Precio en po" value={nuevo.precio} onChange={(e) => setNuevo({ ...nuevo, precio: Number(e.target.value) || 0 })} /> po</label>
                     <span className="tn-eds" role="radiogroup" aria-label="¿Secreto?">
                       <button type="button" role="radio" aria-checked={!nuevo.secreto} className={`tn-chip ${!nuevo.secreto ? 'on' : ''}`} onClick={() => setNuevo({ ...nuevo, secreto: false })}>A la vista</button>
                       <button type="button" role="radio" aria-checked={nuevo.secreto} className={`tn-chip ${nuevo.secreto ? 'on' : ''}`} onClick={() => setNuevo({ ...nuevo, secreto: true })}>Secreto</button>
@@ -363,9 +364,9 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 <div key={a.id} className="tn-fila" role="row">
                   <span className="tn-ic"><ImagenObjeto o={a.datos} /></span>
                   <span className="tn-n">{a.datos.nombre} <small>{NOMBRE_CATEGORIA[categoriaTienda(a.datos)].toLocaleLowerCase('es')}</small></span>
-                  <input type="number" min={0} step="0.1" aria-label={`Precio de ${a.datos.nombre}`} value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
-                  <input type="number" min={0} placeholder="sin límite" aria-label={`Existencias de ${a.datos.nombre}`} value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
-                  <input type="number" min={0} placeholder="—" title="Cada día nuevo del reloj vuelve a haber al menos tantos" aria-label={`Reposición diaria de ${a.datos.nombre}`} value={a.repone ?? ''} onChange={(e) => cambiar(a.id, { repone: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
+                  <EntradaNumero min={0} step="0.1" aria-label={`Precio de ${a.datos.nombre}`} value={a.precioPo} onChange={(e) => cambiar(a.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
+                  <EntradaNumero min={0} placeholder="sin límite" aria-label={`Existencias de ${a.datos.nombre}`} value={a.quedan ?? ''} onChange={(e) => cambiar(a.id, { quedan: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
+                  <EntradaNumero min={0} placeholder="—" title="Cada día nuevo del reloj vuelve a haber al menos tantos" aria-label={`Reposición diaria de ${a.datos.nombre}`} value={a.repone ?? ''} onChange={(e) => cambiar(a.id, { repone: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })} />
                   {a.secreto ? <span className="tn-secreto"><Icono d={CANDADO} size={13} /> Trastienda</span> : (
                     <select aria-label={`Dónde va ${a.datos.nombre}`} value={a.dentro ? 'dentro' : 'fuera'} onChange={(e) => cambiar(a.id, { dentro: e.target.value === 'dentro' })}>
                       <option value="fuera">Estantería</option><option value="dentro">Trastienda</option>
@@ -386,7 +387,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                   <select aria-label={`Tipo de ${s.nombre}`} value={s.tipo} onChange={(e) => cambiarServicio(s.id, { tipo: e.target.value as TipoServicio })}>
                     {TIPOS_SERVICIO.map((k) => <option key={k} value={k}>{NOMBRE_TIPO_SERVICIO[k]}</option>)}
                   </select>
-                  <input type="number" min={0} step="0.1" aria-label={`Precio de ${s.nombre}`} value={s.precioPo} onChange={(e) => cambiarServicio(s.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
+                  <EntradaNumero min={0} step="0.1" aria-label={`Precio de ${s.nombre}`} value={s.precioPo} onChange={(e) => cambiarServicio(s.id, { precioPo: Math.max(0, Number(e.target.value) || 0) })} />
                   <button type="button" className={`ibtn tn-desc-btn ${s.descripcion?.trim() ? 'con' : ''}`} aria-expanded={conDescripcion.has(s.id)} aria-label={`${s.descripcion?.trim() ? 'Editar' : 'Añadir'} la descripción de ${s.nombre}`} title={s.descripcion?.trim() ? 'Editar la descripción' : 'Añadir una descripción'} onClick={() => verDescripcion(s.id, !conDescripcion.has(s.id))}><Icono d={UI.lapiz} size={14} /></button>
                   <button type="button" className="ibtn" aria-label={`Quitar ${s.nombre}`} onClick={() => setServicios((l) => l.filter((x) => x.id !== s.id))}><Icono d={UI.cruz} size={14} /></button>
                   {conDescripcion.has(s.id) ? (
@@ -414,7 +415,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
               {rebajas.length === 0 && <p className="tn-vacio">Sin rebajas. Se suman al descuento o recargo de la reputación de la ciudad.</p>}
               {rebajas.map((r) => (
                 <div key={r.id} className="tn-fila" role="row">
-                  <input type="number" min={1} max={90} aria-label="Descuento en %" value={r.pct} onChange={(e) => cambiarRebaja(r.id, { pct: Math.max(1, Math.min(90, Number(e.target.value) || 1)) })} />
+                  <EntradaNumero min={1} max={90} aria-label="Descuento en %" value={r.pct} onChange={(e) => cambiarRebaja(r.id, { pct: Math.max(1, Math.min(90, Number(e.target.value) || 1)) })} />
                   <select aria-label="En qué se aplica" value={r.categoria ?? ''} onChange={(e) => cambiarRebaja(r.id, { categoria: (e.target.value || undefined) as CategoriaTienda | undefined })}>
                     <option value="">Todo (y los servicios)</option>
                     {CATEGORIAS_TIENDA.map((c) => <option key={c} value={c}>{NOMBRE_CATEGORIA[c]}</option>)}
@@ -446,7 +447,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 {req?.tipo === 'tirada' && (
                   <span className="tn-pct">
                     <select aria-label="Habilidad" value={req.habilidad} onChange={(e) => setReq({ ...req, habilidad: e.target.value })}>{HABILIDADES.map(([k]) => <option key={k} value={k}>{NOMBRE_HAB[k]}</option>)}</select>
-                    CD <input type="number" min={1} max={40} aria-label="CD" value={req.cd ?? CD_TRASTIENDA} onChange={(e) => setReq({ ...req, cd: Number(e.target.value) || 10 })} />
+                    CD <EntradaNumero min={1} max={40} aria-label="CD" value={req.cd ?? CD_TRASTIENDA} onChange={(e) => setReq({ ...req, cd: Number(e.target.value) || 10 })} />
                   </span>
                 )}
                 {!nDentro && <small className="tn-nota">Sin nada en la trastienda, no hay puerta.</small>}
@@ -456,7 +457,7 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
                 <div className="tn-rep">
                   {NIVELES_REPUTACION.map((k) => (
                     <span key={k} className={`r-${k} ${k === nivel && ciudad.trim() ? 'on' : ''}`}>{NOMBRE_REPUTACION[k]}
-                      {verPct ? <input type="number" min={-100} max={500} aria-label={`Porcentaje ${NOMBRE_REPUTACION[k]}`} value={pct[k]} onChange={(e) => setPct({ ...pct, [k]: Number(e.target.value) || 0 })} />
+                      {verPct ? <EntradaNumero min={-100} max={500} aria-label={`Porcentaje ${NOMBRE_REPUTACION[k]}`} value={pct[k]} onChange={(e) => setPct({ ...pct, [k]: Number(e.target.value) || 0 })} />
                         : <b>{pct[k] > 0 ? '+' : ''}{pct[k]} %</b>}
                     </span>
                   ))}

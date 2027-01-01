@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 102 del repaso general: las casillas de número.** Cada tecla se corregía al momento contra el mínimo y el
+  máximo: borrar un 1 y poner 5 daba 15; con un mínimo de 5, 10 daba 50; y costaba escribir un negativo. `EntradaNumero`
+  (`ui/EntradaNumero.tsx`) enseña lo que se escribe y se corrige al salir; la usan todas (`EntradaNumero.test.ts` no deja otra).
+  Con valores vacíos, negativos y enormes, lo guardado ya era válido. Sin SQL.
 - **2027-01-01 · Ronda 101 del repaso general: datos largos y espectador.** `overflow-wrap: break-word` en `body` (`sistema.css`): los
   enlaces largos parten en vez de salirse; donde el texto va en una fila flexible hace falta `anywhere` o `min-width: 0`. El nombre
   de la campaña se corta a 345 px con puntos. El espectador entra al combate mirando a quien actúa (`EsqueletoMesa`) y sin reloj de

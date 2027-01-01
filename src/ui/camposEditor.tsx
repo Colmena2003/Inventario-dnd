@@ -8,6 +8,7 @@ import type { Duracion, Modificador, ObjetivoMod } from '../domain/tipos';
 import { HORA, MINUTO, RONDA } from '../domain/uso';
 import { UI } from './iconos';
 import { Icono } from './piezas';
+import { EntradaNumero } from './EntradaNumero';
 
 export function Campo({ label, ancho, children, ayuda }: { label: string; ancho?: number | string; children: ReactNode; ayuda?: string }) {
   return (
@@ -22,8 +23,8 @@ export function Campo({ label, ancho, children, ayuda }: { label: string; ancho?
 /** Sin `paso`, son números enteros: si se escriben decimales, se quitan (un nivel 1,5 rompía la ficha). */
 export function Numero({ valor, onCambio, min, max, paso = 1, vacio, nombre }: { valor: number | undefined; onCambio: (n: number | undefined) => void; min?: number; max?: number; paso?: number; /** Solo si no lleva un rótulo propio al lado. */ nombre?: string; vacio?: string }) {
   return (
-    <input
-      type="number" inputMode="decimal" step={paso} min={min} max={max} placeholder={vacio} aria-label={nombre}
+    <EntradaNumero
+      inputMode="decimal" step={paso} min={min} max={max} placeholder={vacio} aria-label={nombre}
       value={valor ?? ''} onChange={(e) => onCambio(e.target.value === '' ? undefined : paso === 1 ? Math.trunc(Number(e.target.value)) : Number(e.target.value))}
     />
   );
@@ -124,7 +125,7 @@ function FilaMod({ m, onCambio, onQuitar }: { m: Modificador; onCambio: (m: Modi
               <option value="fijar">Pasa a ser al menos</option>
             </select>
           )}
-          <input type="number" aria-label="Valor" value={m.valor ?? 0} onChange={(e) => onCambio({ ...m, valor: Number(e.target.value) })} />
+          <EntradaNumero aria-label="Valor" value={m.valor ?? 0} onChange={(e) => onCambio({ ...m, valor: Number(e.target.value) })} />
           {def.unidad && <span className="unidad">{def.unidad}</span>}
         </>
       )}

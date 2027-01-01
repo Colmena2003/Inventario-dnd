@@ -14,6 +14,7 @@ import { useAvisar } from './avisos';
 import { Capa } from './Capa';
 import { useEscape } from './Dialogos';
 import { Esquinas } from './piezas';
+import { EntradaNumero } from './EntradaNumero';
 
 const FRANJA = { madrugada: 'De madrugada', mañana: 'Por la mañana', tarde: 'Por la tarde', noche: 'De noche' } as const;
 
@@ -109,13 +110,13 @@ function CamposFecha({ onCerrar }: { onCerrar: () => void }) {
     <div className="rl-campos">
       {cal && meses ? (
         <>
-          <label><span>Día</span><input type="number" min={1} max={maxDia} value={dia} onChange={(e) => setDia(num(e.target.value, 1, maxDia))} /></label>
+          <label><span>Día</span><EntradaNumero min={1} max={maxDia} value={dia} onChange={(e) => setDia(num(e.target.value, 1, maxDia))} /></label>
           <label className="rl-mes"><span>Mes</span>
             <select value={mes} onChange={(e) => { const m = Number(e.target.value); setMes(m); setDia((d) => Math.min(d, delAnyo[m]?.dias ?? d)); }}>
               {delAnyo.map((m, i) => <option key={`${m.nombre}-${i}`} value={i}>{m.nombre}</option>)}
             </select>
           </label>
-          <label><span>Año</span><input type="number" value={anyo} onChange={(e) => {
+          <label><span>Año</span><EntradaNumero value={anyo} onChange={(e) => {
             const y = Math.floor(Number(e.target.value)) || 0;
             // El mismo mes por su nombre: los años bisiestos (Encuentro de Escudos en Harptos) cambian las posiciones
             const nuevos = mesesDelAnyo(cal, y);
@@ -126,10 +127,10 @@ function CamposFecha({ onCerrar }: { onCerrar: () => void }) {
           }} /></label>
         </>
       ) : (
-        <label><span>Día</span><input type="number" min={1} value={dia} onChange={(e) => setDia(num(e.target.value, 1, 99999))} /></label>
+        <label><span>Día</span><EntradaNumero min={1} value={dia} onChange={(e) => setDia(num(e.target.value, 1, 99999))} /></label>
       )}
-      <label><span>Hora</span><input type="number" min={0} max={23} value={hora} onChange={(e) => setHora(num(e.target.value, 0, 23))} /></label>
-      <label><span>Minuto</span><input type="number" min={0} max={59} value={minuto} onChange={(e) => setMinuto(num(e.target.value, 0, 59))} /></label>
+      <label><span>Hora</span><EntradaNumero min={0} max={23} value={hora} onChange={(e) => setHora(num(e.target.value, 0, 23))} /></label>
+      <label><span>Minuto</span><EntradaNumero min={0} max={59} value={minuto} onChange={(e) => setMinuto(num(e.target.value, 0, 59))} /></label>
       <button type="button" className="btn sec" onClick={ponerlo}>Ponerlo así</button>
     </div>
   );
@@ -182,7 +183,7 @@ function EditorCalendario({ diaHoy, onListo }: { diaHoy: number; onListo: () => 
       )}
       {tipo !== 'dias' && (
         <div className="rl-campos">
-          <label><span>Año</span><input type="number" value={anyo} onChange={(e) => setAnyo(Math.floor(Number(e.target.value)) || 0)} /></label>
+          <label><span>Año</span><EntradaNumero value={anyo} onChange={(e) => setAnyo(Math.floor(Number(e.target.value)) || 0)} /></label>
           <label><span>Era</span><input type="text" maxLength={12} value={era} placeholder="DR" onChange={(e) => setEra(e.target.value)} /></label>
         </div>
       )}

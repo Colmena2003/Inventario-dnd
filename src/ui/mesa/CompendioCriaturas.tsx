@@ -25,6 +25,7 @@ import { Esquinas, Icono } from '../piezas';
 import '../../styles/criatura.css';
 import '../../styles/compendioCriaturas.css';
 import { Imagen } from '../Imagen';
+import { EntradaNumero } from '../EntradaNumero';
 
 /** Etiquetas que no son un conjuro o un rasgo de donde sale (se filtran de otra forma). */
 const OCULTAS = new Set(['conjurada', 'enjambre', 'forma elemental']);
@@ -117,7 +118,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
           <button type="button" className={`chip ${forma ? 'on' : ''}`} aria-pressed={!!forma} title="Solo las formas que puede tomar un druida con Forma salvaje" onClick={() => setForma(forma ? null : { nivel: 2, luna: false })}>Formas del druida</button>
           {forma && (
             <span className="comp-cr-forma">
-              <label>Nivel <input type="number" min={2} max={20} value={forma.nivel} onChange={(e) => setForma({ ...forma, nivel: Math.max(2, Math.min(20, Number(e.target.value) || 2)) })} /></label>
+              <label>Nivel <EntradaNumero min={2} max={20} value={forma.nivel} onChange={(e) => setForma({ ...forma, nivel: Math.max(2, Math.min(20, Number(e.target.value) || 2)) })} /></label>
               <label><input type="checkbox" checked={forma.luna} onChange={(e) => setForma({ ...forma, luna: e.target.checked })} /> Círculo de la Luna</label>
               {limite && <small>{edForma}: desafío {limite.cr < 1 ? (limite.cr === 0.25 ? '1/4' : '1/2') : limite.cr} como mucho{limite.sinVolar ? ', sin volar' : ''}{limite.sinNadar ? ', sin nadar' : ''}</small>}
             </span>
@@ -179,7 +180,7 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
   const ficha = inv && lanz ? fichaInvocada(e, lanz) : e.ficha;
   const ya = yaEnBestiario(estado.bestiario, e, lanz);
   const numero = (k: keyof typeof mano, etiqueta: string, min: number, max: number) => (
-    <label>{etiqueta}<input type="number" min={min} max={max} value={mano[k]} onChange={(ev) => setMano({ ...mano, [k]: Math.max(min, Math.min(max, Number(ev.target.value) || min)) })} /></label>
+    <label>{etiqueta}<EntradaNumero min={min} max={max} value={mano[k]} onChange={(ev) => setMano({ ...mano, [k]: Math.max(min, Math.min(max, Number(ev.target.value) || min)) })} /></label>
   );
   const quienTrae = inv?.clase ? `${inv.clase} que la trae` : 'Lo lanza';
   return (

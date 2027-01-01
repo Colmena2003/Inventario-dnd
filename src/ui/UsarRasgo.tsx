@@ -44,6 +44,7 @@ import { edicionPj } from '../domain/ediciones';
 import { eleccionesDeRaza } from '../domain/elegirRaza';
 import { candidatosObjetivo } from '../domain/hudMesa';
 import { ventanaDiferida } from './pantallaDiferida';
+import { EntradaNumero } from './EntradaNumero';
 
 const faltaDe = (e: Estado, p: Personaje) => Math.max(0, hoja(e, p).pvMax.total - p.pvActual);
 
@@ -379,8 +380,8 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
             <h3>{opcion?.dadoPorPunto ? 'Dados que gasta' : 'Puntos que gasta'}</h3>
             <div className="rz-puntos">
               <button type="button" className="ibtn" aria-label="Un punto menos" disabled={puntos <= 0} onClick={() => paso(-1)}><Icono d={UI.menos} /></button>
-              <input
-                type="number" min={0} max={libres} inputMode="numeric" aria-label="Puntos" value={puntos}
+              <EntradaNumero
+                min={0} max={libres} inputMode="numeric" aria-label="Puntos" value={puntos}
                 onChange={(e) => setPuntos(Math.max(0, Math.min(libres, Math.floor(Number(e.target.value) || 0))))}
               />
               <button type="button" className="ibtn" aria-label="Un punto más" disabled={puntos >= libres} onClick={() => paso(1)}><Icono d={UI.mas} /></button>

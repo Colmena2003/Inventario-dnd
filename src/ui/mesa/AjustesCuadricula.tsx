@@ -15,6 +15,7 @@ import {
 } from '../../domain/escenas';
 import { PIES_CASILLA } from '../../domain/recursos';
 import type { Documento } from '../../domain/tipos';
+import { EntradaNumero } from '../EntradaNumero';
 
 const NOMBRES_COLOR: Record<ColorCuadricula, string> = { negro: 'Negro', laton: 'Latón', blanco: 'Blanco', rojo: 'Rojo' };
 /** Los colores de siempre, como atajos del selector. */
@@ -163,7 +164,7 @@ function SelectorColor({ etiqueta, valor, presets, onCambiar, onQuitar }: {
       <div className="cua-rgb">
         {(['R', 'G', 'B'] as const).map((c, i) => (
           <label key={c}><span>{c}</span>
-            <input type="number" min={0} max={255} value={rgb[i]} aria-label={`${etiqueta}: ${c === 'R' ? 'rojo' : c === 'G' ? 'verde' : 'azul'} (0 a 255)`}
+            <EntradaNumero min={0} max={255} value={rgb[i]} aria-label={`${etiqueta}: ${c === 'R' ? 'rojo' : c === 'G' ? 'verde' : 'azul'} (0 a 255)`}
               onChange={(e) => canal(i, e.target.value)} />
           </label>
         ))}

@@ -78,6 +78,7 @@ import { IconoCondicion } from '../IconoCondicion';
 import { alternarObjetivo, marcarObjetivo, useObjetivos } from '../../store/objetivo';
 import { cancelarPeticion, responderPeticion, ResolverAtaques, usePeticionObjetivo } from './apuntarMesa';
 import { callarAtajo, enHoja, escribiendo, tapado } from './teclasMesa';
+import { EntradaNumero } from '../EntradaNumero';
 
 const SIN_ZONAS: ZonaDificil[] = [];
 
@@ -1577,7 +1578,7 @@ function ElegirAltura({ pos, inicial, caidas, onCaer, onCancelar, onPoner }: {
       <h4>Altura</h4>
       <div className="mf-contador">
         <button type="button" aria-label="5 pies menos" disabled={valor <= 0} onClick={() => cambiar(-5)}>−</button>
-        <input type="number" min={0} max={10000} step={5} value={valor} aria-label="Pies de altura" autoFocus
+        <EntradaNumero min={0} max={10000} step={5} value={valor} aria-label="Pies de altura" autoFocus
           onChange={(e) => setValor(Math.max(0, Math.min(10000, Number(e.target.value) || 0)))}
           onKeyDown={(e) => { if (e.key === 'Enter') onPoner(valor > 0 ? valor : null); }} />
         <button type="button" aria-label="5 pies más" onClick={() => cambiar(5)}>+</button>

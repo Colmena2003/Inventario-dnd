@@ -38,6 +38,7 @@ import { Esquinas, Icono } from '../piezas';
 import { DIBUJO_SELLO } from './iconosInvestigacion';
 import '../../styles/investigacion.css';
 import { Imagen } from '../Imagen';
+import { EntradaNumero } from '../EntradaNumero';
 
 /** Lo escondido por el Máster: la capucha (lorc/hood, la del pícaro). */
 const CAPUCHA = ICONO_CLASE['Pícaro'];
@@ -1558,7 +1559,7 @@ function DialogoPieza({ estado, tipo, inicial, archivo, subir, onGuardar, onCanc
       {inicial && tipo !== 'sello' && (
         <label className="inv-campo inv-dia">
           <span className="k">Se descubrió el día <small>· del reloj de la campaña{diaNum !== null ? ` · ${textoDia(estado, diaNum)}` : ''}</small></span>
-          <input type="number" step={1} value={dia} onChange={(e) => setDia(e.target.value)} />
+          <EntradaNumero step={1} value={dia} onChange={(e) => setDia(e.target.value)} />
         </label>
       )}
       <ElegirSello sello={sello} onCambiar={setSello} />

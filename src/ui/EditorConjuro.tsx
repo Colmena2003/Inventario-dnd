@@ -32,6 +32,7 @@ import { DADOS } from './iconosJuego';
 import { Esquinas, Icono } from './piezas';
 import { EditorEfectos, SelectorCritico, SelectorModoFijo, SelectorRango } from './CombateEditor';
 import { Imagen } from './Imagen';
+import { EntradaNumero } from './EntradaNumero';
 
 const NIVELES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CARAS = [4, 6, 8, 10, 12] as const;
@@ -374,14 +375,14 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                     onCambio={(v) => fijarTirada(ataque, v === 'mio' ? { bonoConjuros: true, formula: '1d20' } : { bonoConjuros: undefined, formula: '1d20+5' })}
                   />
                   {!ataque?.bonoConjuros && (
-                    <input
-                      type="number" className="ec-num" aria-label="Bono fijo" value={Number(ataque?.formula.match(/[+-]\d+$/)?.[0] ?? 0)}
+                    <EntradaNumero
+                      className="ec-num" aria-label="Bono fijo" value={Number(ataque?.formula.match(/[+-]\d+$/)?.[0] ?? 0)}
                       onChange={(e) => { const n = Math.floor(Number(e.target.value) || 0); fijarTirada(ataque, { formula: `1d20${n ? (n > 0 ? `+${n}` : n) : ''}` }); }}
                     />
                   )}
                 </Fila>
                 <Fila etiqueta="Tiradas">
-                  <input type="number" className="ec-num" min={1} max={20} aria-label="Ataques por lanzamiento" value={c.ataques?.base ?? 1} onChange={(e) => {
+                  <EntradaNumero className="ec-num" min={1} max={20} aria-label="Ataques por lanzamiento" value={c.ataques?.base ?? 1} onChange={(e) => {
                     const base = Math.max(1, Math.floor(Number(e.target.value) || 1));
                     if (base === 1 && !c.ataques?.porTramo && !c.ataques?.escala) quitarC('ataques'); else fijarC({ ataques: { ...c.ataques, base } });
                   }} />
@@ -420,7 +421,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                         texto={(v) => (v === 'mia' ? `Mi CD de conjuros${bonos.cd != null ? ` (${bonos.cd})` : ''}` : 'Fija')}
                         onCambio={(v) => fijarS(v === 'mia' ? { cdConjuros: true } : { cdConjuros: undefined, cd: b.salvacion?.cd ?? bonos.cd ?? 13 })}
                       />
-                      {!b.salvacion.cdConjuros && <input type="number" className="ec-num" min={1} max={40} aria-label="CD fija" value={b.salvacion.cd ?? ''} onChange={(e) => fijarS({ cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />}
+                      {!b.salvacion.cdConjuros && <EntradaNumero className="ec-num" min={1} max={40} aria-label="CD fija" value={b.salvacion.cd ?? ''} onChange={(e) => fijarS({ cd: e.target.value === '' ? undefined : Math.floor(Number(e.target.value)) })} />}
                     </Fila>
                     {ataque && (
                       <Fila etiqueta="Cuándo">
@@ -459,7 +460,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                   ) : <button type="button" className="ec-mas" onClick={() => setB((a) => conMecanica({ ...a, tiradas: [...(a.tiradas ?? []), { tipo: 'curacion', formula: '1d8', modConjuros: true }] }))}><Icono d={UI.mas} size={13} />Añadir dados</button>}
                 </Fila>
                 <Fila etiqueta="PV fijos">
-                  <input type="number" className="ec-num" min={0} aria-label="PV fijos" value={c.curaFija?.base || ''} placeholder="0" onChange={(e) => {
+                  <EntradaNumero className="ec-num" min={0} aria-label="PV fijos" value={c.curaFija?.base || ''} placeholder="0" onChange={(e) => {
                     const base = Math.floor(Number(e.target.value) || 0);
                     if (base > 0) fijarC({ curaFija: { ...c.curaFija, base } }); else quitarC('curaFija');
                   }} />
@@ -478,7 +479,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                         const pv = { ...pvTemporales, formula: formula || undefined };
                         fijarC({ efecto: pv.formula || pv.fijo ? { ...r, pvTemporales: pv } : r });
                       }} />
-                      <input type="number" className="ec-num" min={0} aria-label="PV temporales fijos" value={c.efecto.pvTemporales?.fijo ?? ''} placeholder="+0" onChange={(e) => {
+                      <EntradaNumero className="ec-num" min={0} aria-label="PV temporales fijos" value={c.efecto.pvTemporales?.fijo ?? ''} placeholder="+0" onChange={(e) => {
                         const { pvTemporales, ...r } = c.efecto!;
                         const pv = { ...pvTemporales, fijo: Math.floor(Number(e.target.value) || 0) || undefined };
                         fijarC({ efecto: pv.formula || pv.fijo ? { ...r, pvTemporales: pv } : r });
@@ -539,7 +540,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
             {(objetivos.tipo === 'aliado' || objetivos.tipo === 'enemigo') && (
               <div className="ec-bloque">
                 <Fila etiqueta="Cuántos">
-                  <input type="number" className="ec-num" min={1} max={20} aria-label="Número de objetivos" value={objetivos.base} onChange={(e) => fijarO({ base: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} />
+                  <EntradaNumero className="ec-num" min={1} max={20} aria-label="Número de objetivos" value={objetivos.base} onChange={(e) => fijarO({ base: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} />
                   {c.nivel > 0 && <Interruptor on={!!objetivos.escala} texto="+1 por nivel de más" onCambio={(v) => { const { escala: _e, ...r } = objetivos; fijarC({ objetivos: v ? { ...r, escala: { suma: 1 } } : r }); }} />}
                   {objetivos.tipo === 'aliado' && <Interruptor on={!!objetivos.excluyeLanzador} texto="No sobre uno mismo" onCambio={(v) => fijarO({ excluyeLanzador: v || undefined })} />}
                 </Fila>
@@ -585,7 +586,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                 <Interruptor on={!!c.innato} texto="Innato" ayuda="No gasta espacios: va por usos, o a voluntad si no pones ninguno" onCambio={(v) => fijarC({ innato: v || undefined })} />
                 {c.innato && (
                   <>
-                    <input type="number" className="ec-num" min={1} max={99} placeholder="∞" aria-label="Usos del innato" value={b.usosMax ?? ''} onChange={(e) => setB((a) => {
+                    <EntradaNumero className="ec-num" min={1} max={99} placeholder="∞" aria-label="Usos del innato" value={b.usosMax ?? ''} onChange={(e) => setB((a) => {
                       const { usos: _u, usosMax: _m, recarga: _r, ...r } = a;
                       const n = Math.floor(Number(e.target.value) || 0);
                       return n > 0 ? { ...r, usosMax: n, usos: n, recarga: a.recarga ?? 'Descanso largo' } : r;
@@ -607,7 +608,7 @@ export function EditorConjuro({ p, h, onHecho }: { p: Personaje; h?: HabilidadPj
                 <Fila etiqueta="Por nivel">
                   <CampoDados valor={c.porNivel ?? ''} etiqueta="Dados por nivel" placeholder="1d6" onCambio={(porNivel) => fijarC({ porNivel })} />
                   <span className="ec-nota">cada</span>
-                  <input type="number" className="ec-num" min={1} max={9} aria-label="Cada cuántos niveles" value={c.porNivelCada ?? 1} onChange={(e) => { const n = Math.max(1, Math.floor(Number(e.target.value) || 1)); if (n === 1) quitarC('porNivelCada'); else fijarC({ porNivelCada: n }); }} />
+                  <EntradaNumero className="ec-num" min={1} max={9} aria-label="Cada cuántos niveles" value={c.porNivelCada ?? 1} onChange={(e) => { const n = Math.max(1, Math.floor(Number(e.target.value) || 1)); if (n === 1) quitarC('porNivelCada'); else fijarC({ porNivelCada: n }); }} />
                   <span className="ec-nota">nivel(es)</span>
                 </Fila>
               )}

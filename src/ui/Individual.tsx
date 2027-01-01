@@ -50,6 +50,7 @@ import { BarraVida } from './Vida';
 import { AyudaAgotamiento } from './Agotamiento';
 import { Imagen } from './Imagen';
 import { SinPersonajes } from './SinPersonajes';
+import { EntradaNumero } from './EntradaNumero';
 
 // Pone la ficha al día con el compendio (rasgos de subclase separados, conjuros siempre preparados): va con el creador
 const FichaAlDia = lazy(() => import('./creador/FichaAlDia').then((m) => ({ default: m.FichaAlDia })));
@@ -429,7 +430,7 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
       {!mira && <form className="fx-pv-accion" onSubmit={(e) => { e.preventDefault(); aplicar(-1); }}>
         <div className="fx-cantidad">
           <button type="button" aria-label="Bajar la cantidad" onClick={() => pasoCantidad(-1)}><IconoLinea d={LINEA.menos} size={16} /></button>
-          <input type="number" min={0} inputMode="numeric" placeholder="0" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+          <EntradaNumero min={0} inputMode="numeric" placeholder="0" aria-label="Cantidad de daño o curación" value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
           <button type="button" aria-label="Subir la cantidad" onClick={() => pasoCantidad(1)}><IconoLinea d={LINEA.mas} size={16} /></button>
         </div>
         <div className="fx-pv-botones">

@@ -45,6 +45,23 @@ test('los PV, abiertos con el teclado, devuelven el foco a su botón con Escape'
   await expect(boton).toBeFocused();
 });
 
+test('una casilla de número deja escribir y se corrige al salir de ella', async ({ page }) => {
+  await entrarComoDm(page);
+  await page.getByRole('button', { name: 'Secciones del cofre' }).click();
+  await page.locator('.cajon-item', { hasText: 'Despensa' }).click();
+  await page.getByRole('button', { name: 'Añadir comida' }).click();
+  const cantidad = page.getByRole('dialog').getByLabel('Cantidad');
+  // Borrar el 1 y poner 5 dejaba 15
+  for (const [escrito, queda] of [['5', '5'], ['', '1'], ['-3', '1'], ['12', '12']]) {
+    await cantidad.press('Control+a');
+    await cantidad.press('Delete');
+    await cantidad.pressSequentially(escrito);
+    await expect(cantidad).toHaveValue(escrito);
+    await cantidad.press('Tab');
+    await expect(cantidad).toHaveValue(queda);
+  }
+});
+
 test('el compendio pinta los objetos mágicos por tandas y al bajar del todo sale el último', async ({ page }) => {
   await entrarComoDm(page);
   await page.getByRole('button', { name: 'Secciones del cofre' }).click();
