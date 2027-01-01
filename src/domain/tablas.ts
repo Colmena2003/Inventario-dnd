@@ -224,6 +224,26 @@ export function diferencias(antes: Map<string, FilaGuardada>, despues: Fila[], o
   return cambios;
 }
 
+/**
+ * Lo que se manda al servidor por una acción: las filas que cambian de `filas` a `nuevo`. `base` es el estado sobre el que se
+ * hizo, que al leerse se pone al día (migrar, sincronizarBiblioteca). Esa puesta al día la guarda el DM con lo que haga; un
+ * jugador manda solo lo que cambia SU acción: si no, la fila de otro retocada al leer haría que el servidor le rechazara todo.
+ */
+export function cambiosDeAccion(filas: Map<string, FilaGuardada>, base: Estado, nuevo: Estado, a: { tipo: string; quien: { rol: { tipo: string } | null } }): CambioFila[] {
+  const despues = repartir(nuevo), cambios = diferencias(filas, despues, { borrarHistoriales: a.tipo === 'vaciar-registro' });
+  if (a.quien.rol?.tipo === 'dm' || !cambios.length) return cambios;
+  const mapa = (l: Fila[]) => new Map(l.map((f) => [clave(f.t, f.id), f]));
+  const antes = mapa(repartir(base)), luego = mapa(despues);
+  const suyos = cambios.filter((c) => {
+    const x = antes.get(clave(c.t, c.id)), y = luego.get(clave(c.t, c.id));
+    if (!x || !y) return x !== y;
+    return !igual(x.d, y.d) || COLUMNAS.some((k) => (x[k] ?? null) !== (y[k] ?? null));
+  });
+  // La ficha de biblioteca que se le acaba de dar al leerlo a un objeto que sí cambia va con él
+  const fichas = new Set(suyos.map((c) => c.set?.fichaId).filter(Boolean));
+  return suyos.length === cambios.length ? cambios : cambios.filter((c) => suyos.includes(c) || (c.t === 'biblioteca' && fichas.has(c.id)));
+}
+
 /** La fila que queda tras aplicar un cambio (para tenerla al día sin volver a leerla). */
 export function conCambio(a: Fila | undefined, c: CambioFila): Fila | null {
   if (c.borrar) return null;

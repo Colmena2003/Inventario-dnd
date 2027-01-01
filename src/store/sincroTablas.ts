@@ -9,7 +9,7 @@
 
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { aplicarAccion, ErrorAccion, probarAccion, type Accion } from '../domain/acciones';
-import { clave, completar, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../domain/tablas';
+import { cambiosDeAccion, clave, completar, conCambio, juntar, type FilaGuardada, type NombreTabla } from '../domain/tablas';
 import type { Estado } from '../domain/tipos';
 import {
   asegurarSesion, esErrorPermanente, esperar, guardarCola, leerCola, motivoRechazo, Sala, sbDe,
@@ -217,7 +217,7 @@ export class SalaTablas implements SalaAbierta {
           this.quitarPrimera(err instanceof ErrorAccion ? (err.permiso ? err.message : `Alguien se te ha adelantado: ${err.message}`) : true);
           continue;
         }
-        const cambios = diferencias(this.filas, repartir(nuevo), { borrarHistoriales: a.tipo === 'vaciar-registro' });
+        const cambios = cambiosDeAccion(this.filas, this.base, nuevo, a);
         if (!cambios.length) { this.quitarPrimera(); continue; }
         const { data, error } = await sbDe(this.codigo).rpc('aplicar_accion', { p_id: this.codigo, p_accion: { id: a.id, tipo: a.tipo }, p_cambios: cambios });
         if (error) {

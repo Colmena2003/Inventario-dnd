@@ -10,7 +10,7 @@ pantalla (src/ui) → useCofre() → área del store (src/store/areas) → b.hac
   → accion(): le pone id, fecha y quién            (domain/acciones.ts)
   → motivoAccion(): ¿puede?                        el mismo permiso en pantalla y reductor
   → aplicarAccion(): estado nuevo, puro            falla con ErrorAccion si ya no vale
-  → diferencias(): qué filas y campos cambian      (domain/tablas.ts)
+  → cambiosDeAccion(): qué filas y campos cambian  (domain/tablas.ts)
   → aplicar_accion en Supabase: permiso y versión  (supabase/, la última que la define)
   → tiempo real → los demás leen sus filas, filtradas por fila_para
 ```

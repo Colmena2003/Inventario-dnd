@@ -566,6 +566,12 @@ function apuntarLanzado(antes: Estado, e: Estado, plan: PlanLanzamiento, quiere:
   return apuntarConjuroTurno(e, plan.lanzadorId, conjuroTurnoDe(h, h.conjuro.nivel > 0 ? plan.nivel : 0, !!plan.metamagia?.acelerado));
 }
 
+/**
+ * Qué objetos puede retocar de paso quien hace la acción (ponerles ficha de biblioteca, ocultarlos con ella): todos, el DM; un
+ * jugador, los que puede tocar y los que nacen con ella. Cambiar de paso uno de otro haría que el servidor la rechazara.
+ */
+const loSuyo = (antes: Estado, rol: Rol | null) => (esDm(rol) ? undefined : (o: Objeto) => !antes.objetos.some((x) => x.id === o.id) || !motivoSinPermiso(antes, rol, { objeto: o }));
+
 // ── Reductor ──────────────────────────────────────────────────
 
 /** Para los resultados de las reglas que devuelven { ok, estado } o { ok: false, motivo }. */
@@ -667,7 +673,7 @@ function reducir(e: Estado, a: Accion): Estado {
       // Marcarlo oculto o visible en el editor cambia su ficha de la biblioteca
       const cambiaOculto = a.tipo === 'crear-objeto' ? !!o.ocultoPara : (antes?.ocultoPara ?? null) !== (o.ocultoPara ?? null);
       const fichaId = objeto(conFicha, o.id)?.fichaId;
-      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null) : conFicha;
+      return cambiaOculto && fichaId ? cambiarOcultaFicha(conFicha, fichaId, o.ocultoPara ?? null, loSuyo(e, a.quien.rol)) : conFicha;
     }
     case 'eliminar-objeto': {
       const o = objeto(e, a.objetoId);
@@ -690,7 +696,7 @@ function reducir(e: Estado, a: Accion): Estado {
       const f = (e.biblioteca ?? []).find((x) => x.id === a.fichaId);
       if (!f) throw new ErrorAccion('Ese objeto no está en la biblioteca');
       if (!puedeVerOculto(e, actor, f.ocultaPara)) throw new ErrorAccion(`Solo ${nombreReservado(e, f.ocultaPara)} puede volver a mostrarlo`, true);
-      return cambiarOcultaFicha(e, a.fichaId, a.para);
+      return cambiarOcultaFicha(e, a.fichaId, a.para, loSuyo(e, a.quien.rol));
     }
     case 'visibilidad-objeto': case 'identificar-objeto': {
       const o = objeto(e, a.objetoId);
@@ -1101,7 +1107,7 @@ export function aplicarAccion(e: Estado, a: Accion): Estado {
       if (despues === e) return e;
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
-      const listo = sincronizarBiblioteca(repararContenedores(acabarLoQueDepende(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024')))))));
+      const listo = sincronizarBiblioteca(repararContenedores(acabarLoQueDepende(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024')))))), undefined, loSuyo(e, a.quien.rol));
       return alCaer(e, ganarRecursos(e, listo, a), a);
     }));
   } catch (err) {
