@@ -39,6 +39,7 @@ import { ConfigTiradas } from './ConfigTiradas';
 import { CrearObjetoTienda } from './CrearObjetoTienda';
 import { LADO_FONDO_TIENDA, useSubirImagen } from './subirImagen';
 import { EntradaNumero } from '../EntradaNumero';
+import { norm, sinAcentos } from '../../domain/texto';
 
 /** Una línea del género mientras se edita: el artículo, si es secreto (solo trastienda) y dónde va. */
 interface Linea extends Articulo { secreto?: boolean; dentro?: boolean }
@@ -107,8 +108,8 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [nuevo, setNuevo] = useState<{ zona: CategoriaTienda; rareza: Rareza; precio: number; secreto: boolean } | null>(null);
   /** El editor completo de objetos abierto, con el nombre con el que empieza. */
   const [completo, setCompleto] = useState<{ nombre: string } | null>(null);
-  const q = buscar.trim().toLocaleLowerCase('es');
-  const deBiblioteca = useMemo(() => (q.length < 2 ? [] : (estado.biblioteca ?? []).filter((f) => f.nombre.toLocaleLowerCase('es').includes(q)).slice(0, 12)), [q, estado.biblioteca]);
+  const q = norm(buscar);
+  const deBiblioteca = useMemo(() => (q.length < 2 ? [] : (estado.biblioteca ?? []).filter((f) => sinAcentos(f.nombre).includes(q)).slice(0, 12)), [q, estado.biblioteca]);
   const deCompendio = useMemo(() => hallarObjetos(compendio ?? [], q, ed), [q, compendio, ed]);
   // Un «+1 Weapon» suelto: hay que decir sobre qué arma
   const [sinBase, setSinBase] = useState<EntradaObjeto | null>(null);

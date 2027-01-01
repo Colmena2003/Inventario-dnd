@@ -128,6 +128,8 @@ describe('filtros', () => {
   it('combinan texto, rareza, categoría y rasgos', () => {
     expect(cumpleFiltros(o({}), SIN_FILTROS)).toBe(true);
     expect(cumpleFiltros(o({}), SIN_FILTROS, 'espada')).toBe(false);
+    // Sin tildes también: casi nadie las pone al buscar
+    for (const q of ['pocion', 'Poción ', 'CURACION']) expect(cumpleFiltros(o({ nombre: 'Poción de curación' }), SIN_FILTROS, q)).toBe(true);
     expect(cumpleFiltros(o({ rareza: 'raro' }), { ...SIN_FILTROS, rarezas: ['raro', 'legendario'] })).toBe(true);
     expect(cumpleFiltros(o({}), { ...SIN_FILTROS, rasgos: ['magico'] })).toBe(false);
     expect(cumpleFiltros(o({ bonoMagico: 1 }), { ...SIN_FILTROS, rasgos: ['magico'], categorias: ['Armas'] })).toBe(true);

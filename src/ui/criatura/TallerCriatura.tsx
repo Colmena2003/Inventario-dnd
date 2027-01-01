@@ -38,6 +38,7 @@ import { useAccionesCriatura } from '../mesa/accionesCriatura';
 import { IconoCriatura, nombreCar, SECCIONES, seccionDe, type SeccionCriatura } from './piezasCriatura';
 import '../../styles/criatura.css';
 import { Imagen } from '../Imagen';
+import { norm, sinAcentos } from '../../domain/texto';
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Pestana = 'general' | 'caracteristicas' | 'defensas' | 'acciones' | 'pasivas' | 'recursos' | 'conjuros' | 'botin';
@@ -707,8 +708,8 @@ function PestanaConjuros({ c, cambiar }: PropsPestana) {
     );
   }
   const fijar = (x: Partial<NonNullable<Datos['lanzador']>>) => cambiar({ lanzador: { ...l, ...x } });
-  const qn = q.trim().toLocaleLowerCase('es');
-  const encontrados = qn && lista ? lista.filter((x) => x.nombre.toLocaleLowerCase('es').includes(qn) && !l.conjuros.some((y) => y.compendioId === x.id)).slice(0, 10) : [];
+  const qn = norm(q);
+  const encontrados = qn && lista ? lista.filter((x) => sinAcentos(x.nombre).includes(qn) && !l.conjuros.some((y) => y.compendioId === x.id)).slice(0, 10) : [];
   const porNivel = [...l.conjuros].sort((a, b) => (a.conjuro?.nivel ?? 0) - (b.conjuro?.nivel ?? 0) || a.nombre.localeCompare(b.nombre, 'es'));
   return (
     <>

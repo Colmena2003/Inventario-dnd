@@ -12,6 +12,7 @@ import { DibujoCofre } from './DibujoCofre';
 import { UI } from './iconos';
 import { ImagenCofre } from './ImagenCofre';
 import { Esquinas, Icono } from './piezas';
+import { norm, sinAcentos } from '../domain/texto';
 
 export const vistaCategoria = (c: CategoriaCofre) => ({ tier: c.tier, romano: c.romano, color: c.color, imagen: c.imagenUrl, imagenAbierta: c.imagenAbiertaUrl });
 
@@ -22,8 +23,8 @@ export const datosTipoNuevo = (): DatosTipoCofre => ({ nombre: 'Categoría nueva
 export function CategoriasCofre({ sel, onSel, busqueda, onCrearCofre }: { sel: string | null; onSel: (id: string) => void; busqueda: string; onCrearCofre: (c: CategoriaCofre) => void }) {
   const { estado } = useCofre();
   const cats = categoriasCofre(tiposCofreDe(estado));
-  const q = busqueda.trim().toLowerCase();
-  const lista = q ? cats.filter((c) => c.nombre.toLowerCase().includes(q)) : cats;
+  const q = norm(busqueda);
+  const lista = q ? cats.filter((c) => sinAcentos(c.nombre).includes(q)) : cats;
   const actual = cats.find((c) => c.id === sel) ?? cats[0];
   const usos = (id: string) => cofresDe(estado).filter((c) => idCategoria(c) === id).length;
   return (

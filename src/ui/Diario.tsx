@@ -17,6 +17,7 @@ import { UI } from './iconos';
 import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { preguntar } from './preguntar';
 import { CampoLista } from './CampoLista';
+import { norm, sinAcentos } from '../domain/texto';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
@@ -38,11 +39,11 @@ export function Diario({ busqueda, abrir }: { busqueda: string; abrir?: string }
     aMedias = null;
     seguir();
   };
-  const q = busqueda.trim().toLocaleLowerCase('es');
+  const q = norm(busqueda);
   // Los recursos (mapas, fichas, retratos) van en su biblioteca (Recursos.tsx)
   const docs = (estado.documentos ?? [])
     .filter((d) => !d.recurso && puedeVerDocumento(d, esDm, mios))
-    .filter((d) => !q || d.titulo.toLocaleLowerCase('es').includes(q) || d.texto.toLocaleLowerCase('es').includes(q));
+    .filter((d) => !q || sinAcentos(d.titulo).includes(q) || sinAcentos(d.texto).includes(q));
   const actual = docs.find((d) => d.id === ver) ?? (editando ? null : docs[0]);
   const pj = rol?.tipo === 'jugador' ? rol.personajeId : null;
   const escribe = esDm || !!pj;

@@ -28,6 +28,7 @@ import { JUEGO } from './iconosJuego';
 import { ImagenCofre } from './ImagenCofre';
 import { Esquinas, Icono, ImagenObjeto, PantallaVacia } from './piezas';
 import '../styles/cofres.css';
+import { norm, sinAcentos } from '../domain/texto';
 
 const ESTADO_TEXTO = { plantilla: 'Plantilla', oculto: 'Escondido', cerrado: 'Con llave', listo: 'A la vista', abriendo: 'Abriéndose', abierto: 'Abierto' } as const;
 
@@ -56,8 +57,8 @@ export function Cofres({ busqueda }: { busqueda: string }) {
   const bib = estado.biblioteca ?? [];
   const ctx = useMemo<ContextoSorteo>(() => contextoSorteo({ objetos: estado.objetos, cofres: estado.cofres }), [estado.objetos, estado.cofres]);
   const [sel, setSel] = useState<string | null>(null);
-  const q = busqueda.trim().toLowerCase();
-  const lista = q ? cofres.filter((c) => c.nombre.toLowerCase().includes(q)) : cofres;
+  const q = norm(busqueda);
+  const lista = q ? cofres.filter((c) => sinAcentos(c.nombre).includes(q)) : cofres;
   const normales = lista.filter((c) => !c.plantilla);
   const plantillas = lista.filter((c) => c.plantilla);
   const actual = cofres.find((c) => c.id === sel) ?? normales[0] ?? plantillas[0];

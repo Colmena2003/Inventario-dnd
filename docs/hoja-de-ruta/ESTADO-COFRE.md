@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 103 del repaso general: buscar sin tildes.** Diez buscadores (inventario, diario, bestiario, conjuros de la
+  ficha y del editor, cofres y sus categorías, tiendas, recursos y conjuros de una criatura) distinguían las tildes: «pocion» no
+  encontraba «Poción». Ahora comparan con `norm` y `sinAcentos` (`domain/texto.ts`), como los demás. Mirado sin fallos: doble clic
+  al guardar y escribir en seis editores mientras otra ventana cambia la campaña. Sin SQL.
 - **2027-01-01 · Ronda 102 del repaso general: las casillas de número.** Cada tecla se corregía al momento contra el mínimo y el
   máximo: borrar un 1 y poner 5 daba 15; con un mínimo de 5, 10 daba 50; y costaba escribir un negativo. `EntradaNumero`
   (`ui/EntradaNumero.tsx`) enseña lo que se escribe y se corrige al salir; la usan todas (`EntradaNumero.test.ts` no deja otra).
