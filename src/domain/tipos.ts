@@ -1170,6 +1170,8 @@ export interface Objeto {
    * Lo pone el compendio al crearla; sin él, se mira el nombre.
    */
   armaBase?: string;
+  /** Una luz de mano: los segundos que ya lleva ardiendo la que está en la mano (luzMano.ts, `quemarLuces`). */
+  quemada?: number;
 }
 
 /** La cara de un objeto sin identificar (A1.3). */
