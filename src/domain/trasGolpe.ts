@@ -8,12 +8,13 @@ import { actorDe, ajustarDano } from './actor';
 import { condicionDe, defCondicion } from './condiciones';
 import { criticoDe, total, type Tirada } from './dados';
 import { claveSalvacion, resolucionDe, tiradasDeEfecto } from './efectosAtaque';
+import { conTurno } from './duracionTurno';
 import { gastarRepresalia } from './devolverGolpe';
 import { dejaElGolpe } from './golpesDeClase';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import { aplicarConsecuencia, type Consecuencia } from './salvacionesPendientes';
-import type { Caracteristica, EfectoAtaque, EfectoTemporal, Empuje, EntradaRegistro, Estado, GolpeEspera, ResultadoObjetivo } from './tipos';
+import type { Caracteristica, Duracion, EfectoAtaque, EfectoTemporal, Empuje, EntradaRegistro, Estado, GolpeEspera, ResultadoObjetivo } from './tipos';
 import { PREFIJO_GOLPE_CASERO } from './rasgosCaseros';
 import { acabarAl, quitarEfectosSi } from './uso';
 
@@ -119,8 +120,15 @@ export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fech
   const { car, cd, alFallar } = ef.salvacion!, c = ef.condicion && condicionDe(ef.condicion), nombre = c ? defCondicion(c).nombre : '';
   const llega = (n: number): Consecuencia => (dano ? { dano: ajustarDano(a, n, ef.etiqueta, true).dano, partes: [{ ...(ef.etiqueta ? { tipo: ef.etiqueta } : {}), base: n }] } : {});
   const bruto = dano ? Math.max(0, total(dano)) : 0;
+  // «Until the end of your next turn»: el de quien ataca. Lo puesto durante ese mismo turno no acaba al terminarlo
+  const dura: Duracion | undefined = typeof ef.dura === 'number' ? { tipo: 'tiempo', segundos: ef.dura }
+    : ef.dura && conTurno({ tipo: 'turno', momento: ef.dura === 'inicioTuyo' ? 'inicio' : 'fin', ...(ef.dura !== 'finSuyo' && x.quien ? { de: x.quien } : {}) }, e);
+  const exito = ef.salvacion!.exito;
+  const supera: Consecuencia = { ...(ef.salvacion!.mitad ? llega(Math.floor(bruto / 2)) : {}), ...(exito ? { cambios: [exito] } : {}) };
   const deja: Consecuencia = c
-    ? { condiciones: { anadir: [nombre], detalle: { fuente: ef.nombre, desde: fecha, ...(x.quien ? { origen: x.quien } : {}) } }, cambios: [`Queda ${nombre}`] }
+    ? { condiciones: { anadir: [nombre], detalle: {
+      fuente: ef.nombre, desde: fecha, ...(x.quien ? { origen: x.quien } : {}), ...(dura ? { duracion: dura } : {}), ...(ef.repite ? { salvacion: { car, cd: cd!, cuando: 'fin' as const } } : {}), ...(ef.porTurno ? { porTurno: ef.porTurno } : {}),
+    } }, cambios: [`Queda ${nombre}`] }
     : alFallar ? { cambios: [alFallar] } : {};
   return anotar(e, {
     id: idSalvar(ataqueId, efectoId), fecha, autor: x.autor, ...(x.quien ? { quien: x.quien } : {}), tipo: 'lanzamiento',
@@ -128,7 +136,7 @@ export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fech
       // Es un golpe, no un conjuro: la Resistencia mágica no le da ventaja
       rasgo: true, habilidadId: ef.id, nombre: ef.nombre, tipo: 'control', nivel: 0, nivelEspacio: 0, salvacion: { car, cd: cd!, ...(ef.salvacion!.mitad ? { exito: 'mitad de daño' } : {}) },
       tiradas: dano ? [{ tipo: 'dano', ...(ef.etiqueta ? { etiqueta: ef.etiqueta } : {}), tirada: dano }] : [],
-      objetivos: [{ personajeId: a.id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios: [], pendiente: { tipo: 'salvacion', car, cd: cd!, falla: { ...llega(bruto), ...deja }, ...(dano && ef.salvacion!.mitad ? { supera: llega(Math.floor(bruto / 2)) } : {}) } }],
+      objetivos: [{ personajeId: a.id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios: [], pendiente: { tipo: 'salvacion', car, cd: cd!, falla: { ...llega(bruto), ...deja }, ...(Object.keys(supera).length ? { supera } : {}) } }],
       ...(ef.empuje ? { empujeAlFallar: ef.empuje } : {}),
     },
   });

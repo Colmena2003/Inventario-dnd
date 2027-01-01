@@ -184,6 +184,20 @@ describe('Armas', () => {
     expect(a.efectos).toContainEqual(expect.objectContaining({ condicion: 'Derribado', salvacion: { car: 'fue', cd: 15 } }));
   });
 
+  it.each([
+    ['Sling of Giant Felling', 'Derribado', 'con', 18], ['Staff of the Rooted Hills', 'Apresado', 'fue', 12], ['Ruinous Flail', 'Envenenado', 'con', 15],
+    ['Storm Boomerang', 'Aturdido', 'con', 10], ['Sword of Zariel', 'Cegado', 'con', 17], ['Stonemaker War Pick', 'Petrificado', 'con', 15],
+  ] as const)('%s (2014): %s si falla la salvación', (n, condicion, car, cd) => {
+    expect(ataque(n, '2014').efectos).toContainEqual(expect.objectContaining({ condicion, salvacion: { car, cd } }));
+    expect(TODO.find((x) => x.nombre === n)!.descripcion).toMatch(new RegExp(`DC ${cd} (?:Strength|Constitution) saving throw`));
+  });
+
+  it('Baleful Talon: 6d6 necrótico o la mitad; Orcsplitter no hace inmune a incapacitado', () => {
+    expect(ataque('Baleful Talon', '2014').efectos).toContainEqual(expect.objectContaining({ formula: '6d6', etiqueta: 'necrótico', salvacion: { car: 'con', cd: 15, mitad: true } }));
+    const f = TODO.find((x) => x.nombre === 'Orcsplitter')!;
+    expect(modsDeObjeto({ ...f.objeto, nombre: f.nombre, edicion: '2014' }).filter((m) => m.objetivo === 'inmuneCondicion').map((m) => m.texto)).toEqual(['asustado']);
+  });
+
   it('la ficha del objeto lo cuenta', () => {
     const f = TODO.find((x) => x.nombre === 'Vicious Weapon' && x.version === '2014')!;
     expect(JSON.stringify(resumenObjeto({ ...f.objeto, ...ARMA, nombre: f.nombre, edicion: '2014' }).alAtacar)).toContain('Al sacar un 20');

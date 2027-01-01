@@ -427,6 +427,12 @@ export interface EfectoAtaque {
   };
   /** Condición que causa: «Derribado», «Envenenado». */
   condicion?: string;
+  /** Cuánto dura esa condición: segundos, o hasta el final de su próximo turno, o el inicio o el final del de quien ataca. Sin él, hasta que se quite. */
+  dura?: number | 'finSuyo' | 'inicioTuyo' | 'finTuyo';
+  /** Repite la salvación al final de cada uno de sus turnos. */
+  repite?: true;
+  /** Lo que le hace en cada turno mientras dure. */
+  porTurno?: PorTurno;
   /** Empuja (o atrae) al objetivo en línea recta: la Mesa enseña adónde llega y el Máster lo aplica (empuje.ts). */
   empuje?: Empuje;
 }

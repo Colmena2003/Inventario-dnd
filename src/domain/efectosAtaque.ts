@@ -74,7 +74,12 @@ export function limpiarEfectos(l: EfectoAtaque[] | undefined): EfectoAtaque[] | 
         ...(s.exito?.trim() ? { exito: s.exito.trim().slice(0, 160) } : {}), ...(s.alFallar?.trim() ? { alFallar: s.alFallar.trim().slice(0, 160) } : {}),
       };
     }
-    if (ef.tipo === 'condicion' && ef.condicion?.trim()) x.condicion = ef.condicion.trim().slice(0, 40);
+    if (ef.tipo === 'condicion' && ef.condicion?.trim()) {
+      x.condicion = ef.condicion.trim().slice(0, 40);
+      if (ef.dura) x.dura = ef.dura;
+      if (ef.repite) x.repite = true;
+      if (ef.porTurno) x.porTurno = ef.porTurno;
+    }
     return x;
   });
   return r.length ? r : undefined;

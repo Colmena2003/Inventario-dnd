@@ -279,6 +279,19 @@ describe('Topple (2024): «you can force the creature to make a Constitution sav
     const inmune = { ...e0, bestiario: e0.bestiario!.map((c) => ({ ...c, inmunidades: 'veneno' })) };
     expect(tras(inmune, false)).toBe(0);
   });
+  it('lo que dura y lo que hace cada turno (Ruinous Flail; Staff of the Rooted Hills, «until the start of your next turn»)', () => {
+    const poner = (mas: Partial<EfectoAtaque>) => {
+      const x = ataca(mesa('fighter-2024', 5), 12), ef = { id: 'ef1', nombre: 'Ruina', disparo: 'impacto', tipo: 'condicion', condicion: 'Envenenado', salvacion: { car: 'con', cd: 15 }, ...mas } as EfectoAtaque;
+      const e0 = confirma({ ...x, e: { ...x.e, registro: x.e.registro!.map((y) => (y.id === x.id ? { ...y, efectos: [ef] } as EntradaRegistro : y)) } }, true);
+      const e1 = accion(e0, { tipo: 'salvar-efecto', ataqueId: x.id, efectoId: 'ef1' });
+      const e = salva(e1, pendientesPara(e1, { esDm: true, personajes: [] })[0].entradaId, false);
+      return { d: Object.values(orco(e).detalleCondiciones ?? {})[0], yo: yo(e0).id };
+    };
+    const porTurno = { momento: 'inicio', formula: '2d4', tipoDano: 'necrótico' } as const;
+    expect(poner({ dura: 60, repite: true, porTurno }).d).toMatchObject({ duracion: { tipo: 'tiempo', segundos: 60 }, salvacion: { car: 'con', cd: 15, cuando: 'fin' }, porTurno });
+    const r = poner({ dura: 'inicioTuyo' });
+    expect(r.d?.duracion).toMatchObject({ tipo: 'turno', momento: 'inicio', de: r.yo });
+  });
   it('solo una vez por golpe, solo si impacta y solo quien ataca', () => {
     const x = pega(true);
     expect(() => pide({ ...x, e: pide(x) })).toThrow('Ya se le ha pedido');
