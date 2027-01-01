@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 106 del repaso general: editar sin pisar a los demás.** El editor de tiendas guardaba las existencias de cuando
+  se abrió: lo comprado volvía al estante y lo vendido por la party desaparecía. Ahora, `generoAlDia` (`domain/tiendaEditor.ts`). El
+  editor de criaturas guardaba la ficha entera: `criaturaAlDia` (`domain/bestiario.ts`) pone solo lo tocado. Personajes, objetos,
+  rasgos y conocidos ya lo hacían. Queda igual el taller del Máster, que se guarda solo y lo lleva una persona. Sin SQL.
 - **2027-01-01 · Ronda 105 del repaso general: fotos que no se abren.** La ficha, el diario, el bestiario, el taller de criaturas, el
   detalle de un objeto y los iconos de conjuro no decían nada si el navegador no sabía abrir la imagen (HEIC, archivo estropeado):
   ahora avisan con `useAbrirImagen` (`ui/archivoImagen.ts`; su prueba impide `prepararImagen` a secas). `ui/soltarArchivos.ts`: soltar
