@@ -14,13 +14,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { estadoInicial } from '../src/data/semilla';
 import { accion, aplicarAccion, type CuerpoAccion, type Quien } from '../src/domain/acciones';
+import { crearEntrada } from '../src/domain/registro';
 import { sincronizarBiblioteca } from '../src/domain/biblioteca';
 import { repararContenedores } from '../src/domain/contenedores';
 import { prepararInstancias } from '../src/domain/encuentro';
 import { ordenVisible, puestoFijo } from '../src/domain/iniciativa';
 import { migrar } from '../src/domain/objetos';
 import { idSecretoTiradas, prepararTiradaTienda } from '../src/domain/tiradasTienda';
-import { clave, completar, conCambio, diferencias, juntar, repartir, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
+import { cambiosDeAccion, clave, completar, conCambio, juntar, type FilaGuardada, type NombreTabla } from '../src/domain/tablas';
 import type { Estado } from '../src/domain/tipos';
 
 const LOCAL = process.argv.includes('--local');
@@ -69,8 +70,8 @@ class Cliente {
   }
   /** Prepara la acción sobre lo que este cliente ve ahora y devuelve la llamada para mandarla. */
   preparar(codigo: string, c: CuerpoAccion, a = accion(c, this.quien)) {
-    const nuevo = aplicarAccion(this.estado, a);
-    const cambios = diferencias(this.filas, repartir(nuevo), { borrarHistoriales: a.tipo === 'vaciar-registro' });
+    const base = this.estado, nuevo = aplicarAccion(base, a);
+    const cambios = cambiosDeAccion(this.filas, base, nuevo, a);
     return { a, cambios, enviar: () => this.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: a.id, tipo: a.tipo }, p_cambios: cambios }) };
   }
   /** Como la app: manda y, si hay conflicto, baja lo nuevo y la repite encima. */
@@ -771,6 +772,11 @@ async function main() {
     const real = dm.estado.objetos.find((o) => o.id === 'o-raro');
     comprobar('el jugador coge el anillo sin identificar y el DM lo ve con su nombre de verdad', mueve.ok && real?.nombre === 'ANILLO-DE-VERDAD'
       && real.propietario.tipo === 'personaje' && real.propietario.id === pj2.id, JSON.stringify({ mueve, real: real?.nombre }));
+    // Sin su ficha de biblioteca (no le llega), la app se la ponía en cada cosa que hacía cualquiera y el servidor lo rechazaba todo
+    await jug1.bajar(codigo);
+    const nota = crearEntrada({ autor: pj1.nombre, quien: pj1.id, tipo: 'mensaje', texto: 'Hola' });
+    const escribe = await jug1.hacer(codigo, { tipo: 'anotar', entrada: nota });
+    comprobar('con un objeto sin identificar en manos de otro, su compañera puede seguir jugando', escribe.ok, escribe.error);
     const vOculto = jug.filas.get(clave('objetos', 'o-raro'))?.v ?? 1;
     const renombra = await jug.sb.rpc('aplicar_accion', { p_id: codigo, p_accion: { id: crypto.randomUUID(), tipo: 'editar-objeto' }, p_cambios: [{ t: 'objetos', id: 'o-raro', v: vOculto, set: { nombre: 'Lo he adivinado', cantidad: 1 } }] });
     await dm.bajar(codigo);

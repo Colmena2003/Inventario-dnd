@@ -101,12 +101,15 @@ export function cambiarPrivada(e: Estado, bolsaId: string, para: string | null):
   return { ...e, objetos: e.objetos.map((x) => (x.id === bolsaId ? { ...x, privadaPara: para ?? undefined } : x)) };
 }
 
-/** Oculta una ficha de la biblioteca (y los objetos que salen de ella) para todos menos un personaje, o la muestra. */
-export function cambiarOcultaFicha(e: Estado, fichaId: string, para: string | null): Estado {
+/**
+ * Oculta una ficha de la biblioteca (y los objetos que salen de ella) para todos menos un personaje, o la muestra. `suyo`: un
+ * jugador no cambia los ejemplares de otro (el servidor lo rechazaría todo); se ponen al día con lo siguiente que haga el Máster.
+ */
+export function cambiarOcultaFicha(e: Estado, fichaId: string, para: string | null, suyo?: (o: Objeto) => boolean): Estado {
   const v = para ?? undefined;
   return {
     ...e,
     biblioteca: (e.biblioteca ?? []).map((f) => (f.id === fichaId ? { ...f, ocultaPara: v } : f)),
-    objetos: e.objetos.map((o) => (o.fichaId === fichaId ? { ...o, ocultoPara: v } : o)),
+    objetos: e.objetos.map((o) => (o.fichaId === fichaId && (!suyo || suyo(o)) ? { ...o, ocultoPara: v } : o)),
   };
 }

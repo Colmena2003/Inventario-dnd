@@ -58,26 +58,32 @@ export function registrarEnBiblioteca(e: Estado, objetoId: string, ahora = Date.
 /**
  * Mantiene la biblioteca al día después de cualquier cambio: da ficha a los objetos que no la tienen
  * (objetos antiguos o importados) y apunta quién tiene ahora cada objeto conocido.
+ *
+ * Al navegador de un jugador no le llega todo: un objeto sin identificar viene sin su `fichaId` (acceso.ts,
+ * CAMPOS_LIMITADOS) y una ficha reservada, no viene. Darles ahí otra cambiaría en cada acción la fila de un objeto ajeno, y
+ * el servidor se la rechazaría entera: lo sin identificar se salta siempre, y lo que no es suyo, con `suyo`.
  */
-export function sincronizarBiblioteca(e: Estado, ahora = Date.now()): Estado {
+export function sincronizarBiblioteca(e: Estado, ahora = Date.now(), suyo?: (o: Objeto) => boolean): Estado {
   let r = e;
   // Se busca en un conjunto, no recorriendo la biblioteca por cada objeto (cientos por cientos en cada cambio)
   let fichas = new Set((r.biblioteca ?? []).map((f) => f.id));
   for (const o of e.objetos) {
     if (o.fichaId && fichas.has(o.fichaId)) continue;
+    if ((o.acceso === 'limitado' && !o.fichaId) || (suyo && !suyo(o))) continue;
     r = registrarEnBiblioteca(r, o.id, ahora);
     fichas = new Set((r.biblioteca ?? []).map((f) => f.id));
   }
   const lista = r.biblioteca ?? [];
   // Oculto o visible lo decide la ficha: los objetos que salen de ella lo copian
   const ocultas = new Map(lista.map((f) => [f.id, f.ocultaPara]));
-  if (r.objetos.some((o) => o.fichaId && ocultas.has(o.fichaId) && ocultas.get(o.fichaId) !== o.ocultoPara)) {
+  const alDia = (o: Objeto) => !o.fichaId || !ocultas.has(o.fichaId) || ocultas.get(o.fichaId) === o.ocultoPara || (!!suyo && !suyo(o));
+  if (!r.objetos.every(alDia)) {
     r = {
       ...r,
       objetos: r.objetos.map((o) => {
-        if (!o.fichaId || !ocultas.has(o.fichaId) || ocultas.get(o.fichaId) === o.ocultoPara) return o;
+        if (alDia(o)) return o;
         const { ocultoPara: _x, ...resto } = o;
-        const para = ocultas.get(o.fichaId);
+        const para = ocultas.get(o.fichaId!);
         return para ? { ...resto, ocultoPara: para } : resto;
       }),
     };

@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { CAMPOS_DM, CAMPOS_LIMITADOS, filasPara, nivelFila } from './acceso';
-import { accion, aplicarAccion, type Quien } from './acciones';
+import { CAMPOS_DM, CAMPOS_LIMITADOS, filaPara, filasPara, nivelFila } from './acceso';
+import { accion, aplicarAccion, type CuerpoAccion, type Quien } from './acciones';
 import { sincronizarBiblioteca } from './biblioteca';
 import { repararContenedores } from './contenedores';
 import { migrar } from './objetos';
-import { clave, completar, conCambio, diferencias, juntar, repartir, TABLAS, type FilaGuardada } from './tablas';
+import { cambiosDeAccion, clave, completar, conCambio, diferencias, juntar, repartir, TABLAS, type FilaGuardada } from './tablas';
 import type { Estado } from './tipos';
 
 const e0: Estado = sincronizarBiblioteca(repararContenedores(migrar(estadoInicial())));
@@ -120,5 +120,44 @@ describe('lo secreto no llega a quien no debe', () => {
       .map((t) => t.match(/function public\.tablas_campos\([\s\S]*?\n\$\$;/)?.[0]).find(Boolean)!;
     for (const [t, campos] of Object.entries(CAMPOS_LIMITADOS)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
     for (const [t, campos] of Object.entries(CAMPOS_DM)) expect(sql).toContain(`'${t}', array[${campos.map((c) => `'${c}'`).join(', ')}]`);
+  });
+});
+
+describe('lo que manda un jugador es solo lo que cambia su acción', () => {
+  const quien = (e: Estado, i: number) => ({ rol: { tipo: 'jugador' as const, personajeId: e.personajes[i].id }, actor: e.personajes[i].nombre });
+  /** La campaña como le llega del servidor a ese jugador, y como la app la deja al leerla. */
+  const comoLlega = (e: Estado, i: number) => {
+    const filas = new Map(repartir(e).flatMap((f) => { const x = filaPara(f, { esDm: false, personajes: [e.personajes[i].id] }); return x ? [[clave(f.t, f.id), { f: completar(x), v: 1 }] as const] : []; }));
+    return { filas, base: sincronizarBiblioteca(juntar([...filas.values()].map((x) => x.f))) };
+  };
+  const manda = (e: Estado, i: number, c: CuerpoAccion) => {
+    const { filas, base } = comoLlega(e, i), a = accion(c, quien(e, i));
+    return cambiosDeAccion(filas, base, aplicarAccion(base, a), a);
+  };
+  const inicial = () => sincronizarBiblioteca(migrar(estadoInicial()));
+
+  it('un objeto sin identificar en manos de otro no le impide hacer nada', () => {
+    const e = inicial(), de = e.personajes[1].id, o = e.objetos.find((x) => x.propietario.tipo === 'personaje' && x.propietario.id === de)!;
+    const con = { ...e, objetos: e.objetos.map((x) => (x.id === o.id ? { ...x, acceso: 'limitado' as const, aspecto: { nombre: 'Cosa' } } : x)) };
+    const cambios = manda(con, 0, { tipo: 'cambiar-pv', personajeId: e.personajes[0].id, delta: -1 });
+    expect(cambios.map((c) => c.t)).toEqual(['personajes', 'records']);
+  });
+
+  it('tampoco una fila ajena que la app pone al día al leerla; el DM sí la guarda', () => {
+    const e = inicial(), de = e.personajes[1].id, o = e.objetos.find((x) => x.propietario.tipo === 'personaje' && x.propietario.id === de)!;
+    const viejo = { ...e, objetos: e.objetos.map((x) => { if (x.id !== o.id) return x; const { fichaId: _f, ...sin } = x; return sin; }) };
+    const c: CuerpoAccion = { tipo: 'cambiar-pv', personajeId: e.personajes[0].id, delta: -1 };
+    expect(manda(viejo, 0, c).map((x) => x.t)).toEqual(['personajes', 'records']);
+    const filas = new Map(repartir(viejo).map((f) => [clave(f.t, f.id), { f, v: 1 }])), base = sincronizarBiblioteca(juntar(repartir(viejo)));
+    const a = accion(c, { rol: { tipo: 'dm' }, actor: 'DM' });
+    expect(cambiosDeAccion(filas, base, aplicarAccion(base, a), a).some((x) => x.t === 'objetos' && x.id === o.id)).toBe(true);
+  });
+
+  it('ocultar de la biblioteca algo que otro también tiene solo cambia lo suyo', () => {
+    const e = inicial(), mio = e.objetos.find((x) => x.propietario.tipo === 'personaje' && x.propietario.id === e.personajes[0].id)!;
+    const con = { ...e, objetos: [...e.objetos, { ...mio, id: 'de-otro', equipadoEn: null, sintonizado: false, posicion: undefined, propietario: { tipo: 'personaje' as const, id: e.personajes[1].id } }] };
+    const cambios = manda(con, 0, { tipo: 'ocultar-ficha', fichaId: mio.fichaId!, objetoId: mio.id, para: e.personajes[0].id });
+    expect(cambios.some((c) => c.id === mio.id)).toBe(true);
+    expect(cambios.some((c) => c.id === 'de-otro')).toBe(false);
   });
 });

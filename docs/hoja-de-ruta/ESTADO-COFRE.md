@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 99 del repaso general: jugadores al azar contra el servidor local.** Con un objeto sin identificar en manos de
+  un personaje (al jugador le llega sin `fichaId`), la app le ponía ficha en cada acción y el servidor rechazaba **todo** lo de los
+  demás. Ahora `sincronizarBiblioteca` no toca los `limitado` sin ficha y `cambiosDeAccion` (`tablas.ts`) manda de un jugador solo lo
+  que cambia su acción, no lo que se pone al día al leer; el DM sí lo guarda. `ocultar-ficha` y el editor respetan los ejemplares
+  ajenos (`loSuyo`, `acciones.ts`). Sin rechazos en hechizos, rasgos, tiendas, tratos, cofres y deshacer. Sin SQL.
 - **2027-01-01 · Ronda 98 del repaso general: barrido del compendio y de la multiclase.** Experto pedía siempre dos pericias y quien
   se quedaba sin competencias libres (pícaro y bardo) no podía subir: `tocanExperto` (`decisiones.ts`) pide las que queden, también
   ninguna; en el nivel 1 sigue pidiendo todas. `useCerrarFuera` (`Menu.tsx`) devuelve el foco al botón si se abrió con el teclado.
