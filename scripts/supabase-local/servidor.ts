@@ -265,7 +265,7 @@ export async function arrancarSupabaseLocal(opciones: { puerto?: number; hasta?:
   function responder(res: ServerResponse, estado: number, cuerpo: unknown, extra: Record<string, string> = {}) {
     const esBuffer = Buffer.isBuffer(cuerpo);
     res.writeHead(estado, {
-      'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range',
+      'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range, date',
       'content-type': esBuffer ? (extra['content-type'] ?? 'application/octet-stream') : 'application/json', ...extra,
     });
     res.end(esBuffer ? cuerpo : cuerpo === null && estado === 204 ? undefined : JSON.stringify(cuerpo));

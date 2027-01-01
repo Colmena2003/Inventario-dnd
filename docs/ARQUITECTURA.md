@@ -20,6 +20,8 @@ pantalla (src/ui) → useCofre() → área del store (src/store/areas) → b.hac
   (arrastres, señales). Los dos últimos van por `store/mesa.ts` y `domain/presencia.ts`, y no se guardan.
 - Sin Supabase, las campañas viven en `localStorage` (`cofre:local:<id>`).
 - **Una pantalla que se baja al abrirla** va con `pantallaDiferida`, y una ventana con `ventanaDiferida` (`ui/pantallaDiferida.tsx`), no con `lazy` a secas: sin conexión avisa y se abre al volver.
+- **La hora** es la del servidor: `store/horaServidor.ts` corrige `Date.now()` si el reloj del ordenador se aparta más de 2 s. Compara fechas
+  entre navegadores con `Date.now()`, nunca con `new Date()`.
 - **Dos ventanas del mismo navegador** (jugar en dos pantallas: `ui/DosPantallas.tsx`) se hablan por `store/ventanas.ts`, sin servidor.
   Lo que la app hace sola, y lo que suena, va solo en la principal (`useVentanaPrincipal`); lo que se guarda en un módulo y la persona
   espera ver igual en las dos (el objetivo, el modo de la tirada) se copia por ahí.

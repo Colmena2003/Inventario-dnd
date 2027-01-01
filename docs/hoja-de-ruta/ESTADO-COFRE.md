@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 110 del repaso general: la hora.** Un ordenador con el reloj mal puesto veía agotados (o eternos) los avisos con
+  tiempo: devolver un golpe, los ataques de oportunidad, el reloj del turno; y sus mensajes se colocaban fuera de sitio en el registro.
+  `store/horaServidor.ts` lee la cabecera `Date` de cada respuesta de Supabase y, si difiere más de 2 s, corrige `Date.now`. Sin la
+  cabecera no toca nada. «Última vez…» va por días del calendario: lo de anoche es «ayer». Sin SQL. Sin comprobar contra el servidor
+  real (desde la nube no se llega): si no dejara leer la cabecera, todo sigue como antes.
 - **2027-01-01 · Ronda 109 del repaso general: limpieza.** Fuera unas 215 reglas de CSS de 114 clases que ya no ponía ninguna pantalla
   y 20 funciones o tablas que no usaba nadie. Comparados los estilos y las cajas de 18 pantallas antes y después: iguales. Mirado sin
   fallos: sesión larga (la memoria no crece), Atrás y recargar entre el Cofre y la Mesa, y que toda acción que no se puede diga por

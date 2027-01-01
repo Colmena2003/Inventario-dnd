@@ -18,6 +18,7 @@
 // en cuando la versión (`version_party`), que apenas pesa.
 // Por el mismo canal viajan las tiradas de dados, que no se guardan: solo las ve quien está conectado.
 
+import { fetchConHora } from './horaServidor';
 import { esErrorDeRed, SIN_CONEXION, textoError } from './errorRed';
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import { aplicarAccion, ErrorAccion, esAccion, probarAccion, type Accion } from '../domain/acciones';
@@ -77,7 +78,7 @@ let cliente: SupabaseClient | null = null;
  */
 function sb(): SupabaseClient {
   if (!supabaseDisponible) throw new Error('Supabase no está configurado');
-  cliente ??= createClient(URL!, CLAVE!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cofre:sesion' } });
+  cliente ??= createClient(URL!, CLAVE!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'cofre:sesion' }, global: { fetch: fetchConHora } });
   return cliente;
 }
 
@@ -130,7 +131,7 @@ export function sbDe(codigo: string): SupabaseClient {
   let c = porCodigo.get(codigo);
   if (!c) {
     // Usa el token de la sesión del cliente general (no abre otra sesión); sin sesión, la clave pública
-    c = createClient(URL!, CLAVE!, { accessToken: token, global: { headers: { 'x-party': codigo } } });
+    c = createClient(URL!, CLAVE!, { accessToken: token, global: { headers: { 'x-party': codigo }, fetch: fetchConHora } });
     porCodigo.set(codigo, c);
   }
   return c;
