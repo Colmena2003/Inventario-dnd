@@ -84,6 +84,46 @@ export function aplicarAlImpactar(e: Estado, ataqueId: string | undefined, fecha
   return golpeDado(anotar(r, entrada), x.quien, x.id);
 }
 
+// ── Un efecto de la tarjeta del ataque que pide salvar (Topple) ──────
+
+const idSalvar = (ataqueId: string, efectoId: string) => `${ataqueId}-salva-${efectoId}`;
+
+/**
+ * Por qué no se le puede pedir su salvación al objetivo de ese efecto (null: se puede). Es decisión de quien ataca («you can
+ * force the creature to make a Constitution saving throw», Topple de 2024), así que va con un botón y no solo. Los que hacen
+ * daño según salga se tiran desde la tarjeta.
+ */
+export function motivoSalvarEfecto(e: Estado, ataqueId: string, efectoId: string): string | null {
+  const lista = e.registro ?? [], x = lista.find((y) => y.id === ataqueId);
+  const ef = x?.tipo === 'tirada' ? x.efectos?.find((y) => y.id === efectoId) : undefined;
+  if (x?.tipo !== 'tirada' || !ef) return 'Ese ataque ya no está en el registro';
+  if (!ef.salvacion || ef.salvacion.cd == null || ef.formula || ef.disparo === 'fallo') return 'Ese efecto no pide una salvación';
+  if (x.objetivos?.length !== 1 || !actorDe(e, x.objetivos[0])) return 'El ataque no tiene un objetivo';
+  const crit = criticoDe(x.tirada);
+  if (!resolucionDe(lista, x.id, crit)?.impacta || (ef.disparo === 'critico' && crit !== 'exito')) return 'Solo si el ataque impacta';
+  return lista.some((y) => y.id === idSalvar(ataqueId, efectoId)) ? 'Ya se le ha pedido' : null;
+}
+
+/** Le pide la salvación al objetivo: la tira quien lo lleva, con sus bonos, y si la falla recibe la condición (o el empujón). */
+export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fecha: number): Estado {
+  const x = e.registro?.find((y) => y.id === ataqueId);
+  if (x?.tipo !== 'tirada' || motivoSalvarEfecto(e, ataqueId, efectoId)) return e;
+  const ef = x.efectos!.find((y) => y.id === efectoId)!, a = actorDe(e, x.objetivos![0])!;
+  const { car, cd, alFallar } = ef.salvacion!, c = ef.condicion && condicionDe(ef.condicion), nombre = c ? defCondicion(c).nombre : '';
+  const falla: Consecuencia = c
+    ? { condiciones: { anadir: [nombre], detalle: { fuente: ef.nombre, desde: fecha, ...(x.quien ? { origen: x.quien } : {}) } }, cambios: [`Queda ${nombre}`] }
+    : alFallar ? { cambios: [alFallar] } : {};
+  return anotar(e, {
+    id: idSalvar(ataqueId, efectoId), fecha, autor: x.autor, ...(x.quien ? { quien: x.quien } : {}), tipo: 'lanzamiento',
+    lanzamiento: {
+      // Es un golpe, no un conjuro: la Resistencia mágica no le da ventaja
+      rasgo: true, habilidadId: ef.id, nombre: ef.nombre, tipo: 'control', nivel: 0, nivelEspacio: 0, tiradas: [], salvacion: { car, cd: cd! },
+      objetivos: [{ personajeId: a.id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios: [], pendiente: { tipo: 'salvacion', car, cd: cd!, falla } }],
+      ...(ef.empuje ? { empujeAlFallar: ef.empuje } : {}),
+    },
+  });
+}
+
 // ── Lo que espera al siguiente impacto (EfectoTemporal.golpe) ────────
 
 type Ataque = Extract<EntradaRegistro, { tipo: 'tirada' }>;
