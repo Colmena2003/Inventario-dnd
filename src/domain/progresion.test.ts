@@ -265,6 +265,21 @@ describe('creador guiado', () => {
     expect(h.ca.total).toBe(10 + h.mod.des + 2);
   });
 
+  it('la mano del arma lleva el arma elegida del kit y no la daga fija (pícaro y bardo de 2014; auditoría 2027-01)', () => {
+    // Rogue 2014: «(a) a rapier or (b) a shortsword… Leather armor, two daggers, and thieves' tools»: las dagas van en el fijo, antes
+    const picaro: Borrador = {
+      ...estandar(), edicion: '2014', nombre: 'Rapunzel', claseId: 'clase:rogue', razaId: 'raza:human', trasfondoId: 'trasfondo:soldier',
+      niveles: [{ habilidades: ['perspicacia', 'persuasion', 'investigacion', 'percepcion'], experto: ['persuasion', 'percepcion'], elecciones: {} }],
+      inicial: eleccionAuto(c14, 'clase:rogue', 'trasfondo:soldier'), equipo: [], po: 0,
+    };
+    const r = crearPersonajeGuiado(e0, picaro, c14, { id: 'pj-r', ids, actor: 'DM' });
+    const suyos = r.objetos.filter((o) => o.propietario.tipo === 'personaje' && o.propietario.id === 'pj-r');
+    expect(suyos.find((o) => o.nombre === 'Rapier')?.equipadoEn).toEqual({ ranura: 'cuerpoACuerpo', indice: 0 });
+    expect(suyos.filter((o) => o.nombre === 'Dagger' && o.equipadoEn?.indice === 1)).toHaveLength(1);
+    expect(hoja(r, r.personajes.find((x) => x.id === 'pj-r')!).ataques.find((a) => a.indice === 0)?.objeto.nombre).toBe('Rapier');
+    // El clérigo y el paladín de 2024 (maza o espada con escudo) siguen igual: lo comprueba la prueba de arriba
+  });
+
   it('avisa por pestaña: habilidad repetida con el trasfondo, nombre y compra por puntos', () => {
     const b: Borrador = { ...guerrero14, nombre: '', niveles: [{ ...guerrero14.niveles[0], habilidades: ['atletismo', 'percepcion'] }] };
     const f = pendientes(e0, b, c14);
