@@ -63,6 +63,7 @@ describe('incapacitado', () => {
       expect(sinPagar(costesHabilidad(con(e, 'aturdido'), pj1.id, { coste: 'Acción adicional' }))).toBe(true);
       expect(sinPagar(costesHabilidad(con(e, 'paralizado'), pj1.id, { coste: '1 reacción' }))).toBe(true);
       expect(sinPagar(costesArma(con(e, 'derribado'), pj1.id))).toBe(false);
+      expect(sinPagar(costesHabilidad(con(e, 'inconsciente'), pj1.id, { coste: 'Acción' }))).toBe(true);
       expect(sinPagar(costesArma(con(e, 'paralizado'), pj2.id))).toBe(false);
     }
   });
