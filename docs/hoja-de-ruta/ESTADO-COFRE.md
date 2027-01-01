@@ -48,6 +48,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-02 · Ronda 117 del repaso general: bonos de números.** Cotejados con su texto los bonos a CA, salvaciones, pruebas, velocidad,
+  PV y conjuros de los objetos mágicos, en los dos sentidos: `TABLA` y `UNA_SALVACION` de `pasivasObjeto.ts`. Como nota: la CD de ki del
+  Dragonhide Belt (cada rasgo de monje calcula la suya) y la competencia de Bracers of Archery. Sin SQL.
 - **2027-01-02 · Ronda 116 del repaso general: munición cargada.** `domain/municion.ts`: `Personaje.municion` (ids), acción
   `cargar-municion`, y `ataqueCon` suma su bono, sus notas y sus efectos. `anotar-tirada` gasta una; la tirada guarda una copia
   (`RefAtaque.municion`) para que el daño no cambie si era la última. Un paquete «Arrows (20)» pasa a unidades al cargarlo. Lo de cada
