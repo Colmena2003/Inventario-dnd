@@ -6,9 +6,13 @@
 //     (reglas.ts, `ocupaLaOtraMano`; hoja.ts, `bloqueo`).
 //   · [5e] Encenderla con el yesquero: una acción en 2014 y una acción adicional en 2024 (la edición del personaje).
 //     Apagarla no cuesta nada.
+//   · [5e] Lo que dura encendida (las dos ediciones, «Adventuring Gear»): la antorcha y la vela, 1 hora, y se consumen; la
+//     lámpara y las linternas, 6 horas con un frasco de aceite, y se apagan. Arde mientras pasa el tiempo de la campaña
+//     (reloj, descansos, rondas): `quemarLuces`. Apagada no arde y guarda lo que ya lleva quemado (`quemada`).
 
 import { edicionPj, type Edicion } from './ediciones';
 import { esLuzDeMano, moverObjeto, objetosDe, primerNombre } from './reglas';
+import { norm } from './texto';
 import type { Estado, Objeto } from './tipos';
 
 /** Las luces que se llevan en la mano: la regla está en reglas.ts (la usa también validarMovimiento). */
@@ -70,3 +74,41 @@ export const edicionLuz = (e: Estado, pjId: string): Edicion => {
   const p = e.personajes.find((x) => x.id === pjId);
   return p ? edicionPj(e, p) : '2024';
 };
+
+/** [5e] Cuánto dura encendida, en segundos: «A torch burns for 1 hour», la vela también; la lámpara y las linternas, «6 hours on a flask of oil». */
+export function duracionLuz(nombre: string): { segundos: number; seConsume: boolean } {
+  const n = norm(nombre);
+  if (/\b(torch|antorcha|candle|vela)\b/.test(n)) return { segundos: 3600, seConsume: true };
+  return { segundos: 6 * 3600, seConsume: false };
+}
+
+/**
+ * Pasan `segundos` para las luces de mano encendidas de los personajes: arden. La antorcha o la vela que llega a su hora
+ * se consume (desaparece de la mano); la lámpara o la linterna se apaga sin aceite. Devuelve qué se ha acabado y de quién.
+ */
+export function quemarLuces(e: Estado, segundos: number): { estado: Estado; acabadas: string[]; de: string[] } {
+  if (segundos <= 0) return { estado: e, acabadas: [], de: [] };
+  const acabadas: string[] = [], de: string[] = [], fuera = new Set<string>();
+  let cambia = false;
+  const objetos = e.objetos.map((o) => {
+    const dueno = o.propietario.tipo === 'personaje' ? o.propietario.id : null;
+    if (!dueno || !o.equipadoEn || o.apagada || !esLuzDeMano(o.nombre)) return o;
+    cambia = true;
+    const d = duracionLuz(o.nombre);
+    const quemada = (o.quemada ?? 0) + Math.floor(segundos);
+    if (quemada < d.segundos) return { ...o, quemada };
+    const p = e.personajes.find((x) => x.id === dueno);
+    const quien = p ? primerNombre(p.nombre) : 'alguien';
+    de.push(dueno);
+    if (d.seConsume) {
+      acabadas.push(`la ${o.nombre} de ${quien} (se consume)`);
+      if (o.cantidad > 1) return { ...o, cantidad: o.cantidad - 1, quemada: 0, apagada: true };
+      fuera.add(o.id);
+      return o;
+    }
+    acabadas.push(`la ${o.nombre} de ${quien} (sin aceite)`);
+    return { ...o, quemada: 0, apagada: true };
+  });
+  if (!cambia) return { estado: e, acabadas, de };
+  return { estado: { ...e, objetos: objetos.filter((o) => !fuera.has(o.id)) }, acabadas, de };
+}

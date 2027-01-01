@@ -12,6 +12,8 @@ import { usa } from './herramientas';
 import { darHeroica, heroicaAlDescansar } from './inspiracionHeroica';
 import { permitirCambioTrasDescanso } from './elegirRaza';
 import { hoja } from './hoja';
+import { quemarLuces } from './luzMano';
+import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { esCierraHeridas } from './pasivasObjeto';
 import { rasgoRacial } from './pasivasRaza';
 import { norm } from './texto';
@@ -232,7 +234,8 @@ export function prepararDescanso(
   }
 
   const recarga = prepararRecarga(e, hechos, tipo, rng);
-  const { terminados } = descansarEfectos(e, hechos, tipo);
+  // [5e] Lo que se acaba mientras descansan: los efectos y las antorchas o lámparas que siguen encendidas (luzMano.ts)
+  const terminados = [...descansarEfectos(e, hechos, tipo).terminados, ...quemarLuces(e, segundosDescanso(reglasMesaDe(e).descansos, tipo)).acabadas];
   const pjs = e.personajes.filter((p) => hechos.includes(p.id));
   const cancion = tipo === 'corto' ? cancionDescanso(pjs) : null;
   const curas = tipo === 'corto'

@@ -22,6 +22,7 @@ import { economiaDe, recuperar } from './economia';
 import { AGILIDAD_GASTADA } from './pasivasRaza';
 import { darHeroica, heroicaAlEmpezarTurno } from './inspiracionHeroica';
 import { avanzarReloj } from './reloj';
+import { quemarLuces } from './luzMano';
 import { automatico } from './automatismos';
 import { aurasAlAcabarTurno } from './formasAasimar';
 import { anotar } from './registro';
@@ -104,7 +105,7 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     const f = frontera(r, antes.turno, 'fin', antes.turnoDesde);
     r = f.estado; avisos.push(...f.avisos);
   }
-  if (!solo && antes.activo && despues.ronda > antes.ronda) r = avanzarReloj(r, RONDA * (despues.ronda - antes.ronda));
+  if (!solo && antes.activo && despues.ronda > antes.ronda) r = quemarLuces(avanzarReloj(r, RONDA * (despues.ronda - antes.ronda)), RONDA * (despues.ronda - antes.ronda)).estado;
   if (solo && antes.activo && despues.ronda > antes.ronda) {
     // [5e] Una ronda son 6 segundos para todos
     const ids = r.personajes.map((p) => p.id);
@@ -115,6 +116,10 @@ export function alCambiarTurno(e: Estado, antes: Encuentro, despues: Pick<Encuen
     conCond.terminadas.forEach((t, k) => avisos.push({ id: conCond.de[k] ?? '', texto: t }));
     // Y el reloj de la campaña avanza lo mismo
     r = avanzarReloj(conCond.estado, RONDA * (despues.ronda - antes.ronda));
+    // [5e] Y las antorchas y lámparas encendidas arden (luzMano.ts)
+    const luces = quemarLuces(r, RONDA * (despues.ronda - antes.ronda));
+    luces.acabadas.forEach((t, k) => avisos.push({ id: luces.de[k] ?? '', texto: `Se acaba ${t}` }));
+    r = luces.estado;
   }
   if (despues.turno && !solo) {
     // Aunque la mesa lleve los turnos a mano, lo que da acciones de más «hasta el inicio de su turno» (la Oleada de
