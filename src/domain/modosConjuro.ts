@@ -29,17 +29,25 @@ const FORMAS: Record<string, ModoConjuro[]> = {
   ],
   'borrowed knowledge': enHabilidad('Borrowed Knowledge', 'compHab'),
   'skill empowerment': enHabilidad('Skill Empowerment', 'pericia'),
+  // Solo en 2014: «You can use this spell to banish an unwilling creature to another plane» (ver `SOLO_SI`)
+  'plane shift': [
+    { nombre: 'Viajar', texto: 'Tú y hasta ocho criaturas que quieran, cogidas de la mano, a otro plano', tiradas: [], conjuro: { tipo: 'utilidad', objetivos: { tipo: 'aliado', base: 9 }, pendiente: 'El Máster os lleva al otro plano' } },
+    { nombre: 'Desterrar', texto: 'Ataque de conjuro a quien toques: si le das y falla CAR, acaba en otro plano', conjuro: { pendiente: undefined } },
+  ],
   "tasha's otherworldly guise": [
     disfraz('Planos Inferiores', 'Inmune a fuego y veneno, y a estar envenenado', ['fuego', 'veneno'], 'envenenado'),
     disfraz('Planos Superiores', 'Inmune a radiante y necrótico, y a estar hechizado', ['radiante', 'necrótico'], 'hechizado'),
   ],
 };
+/** Las formas que solo tiene una edición se reconocen por su texto. */
+const SOLO_SI: Record<string, RegExp> = { 'plane shift': /banish an unwilling creature/i };
 const conFormas = (h0: HabilidadPj): HabilidadPj => {
-  const h = conTransformacion(h0), modos = h.conjuro && !h.conjuro.modos ? FORMAS[h.nombre.trim().toLowerCase()] : undefined;
+  const h = conTransformacion(h0), clave = h.nombre.trim().toLowerCase();
+  const modos = h.conjuro && !h.conjuro.modos && (SOLO_SI[clave]?.test(h.descripcion ?? '') ?? true) ? FORMAS[clave] : undefined;
   if (!modos) return h;
   const conjuro = { ...h.conjuro!, modos };
-  // Si todas las formas lo resuelven, lo que quedaba a mano sobra ya antes de elegir
-  if (modos.every((m) => m.conjuro && 'pendiente' in m.conjuro && !m.conjuro.pendiente)) delete conjuro.pendiente;
+  // Si cada forma dice lo suyo (o nada), lo que quedaba a mano sobra ya antes de elegir
+  if (modos.every((m) => m.conjuro && 'pendiente' in m.conjuro)) delete conjuro.pendiente;
   return { ...h, conjuro };
 };
 

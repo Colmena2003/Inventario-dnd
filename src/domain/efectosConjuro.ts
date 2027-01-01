@@ -195,6 +195,8 @@ const HADAR = (frio: (nivel: number) => number): ReglaConjuro => ({
   tiradas: [], dificil: 'todos', area: { empieza: { dano: (nv) => `${frio(nv)}d6`, tipo: 'frío' }, acaba: { dano: () => '2d6', tipo: 'ácido', car: 'des' } }, queda: 'Dentro no hay luz: quien está entero dentro está cegado',
 });
 /** Desterrado: su ficha desaparece y vuelve sola a su sitio al acabar. */
+/** Devuelto a su plano, o enviado a otro: no vuelve al acabar el conjuro. */
+const EXPULSADO: Deja = { fuera: true, dura: 'siempre', nota: 'Enviado a otro plano: no vuelve por sí solo' };
 const DESTIERRO: Deja = { condiciones: ['Incapacitado'], fuera: true, nota: 'Fuera de este plano: nada le alcanza ni alcanza a nadie' };
 /** Los siete rayos de Prismatic Spray, iguales en 2014 y en 2024 salvo los dados. */
 const RAYOS: Rayo[] = [
@@ -243,6 +245,15 @@ const TABLA: Record<string, Entrada> = {
     modos: { 'Al aire libre': pilar({ nota: 'Sube 30 pies en el pilar' }), 'Contra un techo': pilar({ condiciones: ['Apresado'], zafar: ['fue', 'des'], nota: 'Atrapado entre el pilar y el techo' }) },
     conjuro: { objetivos: { tipo: 'enemigo', base: 6, escala: { suma: 2 } }, alcancePies: { tipo: 'distancia', pies: 120 } },
     queda: 'Ajusta la altura si el techo está más bajo. Cada pilar: CA 5 y 30 PV; al romperse deja terreno difícil a 10 pies',
+  },
+  "mordenkainen's faithful hound": { 2024: solo("Mordenkainen's Faithful Hound", 28800, [nota('Perro invisible que vigila a 30 pies y muerde (4d8 de fuerza, salva DES) a quien tenga a 5; con tu acción de Magia lo mueves 30 pies')]) },
+  // «When you cast the spell and as a Bonus Action until it ends, you can make two attacks» (2024); en 2014, desde el turno siguiente
+  'swift quiver': { 2024: { conjuro: { daAtaques: 2 } } },
+  'dispel evil and good': { 2024: { queda: null } },
+  // «You can use this spell to banish an unwilling creature to another plane»: solo en 2014; en 2024 solo viaja
+  'plane shift': {
+    2014: { impactaSalva: { car: 'car', deja: EXPULSADO } },
+    2024: { conjuro: { tipo: 'utilidad', objetivos: { tipo: 'aliado', base: 9 } }, queda: 'El Máster os lleva al otro plano' },
   },
   'borrowed knowledge': { conjuro: { tipo: 'mejora' }, queda: null },
   'skill empowerment': { conjuro: { tipo: 'mejora' }, queda: null },
@@ -708,6 +719,11 @@ const DE_ACCIONES: Record<string, ReglaConjuro> = {
   'Tentacle of the Deeps': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },
   'mordisco de la víbora': { impacta: [{ condiciones: ['Envenenado', 'Incapacitado'], dura: 'inicio-tuyo' }] },
   'destierro del castigo': { falla: DESTIERRO },
+  'expulsión': { falla: EXPULSADO },
+  'expulsión tras el golpe': { impactaSalva: { car: 'car', deja: EXPULSADO } },
+  'ceguera de luna': { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' } },
+  'destello del aura': { falla: { condiciones: ['Cegado'] } },
+  'destello breve del aura': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' } },
   'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },
   'empujon de bigby': { empuje: { pies: 25 } },
   'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },

@@ -372,7 +372,7 @@ export function gastarAccionActiva(e: Estado, personajeId: string, h: HabilidadP
   const { efectoId: id, fijo } = h.conjuro!.repite!;
   // Gastado el último de sus botones, el conjuro se acaba (la Corona de estrellas, sin estrellas)
   const otros = e.personajes.find((q) => q.id === personajeId)?.efectos?.find((ef) => ef.id === id)?.acciones?.filter((x) => x.id !== h.id) ?? [];
-  if (!fijo && quedan === 0 && !otros.length && !h.conjuro!.repite!.sigue) return quitarEfecto(e, personajeId, id);
+  if (!fijo && quedan === 0 && (h.conjuro!.repite!.acaba || (!otros.length && !h.conjuro!.repite!.sigue))) return quitarEfecto(e, personajeId, id);
   if (!fijo && quedan === 0) return fijar(e, personajeId, (q) => ({ ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: otros } : ef)) }));
   return fijar(e, personajeId, (q) => ({
     ...q, efectos: q.efectos?.map((ef) => (ef.id === id ? { ...ef, acciones: ef.acciones?.map((x) => (x.id === h.id ? { ...x, usos: quedan } : x)) } : ef)),

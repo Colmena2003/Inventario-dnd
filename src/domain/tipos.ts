@@ -518,6 +518,8 @@ export interface DatosConjuro {
   quita?: { condiciones: string[]; agotamiento?: boolean };
   /** Varias tiradas de ataque de un solo lanzamiento: rayos de Scorching Ray, o Eldritch Blast por tramos de nivel. */
   ataques?: { base: number; escala?: Escala; porTramo?: boolean };
+  /** Ataques con arma que da al lanzarlo, sin gastar la acción de Atacar (Swift Quiver). */
+  daAtaques?: number;
   /** Algo a elegir al lanzarlo: «{elegido}» se sustituye en sus efectos y etiquetas de daño. */
   elige?: { titulo: string; opciones: string[] };
   /**
@@ -547,7 +549,7 @@ export interface DatosConjuro {
   /** Una criatura solo lo lanza con esa acción de su ficha («The dragon casts Fear», una legendaria): no sale entre sus conjuros. */
   soloAccion?: true;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
-  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true; /** Pasa la marca del conjuro a otro (Hunter's Mark, Hex). */ mueveMarca?: true };
+  repite?: { efectoId: string; conjuro: string; base: number; /** El conjuro sigue aunque se gasten sus botones (Golpe del céfiro). */ sigue?: true; /** Con este botón se acaba aunque queden otros (Disipar el bien y el mal). */ acaba?: true; /** Se mide desde la criatura que trajo (invocaciones.ts), no desde quien lo lanza. */ desde?: true; /** Lo que cuesta mandarle (companeros.ts). */ orden?: OrdenCompanero; /** Se queda en la barra aunque se gasten sus usos: vuelven con un descanso. */ fijo?: true; /** Pasa la marca del conjuro a otro (Hunter's Mark, Hex). */ mueveMarca?: true };
   /**
    * Solo en los innatos: cada uso de más lo lanza un nivel más alto, hasta estos usos de una vez (las cargas de una
    * Wand of Fireballs: 1 carga, nivel 3; 2 cargas, nivel 4…).

@@ -48,6 +48,12 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 118 del repaso: los 965 conjuros contra su texto
+- Cotejo de dados, salvación, característica, concentración y espacios mayores con la descripción: los números cuadran (lo que no trae el JSON ya estaba en `espacioMayor.ts` y `efectosConjuro.ts`).
+- Faltaba lo que seis conjuros dejan hacer después y solo estaba en su nota. En `accionesActivas.ts`: Mordenkainen's Faithful Hound (ataque en 2014, salvación en 2024), Dispel Evil and Good (`acaba`: con uno de sus botones se acaba el conjuro), Fount of Moonlight, Holy Aura, Control Water (el remolino) y Swift Quiver (`daAtaques`: dos ataques ya pagados; en 2024 también al lanzarlo).
+- Plane Shift: dos formas en 2014 (`modosConjuro.ts`, `SOLO_SI`); en 2024 solo viaja. El expulsado lleva un efecto indefinido con `fuera`: lo quita el Máster.
+- A mano: el tipo de criatura que afecta a Dispel Evil and Good y Holy Aura, lo que atrae y atrapa el remolino, y si se está a 5 pies del perro. «Romper hechizo» quita una condición cada vez.
+
 - **2027-01-02 · Ronda 117 del repaso general: bonos de números.** Cotejados con su texto los bonos a CA, salvaciones, pruebas, velocidad,
   PV y conjuros de los objetos mágicos, en los dos sentidos: `TABLA` y `UNA_SALVACION` de `pasivasObjeto.ts`. Como nota: la CD de ki del
   Dragonhide Belt (cada rasgo de monje calcula la suya) y la competencia de Bracers of Archery. Sin SQL.
