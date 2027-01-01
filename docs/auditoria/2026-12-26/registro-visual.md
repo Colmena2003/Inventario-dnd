@@ -74,6 +74,7 @@ Estados: **corregido y verificado** · **pendiente** · **duda de diseño**.
 - **Un 401 en la consola al entrar por primera vez** con el código (jugadoras y espectadora). No se ve nada raro en la pantalla.
 - Diálogos con `role="dialog"` sin `aria-modal` (panel de Ajustes, filtros, Vida, condiciones, bolsa de monedas, filtros del
   Compendio): el foco no queda atrapado. Funcionan con Escape; no los he cambiado.
+  *(2027-01-01: se quedan así, son flotantes y no tapan lo de detrás; al cerrarlos con Escape el foco vuelve a su botón.)*
 
 ## Dudas de diseño (decide la dueña)
 

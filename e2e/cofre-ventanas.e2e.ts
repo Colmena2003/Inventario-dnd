@@ -34,6 +34,17 @@ test('una ventana se queda el foco mientras está abierta y lo devuelve al cerra
   await expect(reloj).toBeFocused();
 });
 
+test('los PV, abiertos con el teclado, devuelven el foco a su botón con Escape', async ({ page }) => {
+  await entrarComoDm(page);
+  const boton = page.locator('.vida-boton').first();
+  await boton.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.vida-panel input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.vida-panel')).toBeHidden();
+  await expect(boton).toBeFocused();
+});
+
 test('el compendio pinta los objetos mágicos por tandas y al bajar del todo sale el último', async ({ page }) => {
   await entrarComoDm(page);
   await page.getByRole('button', { name: 'Secciones del cofre' }).click();

@@ -14,6 +14,14 @@ export type OpcionMenu =
 /** Cierra un desplegable al pulsar fuera de `ref` o con Escape. */
 /** `excepto`: un botón que abre y cierra lo mismo; pulsarlo no cuenta como «fuera» (si no, lo cerraría y lo volvería a abrir). */
 export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, onCerrar: () => void, excepto?: RefObject<HTMLElement>) {
+  // Lo que tenía el foco al abrirse con el teclado, mirado antes de pintar: un campo de dentro con autoFocus ya se lo habría
+  // llevado. Con el ratón no cuenta: en la Mesa, Intro tiene que seguir pasando el turno
+  const desde = useRef<HTMLElement | null>(null), estaba = useRef(false);
+  if (abierto !== estaba.current) {
+    estaba.current = abierto;
+    const a = abierto ? document.activeElement : null;
+    desde.current = a instanceof HTMLElement && a.matches(':focus-visible') ? a : null;
+  }
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !excepto?.current?.contains(e.target as Node)) onCerrar(); };
@@ -22,7 +30,9 @@ export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, on
       if (e.key !== 'Escape') return;
       const dentro = !!ref.current?.contains(document.activeElement);
       onCerrar();
-      if (dentro) excepto?.current?.focus();
+      if (!dentro) return;
+      if (excepto?.current) excepto.current.focus();
+      else if (desde.current?.isConnected) desde.current.focus();
     };
     // Se espera un ciclo para que el mismo clic que lo abre no lo cierre
     const t = setTimeout(() => window.addEventListener('pointerdown', fuera));

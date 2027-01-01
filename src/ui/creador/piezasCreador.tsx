@@ -17,7 +17,7 @@ import { siempreConEleccion } from '../../domain/conjurosSubclase';
 import { subConEleccion } from '../../domain/eleccionConjuros';
 import { hoja } from '../../domain/hoja';
 import { validarHabilidad } from '../../domain/habilidades';
-import { competentesEn, expertoSiYa, HERRAMIENTAS_LADRON, motivoExperto, opcionDeMas, opcionesExperto, periciasDeDote, tituloEleccion } from '../../domain/decisiones';
+import { competentesEn, expertoSiYa, HERRAMIENTAS_LADRON, motivoExperto, opcionDeMas, opcionesExperto, periciasDeDote, tituloEleccion, tocanExperto } from '../../domain/decisiones';
 import { describirMecanica } from '../../domain/mecanicasRasgo';
 import type { Caracteristica, Habilidad, MecanicaRasgo, Personaje } from '../../domain/tipos';
 import { nivelTotal } from '../../domain/reglas';
@@ -409,13 +409,15 @@ export function DecisionExperto({ g, antes, d, onCambio }: { g: Ganancia; antes?
   const elegidas = d.experto ?? [];
   const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
   const nombre = (k: string) => (k === HERRAMIENTAS_LADRON ? 'Herramientas de ladrón' : NOMBRE_HAB[k as Habilidad] ?? k);
-  if (validas < ex.cuantas) return <p className="cw-bloqueada">Elige primero tus competencias: la pericia solo recae en algo en lo que ya seas competente.</p>;
+  const cuantas = tocanExperto(antes, ex.cuantas, ex.herramientas);
+  if (!cuantas) return <p className="cw-sin">Ya tienes pericia en todas tus competencias: en este nivel no queda ninguna que elegir.</p>;
+  if (validas < cuantas) return <p className="cw-bloqueada">Elige primero tus competencias: la pericia solo recae en algo en lo que ya seas competente.</p>;
   const todas = [...ok.habilidades, ...(ok.herramientas ? [HERRAMIENTAS_LADRON] : [])];
   // Una que se eligió y ya no vale se enseña para poder quitarla
   const huerfanas = elegidas.filter((k) => !todas.includes(k));
   return (
     <Selector
-      simple max={ex.cuantas} cosa={['pericia', 'pericias']} elegidos={elegidas} onCambio={(experto) => onCambio({ ...d, experto })}
+      simple max={cuantas} cosa={['pericia', 'pericias']} elegidos={elegidas} onCambio={(experto) => onCambio({ ...d, experto })}
       piezas={[...todas, ...huerfanas].map((k) => ({
         id: k, nombre: nombre(k), icono: <img src={(k === HERRAMIENTAS_LADRON ? iconoBg3Archivo('sleight-of-hand') : iconoHabilidad(k)) ?? ''} alt="" />,
         ...(huerfanas.includes(k) ? { aviso: 'Ya no eres competente en esto: quítala' } : {}),
@@ -537,7 +539,7 @@ export function DecisionesDeNivel({ cat, g, d, onCambio, antes, irAConjuros }: {
     <>
       {g.eligeSubclase && <Bloque titulo={g.clase.tituloSubclase ?? 'Subclase'} ok={!!g.subclase}><DecisionSubclase cat={cat} g={g} d={d} onCambio={onCambio} /></Bloque>}
       {g.experto && (
-        <Bloque titulo="Experto" ok={!motivoExperto(antes, g.experto.cuantas, g.experto.herramientas, d.experto)} nota={`Elige ${g.experto.cuantas} competencias que ya tengas: tu bonificador de competencia se duplica en ellas.`}>
+        <Bloque titulo="Experto" ok={!motivoExperto(antes, g.experto.cuantas, g.experto.herramientas, d.experto)} nota={tocanExperto(antes, g.experto.cuantas, g.experto.herramientas) < g.experto.cuantas ? 'Elige entre las competencias que te quedan sin pericia: tu bonificador de competencia se duplica en ellas.' : `Elige ${g.experto.cuantas} competencias que ya tengas: tu bonificador de competencia se duplica en ellas.`}>
           <DecisionExperto g={g} antes={antes} d={d} onCambio={onCambio} />
         </Bloque>
       )}

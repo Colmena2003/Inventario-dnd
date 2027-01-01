@@ -586,13 +586,25 @@ export function conExpertoSiYa(rasgo: HabilidadPj, x: { descripcion: string }, p
   return ya.length ? { ...rasgo, modificadores: [...rasgo.modificadores!, ...ya.map((m) => ({ objetivo: 'pericia' as const, texto: m.texto }))] } : rasgo;
 }
 
-/** Por qué no vale esa elección de Experto, o null. */
-export function motivoExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean, elegidas: string[] = []): string | null {
-  if (!p) return 'Experto: primero elige tus competencias';
+/**
+ * Cuántas pericias elige de verdad. [5e] «choose two of your skill proficiencies»; [5.5e] «Expertise in two of your skill
+ * proficiencies»: solo entre las que ya tiene. Un pícaro y bardo con pocas habilidades se queda sin ellas: elige las que le
+ * queden en vez de no poder subir de nivel. En el nivel 1, o sin ninguna apuntada, faltan por elegir y se piden todas.
+ */
+export function tocanExperto(p: Personaje | undefined, cuantas: number, herramientas: boolean): number {
+  if (!p?.clases?.some((c) => c.nivel > 0) || !competentesEn(p).length) return cuantas;
   const ok = opcionesExperto(p, herramientas);
+  return Math.min(cuantas, ok.habilidades.length + (ok.herramientas ? 1 : 0));
+}
+
+/** Por qué no vale esa elección de Experto, o null. `deAntes`: un nivel guardado, que pudo elegir menos que hoy. */
+export function motivoExperto(p: Personaje | undefined, pide: number, herramientas: boolean, elegidas: string[] = [], deAntes = false): string | null {
+  if (!p) return 'Experto: primero elige tus competencias';
+  const ok = opcionesExperto(p, herramientas), tocan = tocanExperto(p, pide, herramientas);
+  const cuantas = deAntes ? Math.min(tocan, elegidas.length) : tocan;
   const validas = ok.habilidades.length + (ok.herramientas ? 1 : 0);
   if (validas < cuantas) return 'Experto: primero elige tus competencias (no tienes suficientes)';
-  if (elegidas.length !== cuantas || new Set(elegidas).size !== cuantas) return `Experto: elige ${cuantas} competencias`;
+  if (elegidas.length !== cuantas || new Set(elegidas).size !== cuantas) return `Experto: elige ${cuantas} ${cuantas === 1 ? 'competencia' : 'competencias'}`;
   const mala = elegidas.find((e) => (e === HERRAMIENTAS_LADRON ? !ok.herramientas : !ok.habilidades.includes(e as Habilidad)));
   return mala ? `Experto: ya no puedes elegir ${mala === HERRAMIENTAS_LADRON ? 'las herramientas de ladrón' : NOMBRE_HAB[mala as Habilidad] ?? mala}` : null;
 }

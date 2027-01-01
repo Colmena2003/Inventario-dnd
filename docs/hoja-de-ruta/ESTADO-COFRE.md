@@ -48,6 +48,11 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 98 del repaso general: barrido del compendio y de la multiclase.** Experto pedía siempre dos pericias y quien
+  se quedaba sin competencias libres (pícaro y bardo) no podía subir: `tocanExperto` (`decisiones.ts`) pide las que queden, también
+  ninguna; en el nivel 1 sigue pidiendo todas. `useCerrarFuera` (`Menu.tsx`) devuelve el foco al botón si se abrió con el teclado.
+  Barridos de una vez, sin más fallos: 1.343 criaturas con 5.947 acciones, los 2.280 objetos (equipar, sintonizar, usar) y 320
+  personajes multiclase al azar (subir, rehacer, bajar, exportar). Sin SQL.
 - **2027-01-01 · Ronda 97 del repaso general: pruebas al azar del combate.** `azarCombate.test.ts`: 260 acciones seguidas sobre un
   combate con mapas, criaturas, efectos, muerte y descansos; revisa el orden, el turno, los PV, repetir, las tablas y deshacer.
   Encontró dos fallos de `eliminar-personaje`: el puesto se quedaba en la iniciativa (ahora sale si lo borra el Máster; si es su

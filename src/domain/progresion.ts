@@ -366,7 +366,7 @@ export function faltaEnNivel(cat: Catalogo, g: Ganancia, d: DecisionesNivel, p?:
       falta.push(...conjurosDeDote(d.mejora?.doteId, d.mejora));
     }
   }
-  if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto); if (m) falta.push(m); }
+  if (g.experto) { const m = motivoExperto(p, g.experto.cuantas, g.experto.herramientas, d.experto, d.deAntes); if (m) falta.push(m); }
   for (const x of g.conjurosRasgo) {
     if (d.deAntes && esDeSavant(x.id) && !d.conjurosRasgo?.[x.id]) continue;
     falta.push(...faltaConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelPj, cat.conjuros));
@@ -482,7 +482,7 @@ function sumarNivel(antes: Personaje, cat: Catalogo, clase: EntradaClase, nivel:
   // El rasgo «Expertise» no se añade como texto: a la ficha llega lo elegido, con sus pericias
   const quita = new Set(rasgosQueQuita(subDeClase(clase), d.elecciones));
   const nuevos: HabilidadPj[] = g.rasgos.filter((r) => !quita.has(r.nombre) && !yaTiene.has(idRasgoClase(clase, r)) && !(g.experto && r.nombre === 'Expertise')).map((r) => rasgoDeClase(clase, r, ids()));
-  if (g.experto) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
+  if (g.experto && d.experto?.length) nuevos.push(rasgoExperto(clase, nivel, d.experto ?? [], ids()));
   // Los conjuros elegidos de los rasgos que los dan (Arcano místico, «Savant»…)
   for (const x of g.conjurosRasgo) nuevos.push(...rasgosDeConjuros(x, { conjuros: d.conjurosRasgo?.[x.id] }, nivelTotal(p), cat.conjuros, ids, [...(p.habilidades ?? []), ...nuevos]));
   // Una dote u opción de clase con conjuros (Iniciado en la magia, Armor of Shadows, Blessed Warrior…) los pone en la ficha con lo elegido
