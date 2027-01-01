@@ -48,6 +48,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 113 del repaso general: el veneno de un golpe, con «Que salve».** `salvarEfecto` (`domain/trasGolpe.ts`) admite
+  el daño ya tirado (`dano` en `salvar-efecto`): entero al fallar, mitad o nada al superar, con las defensas del objetivo. Si el efecto
+  ya se tiró a mano en la tarjeta, no se pide otra vez. Pruebas: `golpesDeClase.test.ts` y `mesa-topple.e2e.ts`. Sin SQL.
 - **2027-01-01 · Ronda 112 del repaso general: golpes que hacen salvar.** Acción `salvar-efecto` (`trasGolpe.ts`): los efectos de un ataque con
   salvación y CD, sin daño propio (Topple, el lobo en Forma salvaje, Nine Lives Stealer…), tienen «Que salve» en la tarjeta y encima de la
   barra. El objetivo la tira con sus bonos y recibe la condición o el empujón si falla; sin condición conocida, su tarjeta lo dice. Los que hacen

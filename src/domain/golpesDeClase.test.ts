@@ -12,6 +12,7 @@ import { aplicarDescanso, prepararDescanso } from './descanso';
 import { economiaDe } from './economia';
 import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
 import { heroe } from './heroePrueba';
+import { tirarEfecto } from './efectosAtaque';
 import { hoja } from './hoja';
 import { costeMetamagias, cuantasMetamagias, metamagiaGratis } from './metamagia';
 import { reglaUsoDe } from './opcionesUso';
@@ -264,6 +265,19 @@ describe('Topple (2024): «you can force the creature to make a Constitution sav
     expect(p).toMatchObject({ actorId: 'orco', fuente: 'Maestría: Topple', pendiente: { car: 'con', cd: 15 } });
     expect(orco(salva(e, p.entradaId, false)).condiciones).toEqual(['Derribado']);
     expect(orco(salva(e, p.entradaId, true)).condiciones).toEqual([]);
+  });
+  it('con daño según salga (el veneno de la araña gigante en Forma salvaje): entero si falla, la mitad si la supera', () => {
+    const veneno = { id: 'forma-mordisco-salv', nombre: 'Mordisco: salvación', disparo: 'impacto', tipo: 'salvacion', formula: '2d8', etiqueta: 'veneno', salvacion: { car: 'con', cd: 15, mitad: true } } as EfectoAtaque;
+    const x = ataca(mesa('druid', 5), 12);
+    const e0 = confirma({ ...x, e: { ...x.e, registro: x.e.registro!.map((y) => (y.id === x.id ? { ...y, efectos: [veneno] } as EntradaRegistro : y)) } }, true);
+    const dano = tirarEfecto({ quien: yo(e0).id, nombre: 'P', estilo: {} as never }, veneno)!, n = total(dano);
+    const tras = (e1: Estado, supera: boolean) => {
+      const e = accion(e1, { tipo: 'salvar-efecto', ataqueId: x.id, efectoId: veneno.id, dano });
+      return 90 - orco(salva(e, pendientesPara(e, { esDm: true, personajes: [] })[0].entradaId, supera)).pvActual;
+    };
+    expect([tras(e0, false), tras(e0, true)]).toEqual([n, Math.floor(n / 2)]);
+    const inmune = { ...e0, bestiario: e0.bestiario!.map((c) => ({ ...c, inmunidades: 'veneno' })) };
+    expect(tras(inmune, false)).toBe(0);
   });
   it('solo una vez por golpe, solo si impacta y solo quien ataca', () => {
     const x = pega(true);

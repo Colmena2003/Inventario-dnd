@@ -66,6 +66,7 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
   const tirarSiguiente = useTirarSiguiente();
   const chat = useChat();
   const [tirando, setTirando] = useState(false);
+  const [pidiendo, setPidiendo] = useState(false);
   // Los daños que solo cuentan si toca (una vez por turno, Ataque furtivo…), marcados para este golpe
   const [suma, setSuma] = useState<readonly number[]>([]);
   // Si los dados no llegan al registro (sin red), el botón vuelve
@@ -138,7 +139,8 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
         ))}
         {/* Topple y los demás efectos que le hacen salvar si quieres: uno por golpe, sin abrir el registro */}
         {(x.ataque.efectos ?? []).filter((ef) => motivoSalvarEfecto(estado, x.id, ef.id) === null).map((ef) => (
-          <button key={ef.id} type="button" className="btn sec peq" title={ef.descripcion ?? ef.nombre} onClick={() => pedirSalvacion(x.id, ef.id)}>{ef.nombre.replace(/^Maestría: /, '')}: que salve</button>
+          <button key={ef.id} type="button" className="btn sec peq" disabled={pidiendo} title={ef.descripcion ?? ef.nombre}
+            onClick={() => { setPidiendo(true); void pedirSalvacion(x.id, ef.id).finally(() => setPidiendo(false)); }}>{ef.nombre.replace(/^Maestría: |: salvación$/g, '')}: que salve</button>
         ))}
       </Tarjeta>
     );

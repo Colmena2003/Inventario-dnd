@@ -50,7 +50,7 @@ import { BotonesAplicar, TarjetaAplicacion } from './Aplicar';
 import { FilasGolpes, FilasPendientes, FilasSalvacion } from './FilasTarjeta';
 import { BotonesMejora, useSalvarPendiente } from './SalvarPendiente';
 import { faltanParaDano } from '../domain/salvacionesPendientes';
-import { motivoSalvarEfecto } from '../domain/trasGolpe';
+import { motivoSalvarEfecto, salvacionPedida } from '../domain/trasGolpe';
 import { contraCa } from '../domain/objetivos';
 import { Contrahechizos, Reacciones } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
@@ -467,7 +467,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
         const s = ef.salvacion;
         const superada = salv && s ? supera(salv.tirada, s.cd) : null;
         // Con un objetivo elegido, se le pide a él: la tira quien lo lleva, con sus bonos, y si la falla queda como dice
-        const noPide = s ? motivoSalvarEfecto(estado, l.id, ef.id) : 'No pide salvar', pedida = noPide === 'Ya se le ha pedido';
+        const noPide = s ? motivoSalvarEfecto(estado, l.id, ef.id) : 'No pide salvar', pedida = salvacionPedida(estado, l.id, ef.id);
         const clase = hecha || pedida ? 'hecho' : est.listo ? 'listo' : est.descartado ? 'fuera' : 'espera';
         const etiqueta = hecha ? `${total(hecha.tirada)}${superada && s?.mitad ? ` · mitad ${Math.floor(total(hecha.tirada) / 2)}` : ''}` : est.motivo;
         const formulaVista = ef.formula ? (critico && ef.tipo === 'dano' ? formulaCritica(ef.formula, ef.critDano, reglasMesaDe(estado).critico) : ef.formula) : '';
@@ -490,7 +490,9 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
                 </div>
               ) : pedida ? <p className="tj-ef-motivo">Salvación pedida: está en su propia tarjeta.</p> : puedo && est.listo && (noPide === null ? (
                 <div className="tj-botones">
-                  <button type="button" className="tj-boton sec" onClick={() => pedirSalvacion(l.id, ef.id)}><Icono d={DADOS.d20} size={15} />Que salve</button>
+                  <button type="button" className="tj-boton sec" disabled={pendiente === ef.id} onClick={() => { setPendiente(ef.id); void pedirSalvacion(l.id, ef.id).finally(() => setPendiente(null)); }}>
+                    <Icono d={DADOS.d20} size={15} />{pendiente === ef.id ? 'Tirando…' : `Que salve${formulaVista ? ` · ${formulaVista}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}` : ''}`}
+                  </button>
                 </div>
               ) : (
                 <div className="tj-ef-salv">
@@ -511,7 +513,7 @@ function BloqueEfectos({ l, efectos, ctx, colgadas, puedo }: {
                   {ef.tipo !== 'otro' && <BotonesAplicar t={hecha.tirada} respondeA={hecha.id} cura={ef.tipo === 'curacion'} />}
                 </div>
               )}
-              {ef.formula && !hecha && est.listo && puedo && (
+              {ef.formula && !hecha && est.listo && puedo && noPide !== null && !pedida && (
                 <div className="tj-botones">
                   <BotonDano
                     nombre={ef.nombre} formulaTxt={`${formulaVista}${ef.etiqueta ? ` ${ef.etiqueta}` : ''}`} critico={critico && ef.tipo === 'dano'} tirando={pendiente === ef.id}

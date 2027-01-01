@@ -4,10 +4,10 @@
 //   · un ataque que impacta deja lo suyo en el objetivo (Rayo de escarcha: −10 pies) sin que nadie lo apunte.
 // Lo de quien recibe daño (despertar, repetir la salvación) está en uso.ts, trasDano. Puro y repetible.
 
-import { actorDe } from './actor';
+import { actorDe, ajustarDano } from './actor';
 import { condicionDe, defCondicion } from './condiciones';
-import { criticoDe } from './dados';
-import { resolucionDe } from './efectosAtaque';
+import { criticoDe, total, type Tirada } from './dados';
+import { claveSalvacion, resolucionDe, tiradasDeEfecto } from './efectosAtaque';
 import { gastarRepresalia } from './devolverGolpe';
 import { dejaElGolpe } from './golpesDeClase';
 import { anotar } from './registro';
@@ -90,35 +90,45 @@ const idSalvar = (ataqueId: string, efectoId: string) => `${ataqueId}-salva-${ef
 
 /**
  * Por qué no se le puede pedir su salvación al objetivo de ese efecto (null: se puede). Es decisión de quien ataca («you can
- * force the creature to make a Constitution saving throw», Topple de 2024), así que va con un botón y no solo. Los que hacen
- * daño según salga se tiran desde la tarjeta.
+ * force the creature to make a Constitution saving throw», Topple de 2024), así que va con un botón y no solo.
  */
 export function motivoSalvarEfecto(e: Estado, ataqueId: string, efectoId: string): string | null {
   const lista = e.registro ?? [], x = lista.find((y) => y.id === ataqueId);
   const ef = x?.tipo === 'tirada' ? x.efectos?.find((y) => y.id === efectoId) : undefined;
   if (x?.tipo !== 'tirada' || !ef) return 'Ese ataque ya no está en el registro';
-  if (!ef.salvacion || ef.salvacion.cd == null || ef.formula || ef.disparo === 'fallo') return 'Ese efecto no pide una salvación';
+  if (!ef.salvacion || ef.salvacion.cd == null || ef.tipo === 'otro' || ef.tipo === 'curacion' || ef.disparo === 'fallo') return 'Ese efecto no pide una salvación';
   if (x.objetivos?.length !== 1 || !actorDe(e, x.objetivos[0])) return 'El ataque no tiene un objetivo';
   const crit = criticoDe(x.tirada);
   if (!resolucionDe(lista, x.id, crit)?.impacta || (ef.disparo === 'critico' && crit !== 'exito')) return 'Solo si el ataque impacta';
-  return lista.some((y) => y.id === idSalvar(ataqueId, efectoId)) ? 'Ya se le ha pedido' : null;
+  // Ya tirado a mano en la tarjeta (su daño o su salvación): no se pide otra vez
+  return lista.some((y) => y.id === idSalvar(ataqueId, efectoId)) || tiradasDeEfecto(lista, ataqueId, efectoId).length || tiradasDeEfecto(lista, ataqueId, claveSalvacion(efectoId)).length
+    ? 'Ya se le ha pedido' : null;
 }
 
-/** Le pide la salvación al objetivo: la tira quien lo lleva, con sus bonos, y si la falla recibe la condición (o el empujón). */
-export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fecha: number): Estado {
+/** ¿Está su salvación en una tarjeta aparte? */
+export const salvacionPedida = (e: Estado, ataqueId: string, efectoId: string) => !!e.registro?.some((y) => y.id === idSalvar(ataqueId, efectoId));
+
+/**
+ * Le pide la salvación al objetivo: la tira quien lo lleva, con sus bonos, y si la falla recibe la condición (o el empujón) y
+ * el daño ya tirado, `dano`, con sus defensas; si la supera, la mitad o nada, como diga el efecto.
+ */
+export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fecha: number, dano?: Tirada): Estado {
   const x = e.registro?.find((y) => y.id === ataqueId);
   if (x?.tipo !== 'tirada' || motivoSalvarEfecto(e, ataqueId, efectoId)) return e;
   const ef = x.efectos!.find((y) => y.id === efectoId)!, a = actorDe(e, x.objetivos![0])!;
   const { car, cd, alFallar } = ef.salvacion!, c = ef.condicion && condicionDe(ef.condicion), nombre = c ? defCondicion(c).nombre : '';
-  const falla: Consecuencia = c
+  const llega = (n: number): Consecuencia => (dano ? { dano: ajustarDano(a, n, ef.etiqueta, true).dano, partes: [{ ...(ef.etiqueta ? { tipo: ef.etiqueta } : {}), base: n }] } : {});
+  const bruto = dano ? Math.max(0, total(dano)) : 0;
+  const deja: Consecuencia = c
     ? { condiciones: { anadir: [nombre], detalle: { fuente: ef.nombre, desde: fecha, ...(x.quien ? { origen: x.quien } : {}) } }, cambios: [`Queda ${nombre}`] }
     : alFallar ? { cambios: [alFallar] } : {};
   return anotar(e, {
     id: idSalvar(ataqueId, efectoId), fecha, autor: x.autor, ...(x.quien ? { quien: x.quien } : {}), tipo: 'lanzamiento',
     lanzamiento: {
       // Es un golpe, no un conjuro: la Resistencia mágica no le da ventaja
-      rasgo: true, habilidadId: ef.id, nombre: ef.nombre, tipo: 'control', nivel: 0, nivelEspacio: 0, tiradas: [], salvacion: { car, cd: cd! },
-      objetivos: [{ personajeId: a.id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios: [], pendiente: { tipo: 'salvacion', car, cd: cd!, falla } }],
+      rasgo: true, habilidadId: ef.id, nombre: ef.nombre, tipo: 'control', nivel: 0, nivelEspacio: 0, salvacion: { car, cd: cd!, ...(ef.salvacion!.mitad ? { exito: 'mitad de daño' } : {}) },
+      tiradas: dano ? [{ tipo: 'dano', ...(ef.etiqueta ? { etiqueta: ef.etiqueta } : {}), tirada: dano }] : [],
+      objetivos: [{ personajeId: a.id, nombre: a.tipo === 'personaje' ? primerNombre(a.nombre) : a.nombre, cambios: [], pendiente: { tipo: 'salvacion', car, cd: cd!, falla: { ...llega(bruto), ...deja }, ...(dano && ef.salvacion!.mitad ? { supera: llega(Math.floor(bruto / 2)) } : {}) } }],
       ...(ef.empuje ? { empujeAlFallar: ef.empuje } : {}),
     },
   });
