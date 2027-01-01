@@ -592,7 +592,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
       <Cabecera
         l={l} p={p} titulo={<>{titulo}{tipoVisto && <small>{tipoVisto}</small>}{t.por === 'dm' && <em className="tj-por">Tirada por el Máster</em>}</>}
         icono={l.icono ? <span className="tj-tir-ic"><img src={l.icono} alt="" /></span> : objeto ? <span className="tj-tir-ic obj" title={objeto.nombre}><ImagenObjeto o={objeto} /></span> : undefined}
-        extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
+        extra={l.local ? <span className="tj-oculta">Oculta</span> : t.para ? <span className="tj-oculta">Privada · para {nombreDe(estado, t.para)}</span> : undefined}
       />
       <Resultado t={t} alcance={l.alcance} />
       {!l.local && <AtajosTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}
@@ -975,7 +975,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
     if (!f) return;
     const t = crearTirada({
       quien: pj?.id ?? QUIEN_DM, nombre: firma, estilo: estiloDe(pj), seleccion: f.seleccion, modificador: f.modificador,
-      ...(f.modo ? { modo: f.modo } : {}), ...(motivo ? { motivo } : {}), ...(esOculta ? { privada: true } : {}),
+      ...(f.modo ? { modo: f.modo } : {}), ...(motivo ? { motivo } : {}), ...(esOculta ? { privada: true } : paraValido ? { para: paraValido } : {}),
     });
     void tirarYAnotar(t);
   };
@@ -1007,9 +1007,9 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
         </div>
       )}
       {!soloChat && rol?.tipo === 'dm' && <PruebaCriatura oculta={oculta} />}
-      {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} />}
+      {!soloChat && pj && <PruebaHabilidad key={pj.id} p={pj} oculta={oculta} para={paraValido} />}
       {!soloChat && <SelectorModo deshabilitado={mirando} />}
-      <DestinoRegistro etiqueta="A quién va el mensaje" />
+      <DestinoRegistro etiqueta={soloChat ? 'A quién va el mensaje' : 'A quién va el mensaje o la tirada'} />
       <form className="chat-escribir" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <span className="tj-retrato pequeno" title={`Escribes como ${firma}`}><Imagen src={pj?.imagenUrl} alt="" siFalla={pj ? iniciales(pj.nombre) : 'DM'} /></span>
         <input
@@ -1033,7 +1033,7 @@ function BarraEscribir({ soloChat }: { soloChat: boolean }) {
   );
 }
 
-function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
+function PruebaHabilidad({ p, oculta, para }: { p: Personaje; oculta: boolean; para: string }) {
   const { estado, tirarYAnotar } = useCofre();
   const habilidades = useMemo(() => hoja(estado, p).habilidades, [estado, p]);
   const [elegida, setElegida] = useState<Habilidad | ''>('');
@@ -1048,7 +1048,7 @@ function PruebaHabilidad({ p, oculta }: { p: Personaje; oculta: boolean }) {
       await tirarYAnotar(crearTirada({
         quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
         ...tiradaDeValor(conSol(habilidades[elegida], conVista ? sol : null), NOMBRE_HAB[elegida]),
-        sinCritico: true, privada: oculta,
+        sinCritico: true, ...(oculta ? { privada: true } : para ? { para } : {}),
       }));
     } finally { setTirando(false); }
   };

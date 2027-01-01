@@ -16,7 +16,8 @@ import { equipoDe, objetosDeCategoria, type EleccionEquipo, type ItemEq } from '
 import { hoja } from './hoja';
 import { espaciosDe } from './conjuros';
 import { aplicarNivel, catalogoDe, clasesAlSubir, faltaEnNivel, gananciaDeNivel, pactoQueFalta, subirNivel } from './progresion';
-import type { Personaje } from './tipos';
+import type { Estado, Personaje } from './tipos';
+import { migrar } from './objetos';
 
 const todo = [clases, dotes, hechizos, objetos, opciones, razas, trasfondos].flatMap((x) => x as unknown as EntradaCompendio[]);
 const c24 = catalogoDe(todo, '2024');
@@ -263,6 +264,24 @@ describe('creador guiado', () => {
     expect(h.ataques.find((a) => a.indice === 0)?.objeto.nombre).toBe('Mace');
     // Sin armadura, Defense no suma: 10 + DES + escudo
     expect(h.ca.total).toBe(10 + h.mod.des + 2);
+  });
+
+  it('las fichas ya creadas con el escudo en la mano del arma se corrigen al cargar; con una antorcha, no (decisión 2027-01-01)', () => {
+    const pj = e0.personajes[0].id, otra = e0.personajes[1].id;
+    const objeto = (id: string, nombre: string, tipo: 'arma' | 'escudo' | 'equipable', dueno: string, indice: number) => ({
+      id, nombre, tipo, icono: 'shield', categoria: 'Armas', rareza: 'común', cantidad: 1, pesoKg: 1, valorPo: 1,
+      propietario: { tipo: 'personaje' as const, id: dueno }, ranuraEquipo: 'cuerpoACuerpo' as const, equipadoEn: { ranura: 'cuerpoACuerpo' as const, indice },
+    });
+    const guardado = { ...e0, objetos: [...e0.objetos.filter((o) => o.equipadoEn?.ranura !== 'cuerpoACuerpo'),
+      objeto('esc-1', 'Shield', 'escudo', pj, 0), objeto('maza-1', 'Mace', 'arma', pj, 1),
+      objeto('esc-2', 'Shield', 'escudo', otra, 0), objeto('ant-2', 'Torch', 'equipable', otra, 1)] } as Estado;
+    const e = migrar(guardado);
+    const en = (id: string) => e.objetos.find((o) => o.id === id)?.equipadoEn?.indice;
+    expect([en('maza-1'), en('esc-1')]).toEqual([0, 1]);
+    // Escudo y antorcha: no se toca lo puesto a propósito
+    expect([en('esc-2'), en('ant-2')]).toEqual([0, 1]);
+    // Ya corregida, se queda igual
+    expect(migrar(e).objetos).toEqual(e.objetos);
   });
 
   it('avisa por pestaña: habilidad repetida con el trasfondo, nombre y compra por puntos', () => {

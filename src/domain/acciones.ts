@@ -913,7 +913,8 @@ function reducir(e: Estado, a: Accion): Estado {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
       const x = anotarEfecto(e, conGolpeEspera(e, a.entrada));
       if (x === e) return e;
-      const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      // Una privada (el «Para» del registro) no cuenta para los récords: los demás no la han visto
+      const r = a.tirada.para ? x : { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
       // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
       return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
         ? trasFallar(golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id), a.entrada.id)

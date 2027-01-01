@@ -60,6 +60,11 @@ export interface Tirada {
   modificador: number;
   /** Solo la ve quien la tira (el DM tras la pantalla). */
   privada?: boolean;
+  /**
+   * Privada para alguien (el «Para» del registro, como un mensaje privado): solo la ven quien tira y ese personaje o
+   * «dm». El servidor no se la manda a nadie más y no cuenta para los récords. Decisión de la dueña, 2027-01-01.
+   */
+  para?: string;
   /** La ha tirado el Máster por ese personaje: consta en la tarjeta. */
   por?: 'dm';
   /** Para qué es: «Espada larga · ataque», «Poción de curación». */

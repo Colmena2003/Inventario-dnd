@@ -44,9 +44,9 @@ export type LineaChat = EntradaRegistro & { local?: boolean; destinatario?: stri
 /** El chat enseña mensajes, tiradas, tarjetas de habilidades y lanzamientos; las acciones de antes se ignoran. */
 export const seEnsena = (l: EntradaRegistro) => l.tipo === 'mensaje' || l.tipo === 'tirada' || l.tipo === 'habilidad' || l.tipo === 'lanzamiento' || l.tipo === 'aplicacion' || l.tipo === 'pedida';
 
-/** A quién va una entrada privada: un mensaje privado, o una tirada pedida solo para el DM. Null si es para todos. */
+/** A quién va una entrada privada: un mensaje o una tirada privados, o una tirada pedida solo para el DM. Null si es para todos. */
 export const privadaPara = (l: EntradaRegistro): string | null =>
-  (l.tipo === 'mensaje' ? l.para ?? null : l.tipo === 'pedida' && l.oculta ? QUIEN_DM : null);
+  (l.tipo === 'mensaje' ? l.para ?? null : l.tipo === 'tirada' ? l.tirada.para ?? null : l.tipo === 'pedida' && l.oculta ? QUIEN_DM : null);
 
 /** Lo privado solo lo ven quien lo escribe y a quien va. `yo`: el id del personaje de este navegador o «dm». */
 export const puedeVer = (l: EntradaRegistro, yo?: string) => { const para = privadaPara(l); return !para || para === yo || l.quien === yo; };

@@ -264,7 +264,7 @@ export const VERSION_MODELO = 10;
 export function migrar(guardado: Estado): Estado {
   const original = normalizar(guardado);
   const version = original.version ?? 2;
-  if (version >= VERSION_MODELO) return racionesComoComida(brazalesAparte(original));
+  if (version >= VERSION_MODELO) return escudoEnLaOtraMano(racionesComoComida(brazalesAparte(original)));
   let e = original;
   if (version < 3) e = saciedadDe0a7(e);
   if (version < 5) e = velocidadEnPies(e);
@@ -277,7 +277,7 @@ export function migrar(guardado: Estado): Estado {
   // La 10 pasa a pies todas las distancias: sentidos, alcances de conjuros y distancias de armas
   if (version < 10) e = distanciasEnPies(e);
   // La 6 añade bolsas (contenedor, dentroDe, privadaPara, ocultoPara): todo es opcional y lo anterior vale tal cual
-  return racionesComoComida(brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) })));
+  return escudoEnLaOtraMano(racionesComoComida(brazalesAparte(repararContenedores({ ...e, version: VERSION_MODELO, objetos: e.objetos.map((o) => ({ ...o, tipo: inferirTipo(o) })) }))));
 }
 
 /**
@@ -291,6 +291,23 @@ function brazalesAparte(e: Estado): Estado {
   return { ...e, objetos: e.objetos.map((o) => (!mover(o) ? o : {
     ...o, ranuraEquipo: 'brazales', ...(o.equipadoEn?.ranura === 'guantes' ? { equipadoEn: { ranura: 'brazales', indice: 0 } } : {}),
   })) };
+}
+
+/**
+ * Hasta el 2026-12-31 el creador ponía el escudo del clérigo o el paladín de 2024 («Shield, Mace») en la mano del arma
+ * (el primer hueco de «Cuerpo a cuerpo») y el arma en la otra: la ficha se quedaba sin ataque cuerpo a cuerpo. Se cambian
+ * de mano solo cuando es exactamente eso (escudo en la mano del arma y un arma en la otra, del mismo personaje); con una
+ * antorcha u otra cosa en la otra mano no se toca. Decidido por la dueña el 2027-01-01. Sin versión nueva, como los brazales.
+ */
+function escudoEnLaOtraMano(e: Estado): Estado {
+  const en = (o: Objeto, i: number) => o.equipadoEn?.ranura === 'cuerpoACuerpo' && o.equipadoEn.indice === i && o.propietario.tipo === 'personaje';
+  const cambiar = new Set<string>();
+  for (const escudo of e.objetos.filter((o) => o.tipo === 'escudo' && en(o, 0))) {
+    const arma = e.objetos.find((o) => o.tipo === 'arma' && en(o, 1) && mismoPropietario(o.propietario, escudo.propietario));
+    if (arma) { cambiar.add(escudo.id); cambiar.add(arma.id); }
+  }
+  if (!cambiar.size) return e;
+  return { ...e, objetos: e.objetos.map((o) => (cambiar.has(o.id) ? { ...o, equipadoEn: { ...o.equipadoEn!, indice: o.tipo === 'escudo' ? 1 : 0 } } : o)) };
 }
 
 const SIN_MONEDAS = { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 };

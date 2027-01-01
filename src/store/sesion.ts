@@ -225,9 +225,10 @@ export function useSesion(): Sesion {
   }, []);
   const difundir = useCallback((t: Tirada) => {
     apuntarTirada(t);
-    if (!t.privada) sala.current?.difundirTirada(t);
+    // Las privadas para alguien tampoco ruedan en las demás pantallas: el resultado le llega en el registro
+    if (!t.privada && !t.para) sala.current?.difundirTirada(t);
     // A la otra ventana de este navegador (dos pantallas) no le llegan por el servidor las ocultas ni las de una campaña local
-    if (t.privada || !sala.current) decirVentanas({ que: 'tirada', t });
+    if (t.privada || t.para || !sala.current) decirVentanas({ que: 'tirada', t });
   }, [apuntarTirada]);
 
   // Tiradas ocultas de este navegador: son de la campaña abierta, no pasan a la siguiente

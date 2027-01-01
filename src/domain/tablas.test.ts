@@ -81,6 +81,16 @@ describe('lo secreto no llega a quien no debe', () => {
     expect(filasPara(filas, { esDm: true, personajes: [] }).some((f) => f.id === 'p1')).toBe(true);
   });
 
+  it('una tirada con «Para: Solo el DM» solo llega a quien tira y al DM, y no cuenta para los récords (decisión 2027-01-01)', () => {
+    const tirada = { id: 't-priv', fecha: 1, quien: dueno, nombre: 'x', estilo: { color: '#ffffff', tinta: '#000000', acabado: 'mate' as const }, dados: [{ tipo: 'd20' as const, valor: 17 }], modificador: 3, motivo: 'Sigilo', para: 'dm' };
+    const e = aplicarAccion(e0, accion({ tipo: 'anotar-tirada', entrada: { id: 'p2', fecha: 1, autor: 'x', quien: dueno, tipo: 'tirada', tirada }, tirada }, dm));
+    const filas = repartir(e);
+    expect(filasPara(filas, { esDm: false, personajes: [otro] }).some((f) => f.id === 'p2')).toBe(false);
+    expect(filasPara(filas, { esDm: false, personajes: [dueno] }).some((f) => f.id === 'p2')).toBe(true);
+    expect(filasPara(filas, { esDm: true, personajes: [] }).some((f) => f.id === 'p2')).toBe(true);
+    expect(e.records).toEqual(e0.records);
+  });
+
   it('el bestiario por niveles y las notas del DM solo para el DM', () => {
     const base = { nombre: 'Gnoll', actitud: 'agresiva' as const, habilidades: [], botin: [], ca: 15, notasDm: 'Es el traidor' };
     let e = aplicarAccion(e0, accion({ tipo: 'crear-criatura', datos: { ...base, acceso: 'limitado' } }, dm));
