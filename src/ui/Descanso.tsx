@@ -3,11 +3,11 @@
 // gasta cada personaje. Se abre desde la ficha, la hoguera de la barra de retratos y la despensa.
 
 import { useMemo, useState } from 'react';
-import { dadosGolpeDe, MIN_POR_DADO, prepararDescanso, type Caras, type Descanso, type GastoDados } from '../domain/descanso';
+import { dadosGolpeDe, MIN_POR_DADO, nombreEnDescanso, prepararDescanso, type Caras, type Descanso, type GastoDados } from '../domain/descanso';
 import { edicionDe, edicionPj, nombreEdicion } from '../domain/ediciones';
 import { usa } from '../domain/herramientas';
 import { hoja } from '../domain/hoja';
-import { primerNombre, SACIEDAD_DESCANSO_LARGO } from '../domain/reglas';
+import { SACIEDAD_DESCANSO_LARGO } from '../domain/reglas';
 import { useCofre, type ResultadoDescanso } from '../store/cofre';
 import { reglasMesaDe, textoDescanso } from '../domain/reglasMesa';
 import { useAvisar } from './avisos';
@@ -51,7 +51,7 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
 
   const edicion = edicionDe(estado);
   const hambre = usa(estado, 'hambre');
-  const nombre = (id: string) => primerNombre(estado.personajes.find((p) => p.id === id)?.nombre ?? '');
+  const nombre = (id: string) => { const p = estado.personajes.find((x) => x.id === id); return p ? nombreEnDescanso(estado, p) : ''; };
   // Vista previa sin gastar dados: los números al azar salen al confirmar
   const vista = useMemo(() => prepararDescanso(estado, elegidos, tipo, {}, () => 0.5, () => 1), [estado, elegidos, tipo]);
   const personajes = inicial.ids ? estado.personajes.filter((p) => inicial.ids!.includes(p.id)) : estado.personajes;
@@ -91,7 +91,7 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
             const max = h.pvMax.total;
             const dentro = elegidos.includes(p.id);
             const bloqueo = vista.bloqueados.find((b) => b.id === p.id);
-            const lineas = vista.textos.filter((t) => t.startsWith(`${primerNombre(p.nombre)}:`)).map((t) => t.slice(t.indexOf(':') + 2));
+            const lineas = vista.textos.filter((t) => t.startsWith(`${nombreEnDescanso(estado, p)}:`)).map((t) => t.slice(t.indexOf(':') + 2));
             const propio = !sinPermiso({ personajeId: p.id });
             const gasto = gastos[p.id] ?? {};
             // Cada personaje con su edición (el mínimo por dado cambia)
@@ -102,7 +102,7 @@ export function DialogoDescanso({ inicial, onCerrar }: { inicial: { tipo: Descan
                 <label className="desc-quien">
                   <input type="checkbox" checked={dentro} onChange={() => alternar(p.id)} aria-label={`${p.nombre} descansa`} />
                   <span className="desc-color" style={{ background: p.color }} />
-                  <span className="desc-nombre">{primerNombre(p.nombre)}</span>
+                  <span className="desc-nombre">{nombreEnDescanso(estado, p)}</span>
                 </label>
                 <div className="desc-pv">
                   <BarraVida actual={Math.min(p.pvActual, max)} max={max} temp={p.pvTemporales ?? 0} alto={8} etiqueta={`PV de ${p.nombre}`} />
