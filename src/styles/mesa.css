@@ -1287,6 +1287,16 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .lienzo.compacto .est-resumen { flex: none; }
 .lienzo.compacto .est-tarjetas { height: auto; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)) !important; }
 .lienzo.compacto .est-graficos { flex: none; grid-template-columns: minmax(0, 1fr); }
+/* «¿Quién tira?»: las tablas, una debajo de otra; de dos en dos no cabía el último personaje */
+.lienzo.compacto .est-quien-tira { flex: none; display: flex; flex-direction: column; }
+.lienzo.compacto .est-quien-tira > * { flex: none; min-width: 0; }
+.lienzo.compacto .est-tabla-scroll { overflow-x: auto; }
+/* «Desglose»: cuatro columnas aquí dejaban las habilidades sin su número */
+.lienzo.compacto .est-detalle { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lienzo.compacto .est-detalle .col { overflow: visible; }
+/* La ficha grande de un objeto: la imagen cede sitio al texto */
+.lienzo.compacto .vo-arte { width: 38%; }
+.lienzo.compacto .vo-imagen { width: 100%; height: auto; aspect-ratio: 1; }
 
 /* Móvil y tableta: las ventanas que no son .dialogo también caben en el lienzo compacto. */
 .lienzo.compacto :is(.panel.lz, .bmo-ventana) { max-width: calc(100% - 16px); box-sizing: border-box; }
@@ -1321,7 +1331,6 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   /* Los campos anchos (rareza, icono, descripción), en su propia línea: encogidos, se salían por la derecha */
   .lienzo.compacto .ed-rejilla > :is([style*='span 4'], [style*='span 5'], [style*='span 6'], [style*='span 8']) { flex-basis: 100%; }
   .lienzo.compacto .habs-pj { grid-template-columns: minmax(0, 1fr); }
-  .lienzo.compacto .est-tabla-scroll { overflow-x: auto; }
   .lienzo.compacto .ed-cab { flex-wrap: wrap; gap: 4px 14px; padding-right: 48px; }
   .lienzo.compacto .ed-cab .ibtn { position: absolute; right: 14px; top: 14px; }
   .lienzo.compacto .ed-cab h2 { font-size: 22px; }
@@ -1335,12 +1344,21 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto .cw-progreso li:not(.actual) .cw-prog-nombre, .lienzo.compacto .cw-lateral { display: none; }
   .lienzo.compacto .cw-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .lienzo.compacto .cw-cuerpo.solo { overflow: hidden auto; }
+  .lienzo.compacto .est-vistas { gap: 6px; }
+  .lienzo.compacto .est-vistas > button { height: 38px; padding: 0 10px; font-size: 14px; }
   /* Las vistas de las fichas, apiladas */
   .lienzo.compacto :is(.est-quien-tira, .est-equipo, .est-detalle, .est-hex) { flex: none; display: flex; flex-direction: column; align-items: stretch; }
   .lienzo.compacto :is(.est-quien-tira, .est-equipo) > * { flex: none; min-width: 0; overflow-x: auto; }
   .lienzo.compacto .est-comparativa { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
   .lienzo.compacto .est-detalle { padding: 16px; gap: 20px; }
   .lienzo.compacto .eq-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  /* La ficha grande de un objeto: se desplaza el texto entero, con sus botones */
+  .lienzo.compacto .dialogo.vo { gap: 18px; padding-block: 24px 18px; }
+  .lienzo.compacto .vo-arte { width: 26%; }
+  .lienzo.compacto .vo-texto { min-height: 0; overflow: hidden auto; }
+  .lienzo.compacto .vo-detalles { flex: none; overflow: visible; padding-right: 0; }
+  .lienzo.compacto .vo-nombre { font-size: 28px; }
+  .lienzo.compacto .vo-pie { flex-wrap: wrap; }
   /* El cofre de botín: dibujo arriba y datos debajo */
   .lienzo.compacto .co-cab { flex-direction: column; align-items: stretch; gap: 12px; }
   .lienzo.compacto .co-dibujo { width: 100%; height: 110px; }
@@ -1355,5 +1373,20 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
 }
 .mesa-pantalla-cerrar { display: inline-flex; align-items: center; gap: 8px; height: 40px; white-space: nowrap; }
+.mesa-pantalla-cerrar b { font-weight: inherit; }
+/* En el móvil de pie la barra no cabía: Buscar y Ajustes quedaban fuera de la pantalla */
+/* Y la imagen de un objeto, pequeña y arriba: al lado no dejaba ver el texto ni los botones */
+@media (max-width: 620px) {
+  .lienzo.compacto .dialogo.vo { flex-direction: column; }
+  .lienzo.compacto .vo-arte { width: 100%; flex-direction: row; justify-content: flex-start; }
+  .lienzo.compacto .vo-imagen { width: 132px; flex: none; }
+  .lienzo.compacto .vo-imagen-acc { flex-wrap: wrap; justify-content: flex-start; padding-right: 40px; }
+}
+@media (max-width: 620px) {
+  .lienzo.compacto .mesa-pantalla-cerrar { width: 44px; padding: 0; justify-content: center; }
+  .lienzo.compacto .mesa-pantalla-cerrar b, .lienzo.compacto .mesa-top .sync-t { display: none; }
+  .lienzo.compacto .mesa-top .top-dcha { gap: 8px; }
+  .lienzo.compacto .mesa-top .buscar { flex: 1 1 90px; }
+}
 .cb-nuevo { margin: 0 14px 8px; height: 34px; padding: 0 8px; font: 15px var(--f-texto); color: var(--t-eedcb0); background: #0b0907; border: 1px solid #4a3c26; }
 @media (pointer: coarse) { .cb-nuevo { height: 44px; } }

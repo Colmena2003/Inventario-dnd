@@ -79,6 +79,24 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['móvil', 390, 8
     await seVeEntera(page.getByRole('dialog', { name: 'Botín y tiendas' }));
     await page.reload();
 
+    // Una pantalla del Máster: su barra de arriba cabe, y las tablas llegan hasta el último personaje
+    await riel.getByRole('button', { name: 'Más del Máster' }).click();
+    await page.locator('.mesa-riel-menu').getByRole('menuitem', { name: /^Fichas/ }).or(page.locator('.mesa-riel-menu').getByRole('button', { name: /^Fichas/ })).first().click();
+    await seVeEntera(page.locator('.mesa-top').getByRole('button', { name: 'Volver al tablero' }));
+    await seVeEntera(page.locator('.mesa-top .rbtn').last());
+    await page.getByRole('button', { name: /Quién tira/ }).click();
+    await page.locator('.est-tabla').first().locator('tbody tr').first().locator('td').last().scrollIntoViewIfNeeded();
+    await seVeEntera(page.locator('.est-tabla').first().locator('tbody tr').first().locator('td').last());
+    await page.reload();
+
+    // Las herramientas de la campaña: ninguna carta cortada por la derecha
+    await riel.locator('.ajustes button').first().click();
+    await page.getByRole('button', { name: /Herramientas de la campaña/ }).click();
+    const cartas = page.locator('.herr');
+    await expect(cartas).toBeVisible();
+    expect(await cartas.evaluate((x) => x.scrollWidth - x.clientWidth)).toBeLessThanOrEqual(1);
+    await page.reload();
+
     // El menú de una escena
     await page.getByRole('button', { name: 'Escenas', exact: true }).click();
     await page.getByRole('button', { name: 'Opciones de Prado del castillo' }).click();

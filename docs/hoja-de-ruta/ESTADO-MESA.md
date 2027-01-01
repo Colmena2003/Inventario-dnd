@@ -58,6 +58,13 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-01 · Ronda 96 del repaso general: botones que no se alcanzaban.** Recorrido automático de las ventanas de la Mesa a 390, 844 y
+  1180 px, midiendo qué queda cortado sin poder desplazarse. En el registro, `.rs-registro > .hab-editor` no se desplazaba y «Añadir»
+  quedaba fuera también a 1920. `ListaMenu` (`Menu.tsx`): el menú de un botón se corre a los lados si se sale y desplaza lo que lo
+  rodea hasta verse entero. En compacto: la barra `.mesa-top` a 390 (sin textos), `.dialogo.vo` con la imagen arriba, las tablas
+  de `.est-quien-tira` apiladas, `.est-detalle` en dos columnas y `.herr-cartas` con las columnas que quepan. Casos nuevos en
+  `mesa-movil.e2e.ts` y `mesa-hoja.e2e.ts`. Sin SQL.
+
 - **2026-12-30 · La hoja del tablero, pulida** (rama `mesa/pulir-hoja`, sin SQL; encargo de la dueña: «pule este ultimo trabajo sobre la ficha mini de personaje»).
   - Bloque reducido: nombre entero (recortado a 230 px), cuenta también la iniciativa que espera el combate (`porTirarDe`, `HojasMesa.tsx`) y, con el teclado, el foco
     lo sigue. La fila sale de `.hm-capa` y va por debajo de los cajones: en tableta tapaba el panel del Grupo. Hoja y bloque asoman con una animación de 0,16 s.

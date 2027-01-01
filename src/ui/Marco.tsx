@@ -159,7 +159,7 @@ export function BotonSync({ onParty }: { onParty: () => void }) {
   return (
     <button type="button" className={`sync ${sync.conexion}`} onClick={onParty} title={textoConexion(sync)} aria-label={`Party compartida: ${textoConexion(sync)}${sync.codigo ? `, código ${sync.codigo}` : ''}`}>
       <span className="sync-punto" aria-hidden="true" />
-      {sync.codigo ?? 'Local'}
+      <span className="sync-t">{sync.codigo ?? 'Local'}</span>
     </button>
   );
 }
