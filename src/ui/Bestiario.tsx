@@ -37,6 +37,7 @@ import { TallerCriatura } from './criatura/TallerCriatura';
 import { Imagen, ImagenRetrato, RetratoFicha } from './Imagen';
 import { ventanaDiferida } from './pantallaDiferida';
 import { norm, sinAcentos } from '../domain/texto';
+import { useAbrirImagen } from './archivoImagen';
 
 // El creador de personajes solo se carga al pulsar «Con el asistente»
 const Creador = ventanaDiferida('el creador', () => import('./creador/Creador').then((m) => m.Creador));
@@ -219,7 +220,8 @@ const DETALLES: [keyof Criatura, string][] = [
 ];
 
 function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: Libro; onCerrar: () => void; onEditar: () => void }) {
-  const { estado, rol, registrarEncuentro, guardarCriatura, prepararImagen } = useCofre();
+  const { estado, rol, registrarEncuentro, guardarCriatura } = useCofre();
+  const abrirImagen = useAbrirImagen();
   const [exportar, setExportar] = useState(false);
   const esDm = rol?.tipo === 'dm';
   const mira = rol?.tipo === 'espectador';
@@ -228,9 +230,14 @@ function FichaCriatura({ c, libro, onCerrar, onEditar }: { c: Criatura; libro: L
   const fichero = useRef<HTMLInputElement>(null);
   useEscape(onCerrar);
 
+  // Lo que cambie de la criatura mientras sube la imagen no se pisa
+  const viva = useRef(c);
+  viva.current = c;
   const imagen = async (f: File | undefined) => {
     if (!f) return;
-    const r = guardarCriatura({ ...c, imagenUrl: await prepararImagen(f) }, c.id);
+    const url = await abrirImagen(f);
+    if (!url) return;
+    const r = guardarCriatura({ ...viva.current, imagenUrl: url }, c.id);
     if (!r.ok) avisar(r.motivo, true);
   };
   const px = c.px ?? pxPorDesafio(c.desafio);
@@ -433,7 +440,8 @@ function ExportarCriatura({ c, onCerrar }: { c: Criatura; onCerrar: () => void }
 function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
   inicial?: Criatura; libro: Libro; onCerrar: () => void; onGuardada: (id: string) => void; onEliminada: () => void;
 }) {
-  const { estado, actor, rol, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
+  const { estado, actor, rol, guardarCriatura, eliminarCriatura } = useCofre();
+  const abrirImagen = useAbrirImagen();
   const avisar = useAvisar();
   const [c, setC] = useState<Datos>(() => (inicial ? structuredClone(inicial) : criaturaVacia()));
   const [error, setError] = useState<string | null>(null);
@@ -568,7 +576,7 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
               <Imagen src={c.imagenUrl} alt="" siFalla={<><Icono d={UI.camara} size={28} />Subir imagen</>} />
             </button>
             {c.imagenUrl && <button type="button" className="enlace" onClick={() => cambiar({ imagenUrl: undefined })}>Quitar imagen</button>}
-            <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiar({ imagenUrl: await prepararImagen(f) }); }} />
+            <input ref={fichero} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const url = f && await abrirImagen(f); if (url) cambiar({ imagenUrl: url }); }} />
             <span className="k">Así se verá</span>
             <Carta c={{ ...c, nombre: c.nombre || 'Sin nombre', id: inicial?.id ?? '', creada: 0, actualizada: 0 }} onAbrir={() => {}} />
           </aside>

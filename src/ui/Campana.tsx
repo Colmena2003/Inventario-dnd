@@ -7,6 +7,7 @@ import { NOMBRE_MAX, PREMISA_MAX, type DatosCampana } from '../domain/campanas';
 import { herramientasDe, mismasHerramientas } from '../domain/herramientas';
 import type { Party } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
+import { CuotaLlena } from '../domain/imagenes';
 import { useEscape } from './Dialogos';
 import { useCerrarSinPerder } from './preguntar';
 import { SelectorHerramientas } from './Herramientas';
@@ -62,10 +63,19 @@ export function CamposCampana({ datos, onCambio, semilla, subir = (f) => reducir
   const fichero = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const poner = <K extends keyof DatosCampana>(k: K, v: DatosCampana[K]) => onCambio({ ...datos, [k]: v });
+  const [error, setError] = useState<string | null>(null);
+  // Mientras sube la portada se puede seguir escribiendo: al llegar se pone sobre lo último, no sobre lo que había
+  const vivos = useRef({ datos, onCambio });
+  vivos.current = { datos, onCambio };
   const elegirImagen = async (f: File | undefined) => {
     if (!f) return;
-    setSubiendo(true);
-    try { poner('imagenUrl', await subir(f)); } finally { setSubiendo(false); }
+    setSubiendo(true); setError(null);
+    try {
+      const imagenUrl = await subir(f);
+      vivos.current.onCambio({ ...vivos.current.datos, imagenUrl });
+    } catch (e) {
+      setError(e instanceof CuotaLlena ? e.message : `«${f.name}» no se puede abrir como imagen. Prueba con PNG, JPG o WebP`);
+    } finally { setSubiendo(false); }
   };
   return (
     <div className="camp-campos">
@@ -76,6 +86,7 @@ export function CamposCampana({ datos, onCambio, semilla, subir = (f) => reducir
         </button>
         {datos.imagenUrl && <button type="button" className="camp-quitar" onClick={() => poner('imagenUrl', undefined)}>Quitar portada</button>}
         <input ref={fichero} type="file" accept="image/*" hidden onChange={(e) => { void elegirImagen(e.target.files?.[0]); e.target.value = ''; }} />
+        {error && <p className="ed-error" role="alert">{error}</p>}
       </div>
       <div className="camp-textos">
         <label className="camp-campo">

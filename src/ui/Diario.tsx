@@ -18,6 +18,7 @@ import { Esquinas, Icono, PantallaVacia } from './piezas';
 import { preguntar } from './preguntar';
 import { CampoLista } from './CampoLista';
 import { norm, sinAcentos } from '../domain/texto';
+import { useAbrirImagen } from './archivoImagen';
 
 const nuevoDoc = (): Documento => ({ id: crypto.randomUUID(), titulo: '', texto: '', compartido: 'nadie', creado: 0, actualizado: 0 });
 
@@ -174,7 +175,8 @@ function textoCompartido(d: Documento, pjs: { id: string; nombre: string }[], la
 
 /** El formulario del DM (documentos) y de los jugadores (sus notas: `pj`). */
 function Editor({ inicial, quien, pj, onCerrar }: { inicial: Documento; quien: string; pj: string | null; onCerrar: (id?: string) => void }) {
-  const { estado, guardarDocumento, borrarDocumento, prepararImagen } = useCofre();
+  const { estado, guardarDocumento, borrarDocumento } = useCofre();
+  const abrirImagen = useAbrirImagen();
   const avisar = useAvisar();
   const [antes] = useState(() => (aMedias?.quien === quien && aMedias.inicial.id === inicial.id ? aMedias : null));
   const [d, setD] = useState<Documento>(antes?.d ?? inicial);
@@ -201,7 +203,9 @@ function Editor({ inicial, quien, pj, onCerrar }: { inicial: Documento; quien: s
   const imagen = async (f: File | undefined) => {
     if (!f) return;
     setSubiendo(true);
-    try { poner({ imagenUrl: await prepararImagen(f, 1600) }); } finally { setSubiendo(false); }
+    const url = await abrirImagen(f, 1600);
+    setSubiendo(false);
+    if (url) poner({ imagenUrl: url });
   };
   const guardar = () => {
     let tabla: Documento['tabla'];

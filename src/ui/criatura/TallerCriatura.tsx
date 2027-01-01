@@ -39,6 +39,7 @@ import { IconoCriatura, nombreCar, SECCIONES, seccionDe, type SeccionCriatura } 
 import '../../styles/criatura.css';
 import { Imagen } from '../Imagen';
 import { norm, sinAcentos } from '../../domain/texto';
+import { useAbrirImagen } from '../archivoImagen';
 
 type Datos = Omit<Criatura, 'id' | 'creada' | 'actualizada'>;
 type Pestana = 'general' | 'caracteristicas' | 'defensas' | 'acciones' | 'pasivas' | 'recursos' | 'conjuros' | 'botin';
@@ -67,7 +68,7 @@ function conTextos(c: Datos): Datos {
 export function TallerCriatura({ criaturaId, instanciaId, onCerrar, onEliminada, onCreada }: {
   criaturaId?: string; instanciaId?: string; onCerrar: () => void; onEliminada?: () => void; onCreada?: (id: string) => void;
 }) {
-  const { estado, guardarCriatura, eliminarCriatura, prepararImagen } = useCofre();
+  const { estado, guardarCriatura, eliminarCriatura } = useCofre();
   const avisar = useAvisar();
   const inicial = criaturaId ? (estado.bestiario ?? []).find((x) => x.id === criaturaId) : undefined;
   const [id, setId] = useState(criaturaId);
@@ -158,7 +159,7 @@ export function TallerCriatura({ criaturaId, instanciaId, onCerrar, onEliminada,
               ))}
             </nav>
             <div className="tc-panel" role="tabpanel">
-              {pestana === 'general' && <PestanaGeneral c={c} cambiar={cambiar} prepararImagen={prepararImagen} />}
+              {pestana === 'general' && <PestanaGeneral c={c} cambiar={cambiar} />}
               {pestana === 'caracteristicas' && <PestanaCaracteristicas c={c} cambiar={cambiar} />}
               {pestana === 'defensas' && <PestanaDefensas c={c} cambiar={cambiar} />}
               {pestana === 'acciones' && <PestanaAcciones c={c} foco={foco} setFoco={setFoco} fijar={fijarHab} quitar={quitarHab} anadir={anadir} />}
@@ -193,7 +194,8 @@ function Bloque({ titulo, nota, children }: { titulo: string; nota?: string; chi
   );
 }
 
-function PestanaGeneral({ c, cambiar, prepararImagen }: PropsPestana & { prepararImagen: (f: File) => Promise<string> }) {
+function PestanaGeneral({ c, cambiar }: PropsPestana) {
+  const abrirImagen = useAbrirImagen();
   const fichero = useRef<HTMLInputElement>(null);
   const token = useRef<HTMLInputElement>(null);
   const p = { c, cambiar };
@@ -239,7 +241,7 @@ function PestanaGeneral({ c, cambiar, prepararImagen }: PropsPestana & { prepara
                 {c[k] ? <img src={c[k]} alt="" /> : <><Icono d={UI.camara} size={24} />Subir</>}
               </button>
               {c[k] && <button type="button" className="enlace" onClick={() => cambiar({ [k]: undefined } as Partial<Datos>)}>Quitar</button>}
-              <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiar({ [k]: await prepararImagen(f) } as Partial<Datos>); }} />
+              <input ref={ref} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const url = f && await abrirImagen(f); if (url) cambiar({ [k]: url } as Partial<Datos>); }} />
             </div>
           ))}
         </div>

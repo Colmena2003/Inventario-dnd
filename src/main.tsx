@@ -7,6 +7,7 @@ import { CofreProvider } from './store/cofre';
 import { aplicarTemaGuardado } from './ui/Configuracion';
 import { CuotaLlena } from './domain/imagenes';
 import { vigilarImagenes } from './ui/Imagen';
+import { vigilarArchivosSueltos } from './ui/soltarArchivos';
 import { protegerDelTraductor } from './ui/traductor';
 import './styles/cifras.css';
 import './styles/tema.css';
@@ -50,6 +51,7 @@ protegerDelTraductor();
 aplicarTemaGuardado();
 vigilarVersionNueva();
 vigilarImagenes();
+vigilarArchivosSueltos();
 // Una subida frenada por la cuota ya ha avisado en el pie (store/areas/ficha.ts): no es un fallo de la app
 window.addEventListener('unhandledrejection', (e) => { if (e.reason instanceof CuotaLlena) e.preventDefault(); });
 

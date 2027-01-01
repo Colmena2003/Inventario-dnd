@@ -51,6 +51,7 @@ import { AyudaAgotamiento } from './Agotamiento';
 import { Imagen } from './Imagen';
 import { SinPersonajes } from './SinPersonajes';
 import { EntradaNumero } from './EntradaNumero';
+import { useAbrirImagen } from './archivoImagen';
 
 // Pone la ficha al día con el compendio (rasgos de subclase separados, conjuros siempre preparados): va con el creador
 const FichaAlDia = lazy(() => import('./creador/FichaAlDia').then((m) => ({ default: m.FichaAlDia })));
@@ -456,7 +457,8 @@ function PuntosDeGolpe({ p, h, avisar }: { p: Personaje; h: Hoja; avisar: Avisar
 const claseVel = (h: Hoja) => (h.velocidad.caminar.total < h.velocidad.caminar.base ? 'baja' : h.velocidad.caminar.total > h.velocidad.caminar.base ? 'sube' : '');
 
 export function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: string }) {
-  const { estado, rol, cambiarImagen, prepararImagen } = useCofre();
+  const { estado, rol, cambiarImagen } = useCofre();
+  const abrirImagen = useAbrirImagen();
   const sintonia = useSintonia();
   const doble = useDobleClic();
   const { props } = useInteraccion(busqueda, sintonia);
@@ -514,7 +516,7 @@ export function Equipo({ p, h, busqueda }: { p: Personaje; h: Hoja; busqueda: st
       )}
       <input
         ref={fichero} type="file" accept="image/*" hidden
-        onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) cambiarImagen(p.id, await prepararImagen(f)); }}
+        onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; const url = f && await abrirImagen(f); if (url) cambiarImagen(p.id, url); }}
       />
 
       <div className="equipo-izq">{IZQ.map(([r, ic]) => ranura(r, 0, ic))}</div>
