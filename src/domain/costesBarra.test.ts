@@ -52,6 +52,25 @@ describe('costes de la barra', () => {
   });
 });
 
+describe('incapacitado', () => {
+  // Paralyzed 2024: «You have the Incapacitated condition»; Incapacitated 2024: «You can't take any action, Bonus Action,
+  // or Reaction»; 2014: «An incapacitated creature can't take actions or reactions»
+  const con = (e: Estado, condicion: string) => ({ ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, condiciones: [condicion] } : p)) });
+  it('paralizada (Hold Person) o aturdida, en combate se le oscurece todo; derribada, no', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const e = { ...combate(), party: { ...e0.party, reglas: { ...e0.party.reglas, edicion: ed } } } as Estado;
+      expect(sinPagar(costesArma(con(e, 'paralizado'), pj1.id))).toBe(true);
+      expect(sinPagar(costesHabilidad(con(e, 'aturdido'), pj1.id, { coste: 'Acción adicional' }))).toBe(true);
+      expect(sinPagar(costesHabilidad(con(e, 'paralizado'), pj1.id, { coste: '1 reacción' }))).toBe(true);
+      expect(sinPagar(costesArma(con(e, 'derribado'), pj1.id))).toBe(false);
+      expect(sinPagar(costesArma(con(e, 'paralizado'), pj2.id))).toBe(false);
+    }
+  });
+  it('fuera de combate no se oscurece', () => {
+    expect(sinPagar(costesArma(con(e0, 'paralizado'), pj1.id))).toBe(false);
+  });
+});
+
 describe('Ataque extra y acciones comunes por edición (paso 3)', () => {
   const conRasgo = (e: Estado, nombre: string): Estado =>
     ({ ...e, personajes: e.personajes.map((p) => (p.id === pj1.id ? { ...p, habilidades: [...(p.habilidades ?? []), { id: `h-${nombre}`, nombre }] } : p)) });
