@@ -17,7 +17,9 @@ import { useCofre } from '../store/cofre';
 import { useObjetivo } from '../store/objetivo';
 import { useAvisar } from './avisos';
 import { Capa } from './Capa';
-import { estadoVida, TIPOS_DANO } from './vidaCombate';
+import { TIPOS_DANO } from './vidaCombate';
+import { modoVida } from '../domain/vidaToken';
+import { reglasMesaDe } from '../domain/reglasMesa';
 import { useEscape } from './Dialogos';
 import { estiloTipoDano, IconoLinea } from './iconosFicha';
 import { Esquinas } from './piezas';
@@ -81,6 +83,7 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { 
   const avisar = useAvisar();
   useEscape(onCerrar);
   const esDm = rol?.tipo === 'dm';
+  const reglas = reglasMesaDe(estado);
   const base = total(t);
   const cura = modo === 'cura';
   // Un daño de varios tipos se aplica por tipos: cada uno con su cantidad y sus defensas
@@ -185,7 +188,10 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { 
           {actores.map((a) => {
             const sel = elegidos.has(a.id);
             const p = sel ? previa(estado, a.id, cuantoA(a.id), { cura, tipoDano: tipo || undefined, partes: partesA(a.id), respondeA }) : null;
-            const verPv = esDm || a.tipo === 'personaje';
+            // De una criatura, el jugador ve lo que dejan las reglas de mesa: con «solo la barra» o «nada», ni cómo quedaría
+            // (probando cantidades se sacaban sus PV exactos); sin las defensas a la vista, tampoco si resiste
+            const verPv = modoVida(reglas.vidaMonstruos, { esDm, esPersonaje: a.tipo === 'personaje' }) === 'cifras';
+            const verDefensas = esDm || a.tipo === 'personaje' || reglas.defensasMonstruos === 'visibles';
             const tras = p ? (cura ? Math.min(a.pvMax, a.pvActual + p.hecho) : Math.max(0, a.pvActual - Math.max(0, p.hecho - colchon(a)))) : null;
             return (
               <li key={a.id} className={`${a.tipo} ${sel ? 'on' : ''}`}>
@@ -202,8 +208,10 @@ function DialogoAplicar({ t, respondeA, modo, objetivos, directo, onCerrar }: { 
                     title="Supera la salvación: recibe la mitad" onClick={() => setMitad((s) => conmutar(s, a.id))}>½</button>
                 )}
                 <span className="apl-previa">
-                  {p && <>{cura ? `+${p.hecho}` : `−${p.hecho}`}{p.defensa && <i> ({TEXTO_DEFENSA[p.defensa]})</i>}{textoDefensas(p.partes) && <i> ({textoDefensas(p.partes)})</i>}</>}
-                  {p && tras !== null && (verPv ? <b> {a.pvActual} → {tras} PV</b> : <b> {estadoVida(tras, a.pvMax).texto}</b>)}
+                  {p && (verDefensas
+                    ? <>{cura ? `+${p.hecho}` : `−${p.hecho}`}{p.defensa && <i> ({TEXTO_DEFENSA[p.defensa]})</i>}{textoDefensas(p.partes) && <i> ({textoDefensas(p.partes)})</i>}</>
+                    : <>{cura ? '+' : '−'}{cuantoA(a.id)}</>)}
+                  {p && tras !== null && verPv && <b> {a.pvActual} → {tras} PV</b>}
                 </span>
               </li>
             );
