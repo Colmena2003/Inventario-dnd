@@ -242,6 +242,36 @@ test('recién creada la campaña, los cambios se avisan al momento en los dos se
   await expect(registroDe(dm).getByText('Y la respuesta, también')).toBeVisible({ timeout: 4000 });
   expect(redDm.textos.slice(antesDm).some((t) => t.includes('"broadcast"') && t.includes('"version"')), 'al Máster no le llegan avisos').toBe(true);
 });
+test('un corte de conexión se avisa, también en la Mesa, y lo hecho mientras tanto llega al volver', async ({ browser }) => {
+  const { dm, jug } = await prepararMesa(browser);
+  await abrirRegistro(dm);
+  await abrirRegistro(jug);
+  await jug.context().setOffline(true);
+  await expect(jug.getByRole('button', { name: /^Party compartida: Sin conexión/ })).toBeVisible();
+  await expect(jug.getByText(/^Sin conexión: los demás no ven/)).toBeVisible();
+  await escribir(jug, 'Escrito sin red');
+  await escribir(dm, 'Mientras no estabas');
+  await expect(registroDe(jug).getByText('Escrito sin red')).toBeVisible();
+  await jug.context().setOffline(false);
+  await expect(registroDe(dm).getByText('Escrito sin red')).toBeVisible({ timeout: 30_000 });
+  await expect(registroDe(jug).getByText('Mientras no estabas')).toBeVisible({ timeout: 30_000 });
+  await expect(registroDe(jug).getByText('Escrito sin red')).toHaveCount(1);
+  await expect(jug.getByText('Conexión recuperada')).toBeVisible();
+
+  // En la Mesa, con el tablero a medio bajar: se dice que es la conexión y se abre solo al volver
+  await jug.route(/assets\/WebGLRenderer-/, (r) => r.abort());
+  await jug.evaluate(() => { location.hash = '#mesa'; });
+  await expect(jug.getByText('Se ha cortado la conexión mientras se cargaba')).toBeVisible();
+  await jug.unroute(/assets\/WebGLRenderer-/);
+  await jug.context().setOffline(true);
+  await expect(jug.getByRole('status', { name: /^Sin conexión/ })).toBeVisible();
+  await expect(jug.getByText(/^Sin conexión: los demás no ven/)).toBeVisible();
+  await jug.context().setOffline(false);
+  await expect(jug.getByText('Conexión recuperada')).toBeVisible({ timeout: 30_000 });
+  await expect(jug.getByRole('status', { name: /^Sin conexión/ })).toBeHidden();
+  await expect(jug.getByText('No se pudo abrir el tablero')).toBeHidden();
+  await expect(jug.locator('.mesa-tv-mapa canvas').first()).toBeVisible();
+});
 test('el máster guarda imágenes de rasgos y publica una sola tarjeta para sus destinatarios', async ({ browser }) => {
   const { dm, jug, red } = await prepararMesa(browser);
   try {

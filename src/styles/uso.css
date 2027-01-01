@@ -47,7 +47,10 @@
 .sync-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--t-7d725f); }
 .sync.sincronizado .sync-punto { background: #9cc95e; box-shadow: 0 0 8px rgba(156, 201, 94, .7); }
 .sync.guardando .sync-punto, .sync.conectando .sync-punto { background: var(--t-e2c27a); animation: latido 1s ease-in-out infinite; }
-.sync.sin-conexion .sync-punto { background: #e0534d; }
+.sync.sin-conexion { border-color: #e0534d; }
+.mesa-boton.sync-corte { border-color: #e0534d; cursor: default; }
+.sync-corte .sync-punto { width: 12px; height: 12px; animation: latido 2s ease-in-out infinite; }
+.sync-corte .sync-punto, .sync.sin-conexion .sync-punto { background: #e0534d; }
 @keyframes latido { 50% { opacity: .3; } }
 .party-dialogo { width: 720px; }
 .party-dialogo code { padding: 1px 5px; background: var(--t-0b0907); border: 1px solid var(--t-2c2419); font-size: 14px; color: var(--oro-claro); }

@@ -58,6 +58,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-01 · Ronda 100 del repaso general: a la vez y con cortes.** Máster y dos jugadores mandando acciones al azar a la vez, con
+  respuestas perdidas, contra el servidor local: sin repetidos, dinero negativo ni pantallas distintas. Con un corte, el tablero no
+  decía nada: ahora `useAvisoConexion` (`ui/avisos.ts`) avisa a los 4 s y al volver, y `SinConexion` (`Mesa.tsx`) sale en la tira solo
+  mientras dura (el código sigue sin ir en ella). `useFalloLienzo` (`TableroLienzo.tsx`, Mesa y Atlas) distingue no poder bajar el
+  lienzo de no poder pintarlo y lo vuelve a probar al volver. Prueba: `dos-clientes`, «un corte de conexión se avisa». Sin SQL.
 - **2027-01-01 · Ronda 96 del repaso general: botones que no se alcanzaban.** Recorrido automático de las ventanas de la Mesa a 390, 844 y
   1180 px, midiendo qué queda cortado sin poder desplazarse. En el registro, `.rs-registro > .hab-editor` no se desplazaba y «Añadir»
   quedaba fuera también a 1920. `ListaMenu` (`Menu.tsx`): el menú de un botón se corre a los lados si se sale y desplaza lo que lo

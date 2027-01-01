@@ -65,6 +65,7 @@
 .mesa-tv-aviso h2 { margin: 0; font: 600 26px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }
 .mesa-tv-aviso ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 5px; font-size: 15px; color: var(--t-d8ccb3); }
 .mesa-tv-aviso li::marker { color: var(--oro); }
+.mesa-tv-aviso .btn { justify-self: start; align-self: flex-start; margin-top: 12px; }
 
 /* Botón redondo de latón (ajustes del mapa, volver un turno) */
 .mesa-tv-redondo {

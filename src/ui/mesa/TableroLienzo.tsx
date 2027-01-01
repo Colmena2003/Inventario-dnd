@@ -9,6 +9,7 @@ import type { FiguraMesa } from '../../domain/figuras';
 import type { FormaPieza } from '../../domain/piezas';
 import type { VistaEscena } from '../../tablero/vista';
 import { useLienzo } from '../lienzo';
+import { esFalloDeCarga } from '../versionNueva';
 
 /** Lo que la Mesa puede pedirle al lienzo desde sus botones y desde el canal efímero. */
 export interface ControlTablero {
@@ -67,6 +68,22 @@ interface Props {
 const SIN_PIEZAS: readonly PiezaLienzo[] = [];
 
 const resolucion = (escala: number) => Math.max(0.5, Math.min(4, escala * (window.devicePixelRatio || 1)));
+
+/**
+ * Por qué no se ve el tablero. Si lo que falló fue bajarlo (un corte al abrirlo), se dice eso y se vuelve a probar al
+ * recuperar la conexión; antes echaba la culpa al navegador y había que recargar.
+ */
+export function useFalloLienzo() {
+  const [fallo, setFallo] = useState<string | null>(null);
+  const sinBajar = !!fallo && esFalloDeCarga(fallo);
+  useEffect(() => {
+    if (!sinBajar) return;
+    const volver = () => setFallo(null);
+    window.addEventListener('online', volver);
+    return () => window.removeEventListener('online', volver);
+  }, [sinBajar]);
+  return { fallo, setFallo, sinBajar };
+}
 
 export function TableroLienzo({ vista, escenaId, esDm, cuadricula, oyentes, control, onFallo, onSinMapa, capa, niebla, nieblaOpaca = false, vision = null, figuras, piezas = SIN_PIEZAS }: Props) {
   const host = useRef<HTMLDivElement>(null);

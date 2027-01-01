@@ -9,7 +9,7 @@ import { abrirHoja } from './domain/ventanasHoja';
 import { useCofre } from './store/cofre';
 import { cambiarHojas, hojasDeCampana } from './store/hojasMesa';
 import { ArrastreProvider, type Objetivo } from './ui/arrastre';
-import { CtxAvisar } from './ui/avisos';
+import { CtxAvisar, useAvisoConexion } from './ui/avisos';
 import { BolsasProvider, VentanasBolsas } from './ui/Bolsas';
 import { VentanaBolsaMonedas } from './ui/BolsaMonedas';
 import { ChatProvider, PanelChat } from './ui/PanelChat';
@@ -194,6 +194,7 @@ export default function App() {
   useEffect(() => {
     if (sync.descartes) avisar(sync.motivoDescarte ?? 'Otro jugador ha cambiado eso antes que tú: tu último cambio no se ha aplicado', true);
   }, [sync.descartes, sync.motivoDescarte, avisar]);
+  useAvisoConexion(sync.conexion, avisar);
 
   const soltar = useCallback((objeto: Objeto, objetivo: Objetivo, conMayus: boolean) => {
     // En la despensa, soltar comida sobre un personaje es dársela de comer

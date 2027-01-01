@@ -102,6 +102,8 @@ export class SalaTablas implements SalaAbierta {
   private canal?: RealtimeChannel;
   private alVolver = () => { if (document.visibilityState === 'visible') void this.recargar(); };
   private alConectar = () => { void (this.pendientes.length ? this.bombear() : this.recargar()); };
+  /** El navegador dice que se ha quedado sin red: se cuenta ya, sin esperar a la próxima comprobación. */
+  private alCortarse = () => this.emitirActual('sin-conexion');
   private limpieza?: ReturnType<typeof setTimeout>;
   private comprobacion?: ReturnType<typeof setInterval>;
   alTirar?: (tirada: unknown) => void;
@@ -120,6 +122,7 @@ export class SalaTablas implements SalaAbierta {
     this.escuchar();
     document.addEventListener('visibilitychange', this.alVolver);
     window.addEventListener('online', this.alConectar);
+    window.addEventListener('offline', this.alCortarse);
     this.comprobacion = setInterval(this.alVolver, COMPROBAR_MS);
     this.programarLimpieza();
     this.emitirActual();
@@ -151,6 +154,7 @@ export class SalaTablas implements SalaAbierta {
     this.cerrada = true;
     document.removeEventListener('visibilitychange', this.alVolver);
     window.removeEventListener('online', this.alConectar);
+    window.removeEventListener('offline', this.alCortarse);
     clearTimeout(this.limpieza);
     clearInterval(this.comprobacion);
     if (this.canal) void sbDe(this.codigo).removeChannel(this.canal);
