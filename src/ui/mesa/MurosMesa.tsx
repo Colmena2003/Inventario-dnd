@@ -486,14 +486,15 @@ export function PuertasMesa({ escena, g, esDm, campo }: { escena: Escena | undef
       {puertas.filter(vista).map((w) => {
         const c = centroMuro(w);
         const ab = abierta(w, escena.abiertas);
-        const clase = w.secreta ? 'secreta' : w.puerta === 'llave' ? 'llave' : ab ? 'abierta' : 'cerrada';
-        const titulo = w.secreta ? `Puerta secreta (${ab ? 'abierta' : 'cerrada'})` : w.puerta === 'llave' ? 'Puerta con llave' : ab ? 'Cerrar la puerta' : 'Abrir la puerta';
+        // La de llave también dice si está abierta: el Máster la abre con un clic y antes no se notaba
+        const clase = w.secreta ? 'secreta' : w.puerta === 'llave' ? (ab ? 'llave abierta' : 'llave') : ab ? 'abierta' : 'cerrada';
+        const titulo = w.secreta ? `Puerta secreta (${ab ? 'abierta' : 'cerrada'})` : w.puerta === 'llave' ? `Puerta con llave (${ab ? 'abierta' : 'cerrada'})` : ab ? 'Cerrar la puerta' : 'Abrir la puerta';
         return (
           <button key={w.id} type="button" className={`mm-puerta ${clase}`} style={{ left: X(c.x), top: Y(c.y) }} title={titulo} aria-label={titulo}
             data-puerta={w.id} onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
-              if (!esDm && w.puerta === 'llave') { avisar('Está cerrada con llave'); return; }
+              if (!esDm && w.puerta === 'llave') { avisar(ab ? 'Tiene llave: solo el Máster la cierra' : 'Está cerrada con llave'); return; }
               const error = hacerMesa({ tipo: 'puerta', escenaId: escena.id, muroId: w.id, abierta: !ab });
               if (error) avisar(error, true);
             }}
@@ -504,7 +505,7 @@ export function PuertasMesa({ escena, g, esDm, campo }: { escena: Escena | undef
               // Clic derecho del Máster: pone o quita la llave (la secreta sigue secreta)
               hacerMesa({ tipo: 'poner-muros', escenaId: escena.id, muros: [{ ...w, puerta: w.puerta === 'llave' ? 'puerta' : 'llave' }] });
             }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">{w.secreta ? ICONO_SECRETA : w.puerta === 'llave' ? ICONO_LLAVE : ab ? <path d="M7 21V4l7 2v17zM14 6h3v15h-3" /> : ICONO_PUERTA}</svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true">{w.secreta ? ICONO_SECRETA : w.puerta === 'llave' && !ab ? ICONO_LLAVE : ab ? <path d="M7 21V4l7 2v17zM14 6h3v15h-3" /> : ICONO_PUERTA}</svg>
           </button>
         );
       })}

@@ -94,7 +94,8 @@ export async function crearCampana(p: Page, nombre: string, opciones: { edicion?
   const d = p.getByRole('dialog');
   await d.getByRole('textbox').first().fill(nombre);
   await d.getByPlaceholder('Nombre del DM').fill('Hada Madrina');
-  if (opciones.edicion === '2014') await d.getByRole('radio', { name: /2014/ }).click();
+  // La edición por defecto del asistente es 2014: la de 2024 también hay que pulsarla
+  if (opciones.edicion) await d.getByRole('radio', { name: new RegExp(opciones.edicion) }).click();
   const hecho = d.getByRole('button', { name: 'Hecho' });
   for (let i = 0; i < 6 && !(await hecho.isVisible()); i++) { await d.getByRole('button').last().click(); await p.waitForTimeout(600); }
   await p.waitForURL(/party=/, { timeout: 30_000 });

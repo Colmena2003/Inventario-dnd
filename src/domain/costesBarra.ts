@@ -4,7 +4,9 @@
 // los mira la barra aparte (sin usos, sin espacios): esto añade la economía del turno. Fuera de combate no se lleva la
 // cuenta del turno, así que la economía nunca falta.
 
+import { actorDe } from './actor';
 import { costeDeRasgo } from './circulosDruida';
+import { condicionDe, reglaDe } from './condiciones';
 import { enCombate } from './accionesComunes';
 import { edicionDeActor } from './ediciones';
 import { atacando, costeObjeto, pagoAparte, pagoConjuro, pagoOrden, recursoDe, sigueMultiataque, vaPreparada, type ConArma, type RecursoTurno } from './economia';
@@ -20,16 +22,31 @@ export interface CosteBarra {
   falta: boolean;
 }
 
-/** ¿Le falta ese recurso este turno? Solo en combate. */
-export function faltaRecurso(e: Estado, actorId: string, r: RecursoTurno): boolean {
-  return enCombate(e, actorId) && recursoDe(e, actorId, r).quedan <= 0;
+/**
+ * [5e] Incapacitado (también paralizado, aturdido, inconsciente o petrificado): «can't take actions or reactions» (2014),
+ * «You can't take any action, Bonus Action, or Reaction» (2024). Con la Hold Person encima se podía seguir atacando.
+ */
+export function incapacitado(e: Estado, actorId: string): boolean {
+  const x = actorDe(e, actorId);
+  if (!x) return false;
+  const ed = edicionDeActor(e, actorId);
+  return x.condiciones.some((c) => { const id = condicionDe(c); return !!id && !!reglaDe(id, ed).mecanica.incapacitado; });
 }
+
+/** ¿Le falta ese recurso este turno? Solo en combate. Incapacitado, le faltan todos. */
+export function faltaRecurso(e: Estado, actorId: string, r: RecursoTurno): boolean {
+  return enCombate(e, actorId) && (recursoDe(e, actorId, r).quedan <= 0 || incapacitado(e, actorId));
+}
+
+/** Lo que no mira `faltaRecurso` (lo que va dentro de Atacar, lo preparado, la mano secundaria): incapacitado, tampoco. */
+const sinActuar = (e: Estado, actorId: string, cs: CosteBarra[]): CosteBarra[] =>
+  (enCombate(e, actorId) && incapacitado(e, actorId) ? cs.map((c) => ({ ...c, falta: true })) : cs);
 
 /** Fuera de su turno, con una acción preparada: se paga con la reacción. */
 const PREPARADA: CosteBarra = { tipo: 'reaccion', falta: false };
 
 const con = (e: Estado, actorId: string, tipos: (RecursoTurno | null | undefined)[]): CosteBarra[] =>
-  tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => (tipo === 'accion' && vaPreparada(e, actorId) ? PREPARADA : { tipo, falta: faltaRecurso(e, actorId, tipo) }));
+  sinActuar(e, actorId, tipos.filter((t): t is RecursoTurno => !!t).map((tipo) => (tipo === 'accion' && vaPreparada(e, actorId) ? PREPARADA : { tipo, falta: faltaRecurso(e, actorId, tipo) })));
 
 /** Un rasgo o un conjuro: lo que diga su coste («Acción adicional», «1 reacción»). */
 export const costesHabilidad = (e: Estado, actorId: string, h: Pick<HabilidadPj, 'coste'> & Partial<Pick<HabilidadPj, 'nombre' | 'conjuro' | 'descripcion'>>): CosteBarra[] => {
@@ -60,9 +77,9 @@ export const conArma = (a: Pick<AtaqueArma, 'indice' | 'valido' | 'efectos'>): C
  */
 export function costesArma(e: Estado, actorId: string, con: ConArma = {}): CosteBarra[] {
   const aparte = pagoAparte(e, actorId, con);
-  if (aparte) return aparte === 'nick' ? [] : [{ tipo: 'adicional', falta: false }];
-  if (vaPreparada(e, actorId)) return [PREPARADA];
-  return [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }];
+  if (aparte) return aparte === 'nick' ? [] : sinActuar(e, actorId, [{ tipo: 'adicional', falta: false }]);
+  if (vaPreparada(e, actorId)) return sinActuar(e, actorId, [PREPARADA]);
+  return sinActuar(e, actorId, [{ tipo: 'accion', falta: !atacando(e, actorId) && faltaRecurso(e, actorId, 'accion') }]);
 }
 
 /** Una acción común (Correr, Esquivar…): la acción; las que van dentro de Atacar, como un arma. */

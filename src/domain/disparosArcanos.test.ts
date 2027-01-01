@@ -67,3 +67,17 @@ describe('metamagia: lo que cuesta', () => {
     expect(coste('Twinned Spell', '2024')).toBe(1);
   });
 });
+
+describe('metamagia en la barra', () => {
+  it('no se gasta desde la barra (se elige al lanzar); a mano sigue en Font of Magic', () => {
+    const e0 = migrar(estadoInicial());
+    const p0 = e0.personajes[0];
+    const meta = (n: string) => (opciones as { nombre: string; version: string; tipoOpcion: string; descripcion: string }[]).find((x) => x.nombre === n && x.version === '2024' && x.tipoOpcion === 'Metamagia')!;
+    const e: Estado = { ...e0, personajes: e0.personajes.map((x) => (x.id === p0.id ? { ...x, edicion: '2024', clases: [{ clase: 'Hechicero', nivel: 5 }],
+      habilidades: [{ id: 'h-fm', nombre: 'Font of Magic', tipo: 'clase', descripcion: 'x', usosMax: 5 }, { id: 'h-q', nombre: 'Quickened Spell', tipo: 'clase', descripcion: meta('Quickened Spell').descripcion }] } : x)) };
+    const p = e.personajes[0];
+    expect(recetaDe(e, p, p.habilidades!.find((h) => h.id === 'h-q')!)).toBeNull();
+    const fuente = recetaDe(e, p, p.habilidades!.find((h) => h.id === 'h-fm')!)!;
+    expect(fuente.opciones!.find((o) => o.texto === 'Quickened Spell')).toMatchObject({ coste: 2 });
+  });
+});
