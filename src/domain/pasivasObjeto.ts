@@ -41,6 +41,12 @@ const MAZA_DISRUPTIVA = salva('destruye', 'Destruir (infernal o muerto viviente 
 export const CONDICION_CARGA = 'gastando 1 carga';
 /** «You can expend up to 3 of its charges. For each charge you expend, the target takes an extra 1d6 force damage». */
 const CARGAS_FUERZA: Pasiva = { extras: [1, 2, 3].map(() => ({ dado: '1d6', tipo: 'fuerza', condicion: CONDICION_CARGA })) };
+const CONTRA_KAS: DanoExtra = { dado: '2d10', tipo: 'cortante', condicion: 'contra muertos vivientes' };
+/** Cortar cabezas con un 20 (vorpal de 2014): el daño es para quien no la pierde. */
+const SIN_CABEZA: EfectoAtaque = { id: 'magico-20', nombre: 'Si no pierde la cabeza', disparo: 'critico', tipo: 'dano', formula: '6d8', etiqueta: 'cortante', descripcion: 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene, es inmune o tiene acciones legendarias' };
+const MENTIRA = ventaja('Perspicacia para notar una mentira');
+/** Grovelthrash: «you can deal an extra 2d6 bludgeoning damage to the target. If you do, you take 1d6 psychic damage». */
+const GROVELTHRASH: DanoExtra = { dado: '2d6', tipo: 'contundente', condicion: 'y tú recibes 1d6 psíquico' };
 /** «When you throw it, its normal and long ranges both increase by 30 feet, and it deals one extra die of damage on a hit». */
 const POR_LA_ESPALDA: Pasiva = {
   mods: [SOLO_ESTA, nota('Al lanzarla llega 30 pies más y vuelve a tu mano'), nota('Maldición: con un 1 al atacar, se vuelve contra ti: otro ataque con ventaja contra tu CA')],
@@ -110,7 +116,6 @@ const TABLA: Record<string, Entrada> = {
   'rod of alertness': { mods: [ventaja('Percepción', 'hab:percepcion'), ventaja('Iniciativa', 'iniciativa')] },
   'dragonstaff of ahghairon': { mods: [ventaja('Salvaciones contra los conjuros y el aliento de los dragones')] },
   ...Object.fromEntries(['chattering', 'ominous', 'pulverizing'].map((x): [string, Entrada] => [`${x} staff of skulls`, { mods: [INTIMIDA] }])),
-  ...vestigio('grovelthrash', [ventaja('Perspicacia para notar una mentira')]),
   ...vestigio('will of the talon', resiste('ácido', 'frío', 'fuego', 'relámpago', 'veneno'), ['awakened', 'exalted']),
   // Armaduras y escudos
   "mariner's armor": { 2024: { mods: [{ objetivo: 'vel:nadar', texto: 'caminar' }] } },
@@ -131,7 +136,7 @@ const TABLA: Record<string, Entrada> = {
   // Armas
   blackrazor: { 2024: { mods: noPuede('hechizado', 'asustado') } },
   'greater silver sword': { mods: [ventaja('Salvaciones de INT, SAB y CAR', 'salv:int', 'salv:sab', 'salv:car')] },
-  'sword of kas': { 2024: { mods: resiste('necrótico') } },
+  'sword of kas': { 2014: { extras: [CONTRA_KAS] }, 2024: { mods: resiste('necrótico'), extras: [CONTRA_KAS] } },
   'staff of striking': CARGAS_FUERZA,
   "devlin's staff of striking": CARGAS_FUERZA,
   'weapon of warning': { 2024: { mods: [ventaja('Iniciativa', 'iniciativa'), nota('Tus aliados a 30 pies también tienen ventaja en iniciativa')] } },
@@ -174,6 +179,27 @@ const TABLA: Record<string, Entrada> = {
   'mind lash': { efectos: [salva('mente', 'Azote mental (solo en manos de un azotamentes)', 'dano', 'sab', 15, 'desventaja en salvaciones de INT, SAB y CAR durante 1 minuto; repite al acabar cada turno')] },
   orcsplitter: { efectos: [salva('orcos', 'Partir orcos (solo orcos)', 'critico', 'con', 17, 'cae a 0 PV')] },
   'stonemaker war pick': { efectos: [deja('Petrificar (menos de 100 PV)', 'con', 15, 'Petrificado', { disparo: 'critico', dura: 8 * 3600, descripcion: 'Gasta una de sus 1d6 + 1 cargas' })] },
+  'adze of annam': { mods: [nota('Hace el doble de daño a objetos y estructuras')], extras: [{ dado: '3d12', tipo: 'fuerza' }] },
+  'blade of avernus': { efectos: [SIN_CABEZA] },
+  'snicker-snack': { mods: [nota('Puedes atacar y hacer daño con Carisma en vez de con Fuerza')], efectos: [SIN_CABEZA] },
+  tearulai: { efectos: [al20('14', 'cortante', 'Tira otro d20: con un 20, le cortas un miembro')] },
+  'flail of tiamat': { extras: ['ácido', 'frío', 'fuego', 'relámpago', 'veneno'].map((tipo) => ({ dado: '5d4', tipo, condicion: 'elige uno de los cinco' })) },
+  'grovelthrash (dormant)': { mods: [MENTIRA], extras: [GROVELTHRASH] },
+  'grovelthrash (awakened)': { mods: [MENTIRA], extras: [GROVELTHRASH] },
+  'grovelthrash (exalted)': { mods: [MENTIRA], extras: [GROVELTHRASH, { dado: '2d6', tipo: 'contundente', condicion: 'con menos de la mitad de tus PV' }] },
+  "gurt's greataxe": { extras: [{ dado: '2d12', tipo: 'cortante', condicion: 'contra humanos' }] },
+  'rakdos riteknife': { extras: [1, 2, 3, 4, 5].map(() => ({ dado: '1d4', tipo: 'necrótico', condicion: 'por un alma encerrada' })) },
+  'staff of the forgotten one': { extras: [{ dado: '3d6', tipo: 'necrótico' }] },
+  'thunderous greatclub': { mods: [nota('A los objetos que nadie lleva les hace 3d8 de trueno más')], extras: [{ dado: '1d8', tipo: 'trueno' }] },
+  // Defensas y sentidos que el importador no separó
+  'shield of the hidden lord': { mods: resiste('fuego') },
+  "stonebreaker's breastplate": { mods: noPuede('derribado') },
+  'periapt of proof against poison': { mods: noPuede('envenenado') },
+  "harkon's bite": { mods: [{ objetivo: 'pruebas:todas', valor: 1 }] },
+  ironfang: { mods: [{ objetivo: 'sentido:temblor', valor: 60 }] },
+  'eye of vecna': { 2014: { mods: [nota('Visión verdadera (el manual no dice hasta dónde)')] } },
+  ...Object.fromEntries(['black', 'blue', 'green', 'red', 'white'].map((x): [string, Entrada] => [`${x} dragon mask`, { mods: [ventaja(`Carisma con los dragones ${{ black: 'negros', blue: 'azules', green: 'verdes', red: 'rojos', white: 'blancos' }[x]}`)] }])),
+  ...Object.fromEntries(['air', 'earth', 'fire', 'water'].map((x): [string, Entrada] => [`ring of ${x} elemental command`, { mods: [ventaja('Al atacar a los elementales de su plano'), nota('Los elementales de su plano te atacan con desventaja')] }])),
   hazirawn: { efectos: [aviso('herida', 'No puede recuperar PV', 'impacto', 'Durante 1 minuto. Al final de cada turno suyo salva Constitución CD 15 para acabarlo')] },
   'mace of smiting': { mods: [nota('Contra constructos, su bono es +3')], efectos: [al20('7', 'contundente', '14 si es un constructo; si le quedan 25 PV o menos, queda destruido')] },
   'nine lives stealer': { efectos: [salva('vidas', 'Robar la vida (menos de 100 PV)', 'critico', 'con', 15, 'muere, y la espada gasta una carga', { descripcion: 'No afecta a constructos ni a muertos vivientes' })] },
@@ -191,7 +217,7 @@ const TABLA: Record<string, Entrada> = {
   },
   'vicious weapon': { 2014: { efectos: [al20('7', '')] } },
   'vorpal sword': {
-    2014: { mods: [nota('Ignora la resistencia al daño cortante')], efectos: [{ id: 'magico-20', nombre: 'Si no pierde la cabeza', disparo: 'critico', tipo: 'dano', formula: '6d8', etiqueta: 'cortante', descripcion: 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene, es inmune o tiene acciones legendarias' }] },
+    2014: { mods: [nota('Ignora la resistencia al daño cortante')], efectos: [SIN_CABEZA] },
     2024: { mods: [nota('Ignora la resistencia al daño cortante')], efectos: [{ ...al20('30', 'cortante', 'Con un 20 le corta la cabeza. Este daño es para quien no la tiene o es inmune'), nombre: 'Si no pierde la cabeza' }] },
   },
   ...Object.fromEntries(['slumbering', 'stirring', 'wakened', 'ascendant'].map((x) => [`${x} dragon's wrath weapon`, { efectos: [aviso('20', 'Al sacar un 20', 'critico', 'Quien elijas a 5 pies del objetivo recibe 5 de daño del tipo del aliento')] }])),
@@ -242,8 +268,9 @@ const alDia = (m: Modificador): Modificador => {
   const v = m.objetivo === 'nota' ? VELOCIDAD.exec(m.texto ?? '')?.[1].toLowerCase() : undefined;
   return v ? { objetivo: `vel:${v === 'vuelo' ? 'volar' : v === 'nado' ? 'nadar' : v}` as Modificador['objetivo'], texto: 'caminar' } : m;
 };
-/** Orcsplitter: «can't be frightened while you're not incapacitated» se leyó también como inmune a incapacitado. */
-const sobra = (o: ObjetoLeido, m: Modificador) => m.objetivo === 'inmuneCondicion' && m.texto === 'incapacitado' && clave(o.nombre ?? '') === 'orcsplitter';
+/** Lo que el importador leyó de más: Orcsplitter («can't be frightened while you're not incapacitated») y el fuego de la maza antes de exaltarse. */
+const LEIDO_DE_MAS: Record<string, [Modificador['objetivo'], string]> = { orcsplitter: ['inmuneCondicion', 'incapacitado'], 'mace of the black crown (awakened)': ['resistencia', 'fuego'] };
+const sobra = (o: ObjetoLeido, m: Modificador) => { const k = clave(o.nombre ?? ''), x = Object.hasOwn(LEIDO_DE_MAS, k) ? LEIDO_DE_MAS[k] : null; return !!x && m.objetivo === x[0] && m.texto === x[1]; };
 const esLoMismo = (a: Modificador, b: Modificador) => a.objetivo === b.objetivo && (!['nota', 'ventaja', 'resistencia', 'inmunidad', 'inmuneCondicion'].includes(a.objetivo) || (a.texto ?? '').toLowerCase() === (b.texto ?? '').toLowerCase());
 
 /** Sus modificadores, con los que le faltan. */
