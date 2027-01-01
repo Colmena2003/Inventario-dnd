@@ -198,6 +198,25 @@ describe('Armas', () => {
     expect(modsDeObjeto({ ...f.objeto, nombre: f.nombre, edicion: '2014' }).filter((m) => m.objetivo === 'inmuneCondicion').map((m) => m.texto)).toEqual(['asustado']);
   });
 
+  it.each([
+    ['Sword of Kas', '2014', '2d10', 'cortante'], ['Sword of Kas', '2024', '2d10', 'cortante'], ['Adze of Annam', '2014', '3d12', 'fuerza'], ['Flail of Tiamat', '2014', '5d4', 'ácido'],
+    ['Grovelthrash (Dormant)', '2014', '2d6', 'contundente'], ["Gurt's Greataxe", '2014', '2d12', 'cortante'], ['Rakdos Riteknife', '2014', '1d4', 'necrótico'],
+    ['Staff of the Forgotten One', '2014', '3d6', 'necrótico'], ['Thunderous Greatclub', '2024', '1d8', 'trueno'],
+  ] as const)('%s (%s): %s %s de más, como dice su texto', (n, ed, dado, tipo) => {
+    expect(conPasivas(mesa(n, ed).o).danosExtra).toContainEqual(expect.objectContaining({ dado, tipo }));
+    expect(TODO.find((x) => x.nombre === n && x.version === ed)!.descripcion).toContain(dado);
+  });
+
+  it('defensas que faltaban o sobraban', () => {
+    const m = (n: string, ed: Edicion) => modsDeObjeto(mesa(n, ed).o).map((x) => `${x.objetivo} ${x.texto ?? x.valor}`);
+    for (const ed of ED) expect(m('Periapt of Proof against Poison', ed).filter((x) => x === 'inmuneCondicion envenenado')).toHaveLength(1);
+    expect(m('Shield of the Hidden Lord', '2014')).toContain('resistencia fuego');
+    expect(m("Stonebreaker's Breastplate", '2014')).toContain('inmuneCondicion derribado');
+    expect(m('Mace of the Black Crown (Awakened)', '2014')).not.toContain('resistencia fuego');
+    expect(m('Mace of the Black Crown (Exalted)', '2014')).toContain('resistencia fuego');
+    for (const ed of ED) expect(m("Harkon's Bite", ed)).toContain('pruebas:todas 1');
+  });
+
   it('la ficha del objeto lo cuenta', () => {
     const f = TODO.find((x) => x.nombre === 'Vicious Weapon' && x.version === '2014')!;
     expect(JSON.stringify(resumenObjeto({ ...f.objeto, ...ARMA, nombre: f.nombre, edicion: '2014' }).alAtacar)).toContain('Al sacar un 20');

@@ -48,6 +48,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-02 · Ronda 115 del repaso general: daño y defensas que el importador no leyó.** Cotejado el texto de los 1.783 objetos mágicos
+  con sus `modificadores` y `danosExtra`, en los dos sentidos. Lo que faltaba, en la `TABLA` de `pasivasObjeto.ts`; lo leído de más, en
+  `LEIDO_DE_MAS`. A mano: los poderes al azar de Moonblade y el 1d6 de Hazirawn sin sintonizar. Sin SQL.
 - **2027-01-02 · Ronda 114 del repaso general: armas mágicas que hacen salvar.** Once entradas nuevas en `pasivasObjeto.ts`.
   `EfectoAtaque` lleva `dura`, `repite` y `porTurno`, que `salvarEfecto` pasa a la condición; `salvacion.exito` sale en el registro al
   superar. `sobra` quita a Orcsplitter la inmunidad mal leída. A mano: la munición (Walloping, Goading), porque el ataque no sabe qué
