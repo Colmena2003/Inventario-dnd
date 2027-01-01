@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 104 del repaso general: la sección se recuerda.** `ui/seccion.ts`: la sección del Cofre va en `sessionStorage`
+  (una por ventana) y en el historial del navegador. Recargar, también cuando la web se recarga sola por una versión nueva, deja
+  donde se estaba, y Atrás va a la anterior; con una ventana abierta no cambia nada, para no perder lo escrito. Al salir de la
+  campaña se olvida: se sigue entrando por la vista grupal. Prueba: `cofre-ventanas`, «al recargar». Sin SQL.
 - **2027-01-01 · Ronda 103 del repaso general: buscar sin tildes.** Diez buscadores (inventario, diario, bestiario, conjuros de la
   ficha y del editor, cofres y sus categorías, tiendas, recursos y conjuros de una criatura) distinguían las tildes: «pocion» no
   encontraba «Poción». Ahora comparan con `norm` y `sinAcentos` (`domain/texto.ts`), como los demás. Mirado sin fallos: doble clic
