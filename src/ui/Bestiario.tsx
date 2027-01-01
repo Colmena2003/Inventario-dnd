@@ -7,7 +7,7 @@
 
 import { Suspense, useRef, useState, type ReactNode } from 'react';
 import {
-  ACTITUDES, conocido, copiaEnParty, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, libroDe,
+  ACTITUDES, conocido, copiaEnParty, criaturaAlDia, criaturaVacia, datosParaParty, deLibro, fichaDeBotin, habilidadOculta, libroDe,
   PARTES_CRIATURA, pxPorDesafio, TIPOS_HABILIDAD, valorDesafio, type Libro, type ParteCriatura,
 } from '../domain/bestiario';
 import { CARACTERISTICAS } from '../domain/catalogo';
@@ -443,7 +443,8 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
   const { estado, actor, rol, guardarCriatura, eliminarCriatura } = useCofre();
   const abrirImagen = useAbrirImagen();
   const avisar = useAvisar();
-  const [c, setC] = useState<Datos>(() => (inicial ? structuredClone(inicial) : criaturaVacia()));
+  const [alAbrir] = useState<Datos>(() => (inicial ? structuredClone(inicial) : criaturaVacia()));
+  const [c, setC] = useState<Datos>(alAbrir);
   const [error, setError] = useState<string | null>(null);
   const [borrar, setBorrar] = useState(false);
   const fichero = useRef<HTMLInputElement>(null);
@@ -462,7 +463,8 @@ function EditorCriatura({ inicial, libro, onCerrar, onGuardada, onEliminada }: {
 
   const guardar = () => {
     // Cada libro guarda lo suyo: las del Máster, ocultas a la party; las de la party, a la vista
-    const r = guardarCriatura(deLibro(c, libro), inicial?.id);
+    const ahora = inicial && (estado.bestiario ?? []).find((x) => x.id === inicial.id);
+    const r = guardarCriatura(deLibro(ahora ? criaturaAlDia<Datos>(alAbrir, ahora, c) : c, libro), inicial?.id);
     if (!r.ok) { setError(r.motivo); return; }
     avisar(inicial ? `${c.nombre.trim()}: cambios guardados` : `${c.nombre.trim()} añadida al ${libro === 'dm' ? 'bestiario del Máster' : 'bestiario de la party'}`);
     onGuardada(r.id);

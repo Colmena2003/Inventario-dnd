@@ -8,7 +8,7 @@ import { esObjeto, type EntradaObjeto } from './compendio';
 import { huella, restaurar } from './deshacer';
 import { migrar } from './objetos';
 import { datosDeCompendio } from './plantillasTienda';
-import { accionesObjetoEnTienda, articuloNuevo, contarSitios, datosParaTienda, vaciarLineas } from './tiendaEditor';
+import { accionesObjetoEnTienda, articuloNuevo, contarSitios, datosParaTienda, generoAlDia, vaciarLineas } from './tiendaEditor';
 import { requisitoCompleto, trastiendaDe } from './tiendas';
 import type { DatosFicha, Estado, Objeto } from './tipos';
 
@@ -141,4 +141,16 @@ describe('Editor de tiendas: objeto nuevo con el editor completo', () => {
     expect(tr.conTrastienda).toBe(true);
     expect(trastiendaDe(r.tiendas!, tr)).toMatchObject({ nombre: 'La Gruta · trastienda', articulos: [{ id: 'a', fichaId: 'f' }] });
   });
+});
+
+it('guardar la tienda no deshace lo que se ha comprado o vendido con el editor abierto', () => {
+  const alAbrir = [{ id: 'pocion', quedan: 5, precioPo: 50 }, { id: 'cuerda', quedan: 3, precioPo: 1 }, { id: 'mapa', quedan: 1, precioPo: 9 }, { id: 'vela', precioPo: 1 }];
+  // Mientras: compran dos pociones y una cuerda, y venden una espada a la tienda
+  const ahora = [{ id: 'pocion', quedan: 3, precioPo: 50 }, { id: 'cuerda', quedan: 2, precioPo: 1 }, { id: 'mapa', quedan: 1, precioPo: 9 }, { id: 'vela', precioPo: 1 }, { id: 'espada', quedan: 1, precioPo: 15 }];
+  // El Máster rebaja la poción, pone diez cuerdas, quita el mapa y añade un escudo
+  const editado = [{ id: 'pocion', quedan: 5, precioPo: 40 }, { id: 'cuerda', quedan: 10, precioPo: 1 }, { id: 'vela', precioPo: 1 }, { id: 'escudo', quedan: 2, precioPo: 10 }];
+  expect(generoAlDia(alAbrir, ahora, editado)).toEqual([
+    { id: 'pocion', quedan: 3, precioPo: 40 }, { id: 'cuerda', quedan: 10, precioPo: 1 }, { id: 'vela', precioPo: 1 }, { id: 'escudo', quedan: 2, precioPo: 10 }, { id: 'espada', quedan: 1, precioPo: 15 },
+  ]);
+  expect(generoAlDia(alAbrir, alAbrir, editado)).toEqual(editado);
 });

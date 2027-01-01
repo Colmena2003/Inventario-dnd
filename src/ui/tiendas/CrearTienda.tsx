@@ -23,7 +23,7 @@ import {
   NOMBRE_TIPO_SERVICIO, SERVICIOS_MAX, TIPOS_SERVICIO, type Servicio, type TipoServicio, CATEGORIAS_TIENDA, REBAJAS_MAX, type Rebaja,
 } from '../../domain/tiendas';
 import { leerReloj, segundosDe } from '../../domain/reloj';
-import { contarSitios, vaciarLineas, type Vaciado } from '../../domain/tiendaEditor';
+import { contarSitios, generoAlDia, vaciarLineas, type Vaciado } from '../../domain/tiendaEditor';
 import type { DatosFicha, Rareza } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
 import { useAvisar } from '../avisos';
@@ -78,10 +78,13 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
   const [pct, setPct] = useState(reglas.pct);
   const [verPct, setVerPct] = useState(false);
   const secretas = useMemo(() => new Set((estado.biblioteca ?? []).filter((f) => f.soloDm).map((f) => f.id)), [estado.biblioteca]);
-  const [lineas, setLineas] = useState<Linea[]>(() => [
+  /** El género de la tienda tal como está ahora, también mientras se edita. */
+  const genero = (): Linea[] => [
     ...(t?.articulos ?? []).map((a) => ({ ...a, ...(a.fichaId && secretas.has(a.fichaId) ? { secreto: true } : {}) })),
     ...(trasAntes?.articulos ?? []).map((a) => ({ ...a, dentro: true, ...(a.fichaId && secretas.has(a.fichaId) ? { secreto: true } : {}) })),
-  ]);
+  ];
+  const [alAbrir] = useState<Linea[]>(genero);
+  const [lineas, setLineas] = useState<Linea[]>(alAbrir);
   const [pendientes, setPendientes] = useState<Record<string, Pendiente>>({});
   /** Lo que se contrata aquí (curación, identificar…). */
   const [servicios, setServicios] = useState<Servicio[]>(t?.servicios ?? []);
@@ -190,8 +193,10 @@ export function CrearTienda({ t, onCerrar }: { t?: Tienda; onCerrar: () => void 
     const fichas = Object.entries(pendientes).filter(([k]) => usados.has(k)).map(([k, p]) => ({ id: k, datos: p.datos, ...(p.aLaVista ? { aLaVista: true } : {}) }));
     if (fichas.length && hacerBiblioteca({ tipo: 'bib-crear', fichas })) return;
     const limpia = ({ secreto: _s, dentro: _d, ...a }: Linea): Articulo => a;
-    const fuera = lineas.filter((l) => !l.dentro && !l.secreto).map(limpia);
-    const dentro = lineas.filter((l) => l.dentro || l.secreto).map(limpia);
+    // Lo que se haya comprado o vendido con el editor abierto no se pisa
+    const alDia = generoAlDia(alAbrir, genero(), lineas);
+    const fuera = alDia.filter((l) => !l.dentro && !l.secreto).map(limpia);
+    const dentro = alDia.filter((l) => l.dentro || l.secreto).map(limpia);
     const datos = {
       nombre, articulos: fuera, ...(servicios.some((s) => s.nombre.trim()) ? { servicios: servicios.filter((s) => s.nombre.trim()) } : {}), ventaPct, ...(t?.vendedorId ? { vendedorId: t.vendedorId } : {}),
       vendedor: { nombre: vNombre, ...(vOficio.trim() ? { oficio: vOficio } : {}), ...(vImagen ? { imagenUrl: vImagen } : {}) }, ...(fondo ? { fondoUrl: fondo } : {}),

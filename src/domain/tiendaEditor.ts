@@ -29,6 +29,22 @@ export function vaciarLineas<T extends SitioLinea>(l: readonly T[], que: Vaciado
   return l.filter((x) => (que === 'trastienda' ? !enTrastienda(x) : enTrastienda(x)));
 }
 
+/**
+ * El género que se guarda si la tienda ha cambiado con el editor abierto (alguien ha comprado o vendido, o ha llegado la
+ * reposición): las existencias que el Máster no ha tocado son las de ahora, no las de cuando lo abrió, y lo que la party ha
+ * vendido mientras sigue en la tienda.
+ */
+export function generoAlDia<T extends { id: string; quedan?: number }>(alAbrir: readonly T[], ahora: readonly T[], editado: readonly T[]): T[] {
+  const de = (l: readonly T[], id: string) => l.find((x) => x.id === id);
+  const lineas = editado.map((x) => {
+    const antes = de(alAbrir, x.id), hoy = de(ahora, x.id);
+    if (!antes || !hoy || x.quedan !== antes.quedan || hoy.quedan === x.quedan) return x;
+    const { quedan: _q, ...resto } = x;
+    return (hoy.quedan == null ? resto : { ...resto, quedan: hoy.quedan }) as T;
+  });
+  return [...lineas, ...ahora.filter((x) => !de(alAbrir, x.id) && !de(editado, x.id))];
+}
+
 /** Lo que el Máster decide al poner a la venta un objeto nuevo: si la party lo ve en la Biblioteca, dónde va, precio y existencias. */
 export interface ObjetoParaTienda {
   datos: DatosFicha;
