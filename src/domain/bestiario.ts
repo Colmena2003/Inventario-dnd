@@ -127,16 +127,6 @@ export function editarCriatura(e: Estado, id: string, datos: Omit<Criatura, 'id'
   return { ok: true, estado: { ...e, bestiario: e.bestiario!.map((x) => (x.id === id ? c : x)) }, id };
 }
 
-/** Lo editado sobre la criatura como está ahora: lo que otro haya apuntado con el editor abierto, y no se ha tocado aquí, se queda. */
-export function criaturaAlDia<T extends object>(alAbrir: T, ahora: T, editada: T): T {
-  const r = { ...ahora };
-  for (const k of new Set([...Object.keys(alAbrir), ...Object.keys(editada)]) as Set<keyof T>) {
-    if (JSON.stringify(alAbrir[k]) === JSON.stringify(editada[k])) continue;
-    if (editada[k] === undefined) delete r[k]; else r[k] = editada[k];
-  }
-  return r;
-}
-
 export const eliminarCriatura = (e: Estado, id: string): Estado => ({ ...e, bestiario: (e.bestiario ?? []).filter((c) => c.id !== id) });
 
 /** Suma un encuentro (y una vez abatida si `abatida`). */

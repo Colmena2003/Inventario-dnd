@@ -13,6 +13,7 @@ import {
 } from '../../domain/atlas';
 import type { CuerpoAccionAtlas } from '../../domain/accionesAtlas';
 import { CuotaLlena, estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import { loCambiado } from '../../domain/loCambiado';
 import { nuevoRecurso } from '../../domain/recursos';
 import { primerNombre } from '../../domain/reglas';
 import type { OyentesLienzo } from '../../tablero/Lienzo';
@@ -320,7 +321,9 @@ export function Atlas({ abrir }: { abrir?: string }) {
           titulo="Editar marca" esDm={esDm} inicial={dialogo.marca}
           onCancelar={() => setDialogo(null)}
           onGuardar={(datos) => {
-            if (hacer({ tipo: 'editar-marca', marcaId: dialogo.marca.id, cambios: { ...datos, resumen: datos.resumen ?? '' } })) setDialogo(null);
+            // Solo lo tocado: otra persona puede estar editando la misma a la vez
+            const cambios = loCambiado<DatosMarca>({ ...dialogo.marca, resumen: dialogo.marca.resumen ?? '' }, { ...datos, resumen: datos.resumen ?? '' });
+            if (!Object.keys(cambios).length || hacer({ tipo: 'editar-marca', marcaId: dialogo.marca.id, cambios })) setDialogo(null);
           }}
         />
       )}

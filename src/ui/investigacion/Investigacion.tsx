@@ -11,6 +11,7 @@
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as EventoPuntero } from 'react';
 import type { CuerpoAccionInvestigacion } from '../../domain/accionesInvestigacion';
 import { CuotaLlena, estadoCuota, motivoArchivo } from '../../domain/imagenes';
+import { loCambiado } from '../../domain/loCambiado';
 import {
   autorDe, diasDe, textoDia, zonasDe, NOMBRE_ZONA_MAX, ZONA_MIN, type ZonaInv, type ColorSello, COLORES_CINTA, COLORES_CORDEL, COLORES_SELLO, colorCinta, colorSello, cordelesDe, cordelVisto, curvaCordel, DIBUJOS_SELLO, esSuyo, piezaVista,
   ETIQUETA_MAX, giroDe, puntoCordel, tMasCercano, NOMBRE_SELLO_MAX, pxSello, TAMANOS_SELLO, hexCordel, marcoDe, NOMBRE_TABLERO_MAX, NOTA_MAX, piezasDe, PISTA_MAX, puedeCortar, SELLO_DE_TIPO,
@@ -1158,7 +1159,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
           onCancelar={() => setDialogo(null)}
           onGuardar={(datos) => {
             if (dialogo.tipo === 'editar') {
-              if (hacer({ tipo: 'editar-pieza-inv', piezaId: dialogo.pieza.id, cambios: { ...datos, titulo: datos.titulo ?? '', texto: datos.texto ?? '' } })) setDialogo(null);
+              // Solo lo tocado: otra persona puede estar editando la misma a la vez
+              const { titulo = '', texto = '' } = dialogo.pieza;
+              const cambios = loCambiado<DatosPieza>({ ...dialogo.pieza, titulo, texto }, { ...datos, titulo: datos.titulo ?? '', texto: datos.texto ?? '' });
+              if (!Object.keys(cambios).length || hacer({ tipo: 'editar-pieza-inv', piezaId: dialogo.pieza.id, cambios })) setDialogo(null);
               return;
             }
             const ok = hacer({
@@ -1203,7 +1207,10 @@ export function Investigacion({ onVerPersonaje, onIr }: Props) {
         <DialogoCordel
           inicial={dialogo.cordel}
           onCancelar={() => setDialogo(null)}
-          onGuardar={(d) => { if (hacer({ tipo: 'editar-cordel-inv', cordelId: dialogo.cordel.id, cambios: { ...d, etiqueta: d.etiqueta ?? '' } })) setDialogo(null); }}
+          onGuardar={(d) => {
+            const cambios = loCambiado<DatosCordel>({ ...dialogo.cordel, etiqueta: dialogo.cordel.etiqueta ?? '' }, { ...d, etiqueta: d.etiqueta ?? '' });
+            if (!Object.keys(cambios).length || hacer({ tipo: 'editar-cordel-inv', cordelId: dialogo.cordel.id, cambios })) setDialogo(null);
+          }}
         />
       )}
       {dialogo?.tipo === 'zona' && tablero && (
