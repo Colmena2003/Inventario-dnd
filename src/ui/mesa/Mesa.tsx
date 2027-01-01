@@ -130,8 +130,8 @@ export function Mesa({ onCofre, onParty, onQuien, onVerFicha, encima }: {
           <span>{actual.titulo}</span>
         </h1>
         <div className="top-dcha">
-          <button type="button" className="btn sec mesa-pantalla-cerrar" onClick={volver} title="Cerrar y seguir en el tablero como estaba (Esc)">
-            Volver al tablero <span aria-hidden="true">✕</span>
+          <button type="button" className="btn sec mesa-pantalla-cerrar" onClick={volver} aria-label="Volver al tablero" title="Cerrar y seguir en el tablero como estaba (Esc)">
+            <b>Volver al tablero</b> <span aria-hidden="true">✕</span>
           </button>
           <button type="button" className="mesa-al-cofre" onClick={onCofre} title="Volver al inventario, las fichas y el compendio">
             <Icono d={JUEGO.cofre} size={18} />Ir al cofre

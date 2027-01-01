@@ -35,18 +35,30 @@ export function useCerrarFuera(ref: RefObject<HTMLElement>, abierto: boolean, on
 function ListaMenu({ opciones, onCerrar, className = '', style, boton }: { opciones: OpcionMenu[]; onCerrar: () => void; className?: string; style?: CSSProperties; boton?: RefObject<HTMLElement> }) {
   const ref = useRef<HTMLDivElement>(null);
   useCerrarFuera(ref, true, onCerrar, boton);
-  useEffect(() => { ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus(); }, []);
+  useEffect(() => {
+    const el = ref.current;
+    el?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    // Dentro de algo que se desplaza (la hoja en el móvil), baja lo justo para verse entero: tocar fuera lo cierra
+    for (let a: HTMLElement | null = el?.parentElement ?? null; el && a; a = a?.parentElement ?? null) {
+      if (a.scrollHeight <= a.clientHeight || !/auto|scroll/.test(getComputedStyle(a).overflowY)) continue;
+      const falta = el.getBoundingClientRect().bottom + 8 - a.getBoundingClientRect().bottom;
+      if (falta > 0) a.scrollTop += falta * (a.offsetHeight / a.getBoundingClientRect().height);
+      break;
+    }
+  }, []);
   // El flotante se coloca con una estimación de su alto y un ancho mínimo; con textos largos se salía por un borde. Ya
   // pintado, se mide y se corre lo justo para que quepa en la ventana (en px del lienzo, que está escalado)
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !className.includes('flotante')) return;
+    if (!el) return;
     el.style.translate = '';
     const r = el.getBoundingClientRect();
     if (!r.width || !el.offsetWidth) return;
     const M = 8, vw = window.innerWidth, vh = window.innerHeight;
-    const dx = r.right > vw - M ? Math.max(vw - M - r.right, M - r.left) : 0;
-    const dy = r.bottom > vh - M ? Math.max(vh - M - r.bottom, M - r.top) : 0;
+    const flota = className.includes('flotante');
+    const dx = r.right > vw - M ? Math.max(vw - M - r.right, M - r.left) : !flota && r.left < M ? M - r.left : 0;
+    // El de un botón se desplaza con lo que tiene alrededor: solo se corre a los lados
+    const dy = flota && r.bottom > vh - M ? Math.max(vh - M - r.bottom, M - r.top) : 0;
     if (!dx && !dy) return;
     const k = el.offsetWidth / r.width;
     el.style.translate = `${dx * k}px ${dy * k}px`;

@@ -67,6 +67,15 @@ test('la hoja se abre desde el mapa y desde la barra, se minimiza y tira', async
   await expect(tarjeta).toContainText(/ventaja/i);
   await expect(tarjeta).toContainText('Tirada por el Máster');
 
+  // Un rasgo nuevo desde el registro: el formulario es largo y se desplaza hasta «Añadir»
+  const registro = page.getByRole('complementary', { name: 'Registro de partida' });
+  await registro.getByRole('tab', { name: 'Rasgos' }).click();
+  await registro.getByRole('button', { name: 'Añadir un rasgo' }).click();
+  await registro.getByPlaceholder(/Visión en la oscuridad/).fill('Rasgo de prueba');
+  await registro.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(registro.getByText('Rasgo de prueba').first()).toBeVisible();
+  expect(await page.locator('.lienzo').evaluate((x) => x.scrollTop), 'la página entera no se corre').toBe(0);
+
   // Tras pulsar un botón de la hoja, Escape la cierra
   await hoja.getByRole('radio', { name: 'Normal' }).click();
   await page.keyboard.press('Escape');

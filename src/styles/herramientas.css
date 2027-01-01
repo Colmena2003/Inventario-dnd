@@ -121,3 +121,13 @@ button.herr-carta:focus-visible { outline: 2px solid var(--hc); outline-offset: 
    quedan fijos y solo se desplaza la lista de herramientas. */
 .dialogo.herr-dialogo { overflow: hidden; }
 .herr-dialogo .herr { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 2px 10px 2px 2px; margin-right: -10px; }
+
+/* Tableta y móvil: las columnas que quepan. Con cuatro fijas, las de la derecha quedaban cortadas y no se podían pulsar */
+.lienzo.compacto .herr-cartas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.lienzo.compacto .herr-plantillas { min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.lienzo.compacto .herr-plantilla { min-width: 0; }
+.lienzo.compacto .herr-plantilla-iconos { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .lienzo.compacto .herr-cab { flex-direction: column; }
+  .lienzo.compacto .herr-plantilla-iconos { display: none; }
+}

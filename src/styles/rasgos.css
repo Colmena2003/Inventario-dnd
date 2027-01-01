@@ -19,6 +19,9 @@
 /* La lista */
 .rs-lista { flex: 1; min-height: 0; margin: 0; padding: 0 4px 2px 0; list-style: none; display: flex; flex-direction: column; gap: 5px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--t-8a7040) rgba(0, 0, 0, .25); }
 .rs-lista > * { flex-shrink: 0; }
+/* Registro: el formulario de un rasgo nuevo ocupa el sitio de la lista y se desplaza; sin esto, «Añadir» quedaba fuera de la pantalla */
+.rs-registro > .hab-editor { flex: 1; min-height: 0; align-content: start; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--fx-oro-tenue) transparent; }
+.rs-registro > .hab-editor ~ .rs-lista { display: none; }
 .rs-vacio { padding: 20px 8px; font: italic 15px/1.45 var(--fx-letra); text-align: center; color: var(--texto-3); }
 
 .rs-fila { position: relative; border: 1px solid rgb(from var(--t) r g b / .24); border-left: 3px solid var(--t); background: linear-gradient(90deg, rgb(from var(--t) r g b / .1), transparent 60%), linear-gradient(180deg, var(--fx-cuero-alto), var(--fx-foso)); cursor: grab; user-select: none; transition: border-color .12s, background-color .12s; }

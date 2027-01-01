@@ -88,8 +88,8 @@
 
 /* Siempre a la vista: si la bandeja no cabe entera, lo demás se desplaza por detrás */
 .dados-tirar { position: sticky; bottom: -14px; z-index: 2; flex: none; margin-bottom: -14px; padding-block: 2px 14px; background: var(--t-0e0b09); display: flex; align-items: center; gap: 10px; }
-.dados-tirar .btn { flex: 1; height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; }
-.dados-tirar .btn span { font: 600 14px var(--f-datos); letter-spacing: 0; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dados-tirar .btn { flex: 1; min-width: 0; height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; }
+.dados-tirar .btn span { min-width: 0; font: 600 14px var(--f-datos); letter-spacing: 0; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .historial-dados { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--t-2c2419); }
 .historial-dados ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
