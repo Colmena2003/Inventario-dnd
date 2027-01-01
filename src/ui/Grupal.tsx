@@ -185,7 +185,7 @@ function Columna({ p, indice, ancho, porFila, busqueda, onVerFicha }: { p: Perso
       <header className="col-cab">
         <BotonMenu className="ibtn" etiqueta={`Opciones de ${p.nombre}`} opciones={opciones}><Icono d={UI.menu} /></BotonMenu>
         <h2 title={p.nombre}>{p.nombre}</h2>
-        <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="oro"><span>{fmtNum(p.monedas.po)}<Moneda k="po" tam={20} titulo={false} /></span></BotonBolsaMonedas>
+        <BotonBolsaMonedas bolsa={{ personajeId: p.id }} className="oro"><span>{fmtNum(totalEnPo(p.monedas))}<Moneda k="po" tam={20} titulo={false} /></span></BotonBolsaMonedas>
       </header>
       <div className="col-sub">
         <span className="col-sub-linea">{p.raza} · <ClasesConIcono p={p} /></span>

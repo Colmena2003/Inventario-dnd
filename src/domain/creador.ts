@@ -23,6 +23,7 @@ import { leerCompetencias } from './competenciasEquipo';
 import { herramientasDeClase, herramientasDeTrasfondo, herramientasElegidas, herramientasFijas, type HerramientasAElegir } from './herramientasOrigen';
 import { motivoReparto, origenCaracteristicas, razaConOrigen, repartoRelleno, trasfondoConOrigen, type OrigenCar } from './origenCaracteristicas';
 import { tashaAplica, type BonosTasha } from './tasha';
+import { mediaDado } from './armasMonje';
 import { limiteCargaDe, modificador, moverObjeto, pesoPersonajeKg, RANURAS, ranuraDe } from './reglas';
 import { claseDelCompendio } from './subclases';
 import { faltaEnTiradas, puntuacionesDeTiradas, type Asignacion, type Tirada4d6 } from './tiradasCaracteristicas';
@@ -727,7 +728,10 @@ function equiparLoQueSePueda(e: Estado, pjId: string, actor: string): Estado {
   // En «Cuerpo a cuerpo», primero un arma (el primer hueco es la mano del arma), luego el escudo y luego las demás armas: el
   // kit del clérigo o el paladín de 2024 trae «Shield, Mace» y, con el escudo delante, la ficha se quedaba sin ataque
   const lista = e.objetos.filter((x) => suyo(x) && !x.dentroDe && x.ranuraEquipo);
-  const arma = lista.find((x) => x.tipo !== 'escudo' && ranuraDe(x) === 'cuerpoACuerpo');
+  // Y de las armas, la de más daño: el pícaro o el bardo de 2014 eligen «Rapier» y el kit fijo trae antes dos «Dagger», que
+  // le quitaban la mano del arma (auditoría 2027-01, ciudad)
+  const armas = lista.filter((x) => x.tipo !== 'escudo' && ranuraDe(x) === 'cuerpoACuerpo');
+  const arma = armas.reduce<Objeto | undefined>((m, x) => (!m || mediaDado(x.dado ?? '') > mediaDado(m.dado ?? '') ? x : m), undefined);
   const orden = (x: Objeto) => (x.tipo === 'escudo' ? 1 : x !== arma && ranuraDe(x) === 'cuerpoACuerpo' ? 2 : 0);
   for (const o of [...lista].sort((a, b) => orden(a) - orden(b))) {
     const ranura = ranuraDe(o)!;
