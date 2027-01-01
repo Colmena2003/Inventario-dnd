@@ -289,7 +289,7 @@ function Previa({ c, abriendo, onEntrar, onBorrar, onOlvidar }: { c: ResumenCamp
   const p = c.party;
   const dias = diasParaSesion(p.proximaSesion);
   // Lo que vale toda la bolsa común, no solo sus piezas de oro (10 de platino y 1 de oro decían «1»)
-  const oro = p.tesoro ? totalEnPo({ ppt: 0, po: 0, pe: 0, pp: 0, pc: 0, ...p.tesoro }) : 0;
+  const oro = p.tesoro ? totalEnPo(p.tesoro) : 0;
   const edicion = edicionDeResumen(c);
   const herr = herramientasDe(c);
   return (
