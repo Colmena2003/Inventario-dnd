@@ -109,7 +109,6 @@ button.hb-chapa:hover { border-color: var(--oro); background: var(--fx-cuero-alt
 .hb-chapa.elige { border-style: dashed; }
 .hb-chapa.fija { padding-left: 14px; color: #a9c79a; cursor: default; }
 .hb-chapa.fija button { border: 0; background: none; color: var(--fx-apagado); font: 18px var(--f-datos); cursor: pointer; }
-.hb-chapa-par { display: inline-flex; align-items: center; gap: 2px; }
 .hb-opciones { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
 .hb-opciones > div { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
 .hb-anadir { height: 42px; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; }

@@ -7,7 +7,7 @@
 import { deIdConsumible, usosPorUnidad, usosQueQuedan } from './consumibles';
 import { describirMod } from './describir';
 import { activosDe } from './efectos';
-import { limpiarHabilidad, mecanicaDe, tiradasDe, validarHabilidad } from './habilidades';
+import { limpiarHabilidad, validarHabilidad } from './habilidades';
 import type { Estado, HabilidadObjeto, HabilidadPj, Objeto, Personaje } from './tipos';
 
 const PREFIJO = 'objh:';
@@ -210,5 +210,3 @@ export function habilidadDeTexto(texto: string, nombreObjeto: string): Habilidad
   return { ...nuevaHabilidadObjeto(nombre), descripcion, ...(coste ? { coste } : {}) };
 }
 
-/** Si la habilidad hace algo al usarla (tira, pide una salvación o tiene usos), o solo se lee. */
-export const habilidadActiva = (h: HabilidadObjeto) => mecanicaDe(h) !== 'texto' || tiradasDe(h).length > 0 || h.usosMax != null || !!h.cargas || !!h.alUsar || !!h.recuperaEspacio || !!h.paraSiempre?.length || !!h.consume;

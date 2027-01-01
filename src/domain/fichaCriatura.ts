@@ -329,10 +329,6 @@ export function defensasPublicas(c: Criatura): NonNullable<Instancia['defensasVi
   return { ...(resistencias.length ? { resistencias } : {}), ...(inmunidades.length ? { inmunidades } : {}), ...(condiciones.length ? { condiciones } : {}) };
 }
 
-/** ¿Tiene algo de la ficha estructurada? (para decidir qué editor y qué ficha se abren). */
-export const tieneFicha = (c: Criatura) => !!(c.salvacionesFicha || c.habilidadesFicha || c.recursos || c.lanzador || c.inmuneCondiciones
-  || c.habilidades.some((h) => h.ataque || h.gasto || h.modificadores?.length || h.disparos?.length));
-
 // ── Lo que ven los jugadores ───────────────────────────────────────
 
 /**

@@ -33,7 +33,6 @@ export const valorDesafio = (vd?: string) => {
 };
 
 export const criaturaVacia = (): Omit<Criatura, 'id' | 'creada' | 'actualizada'> => ({ nombre: '', actitud: 'desconocida', habilidades: [], botin: [] });
-export const habilidadVacia = (tipo: TipoHabilidad = 'accion'): HabilidadCriatura => ({ id: nuevoId('h'), tipo });
 export const habilidadOculta = (h: HabilidadCriatura) => !h.nombre?.trim() && !h.descripcion?.trim();
 
 /** Una habilidad de criatura como rasgo de la ficha, para validarla, limpiarla y tirarla con lo mismo (habilidades.ts). */

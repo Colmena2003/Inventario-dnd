@@ -213,5 +213,3 @@ export function resumenObjeto(o0: Partial<Objeto>, atq?: AtaqueArma | null, opci
   };
 }
 
-/** Si el objeto hace algo más que estar: para no pintar secciones vacías. */
-export const tieneEfectos = (r: ResumenObjeto) => r.mods.length > 0 || r.alAtacar.length > 0 || r.condicionales.length > 0 || !!r.espaciosExtra;

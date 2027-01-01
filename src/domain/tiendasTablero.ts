@@ -11,8 +11,6 @@ import { NOMBRE_DISENO, tiendasDeLista, vendedorDe, type Tienda } from './tienda
 import type { Estado } from './tipos';
 
 export type TipoEnlaceTienda = 'tienda' | 'vendedor' | 'articulo';
-export const TIPOS_ENLACE_TIENDA: readonly TipoEnlaceTienda[] = ['tienda', 'vendedor', 'articulo'];
-export const NOMBRE_ENLACE_TIENDA: Record<TipoEnlaceTienda, string> = { tienda: 'Tienda', vendedor: 'Vendedor', articulo: 'Objeto de tienda' };
 
 /** Lo que enseña la ficha clavada en el tablero (como las de Investigacion.tsx). `fuera`: existe, pero no a tu vista. */
 export interface FichaTablero { nombre: string; sub?: string; imagenUrl?: string; fuera?: true }

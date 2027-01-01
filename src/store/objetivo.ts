@@ -35,9 +35,6 @@ export function alternarObjetivo(id: string, mas = false) {
   else fijar(mas ? [...actuales, id].slice(-8) : [id]);
 }
 
-/** Quita los que ya no valen (otra escena, una criatura borrada). */
-export function quedarseCon(validos: (id: string) => boolean) { fijar(actuales.filter(validos)); }
-
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 
 export function useObjetivo(): string | null {

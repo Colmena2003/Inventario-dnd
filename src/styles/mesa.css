@@ -67,15 +67,6 @@
 .mesa-tv-aviso li::marker { color: var(--oro); }
 .mesa-tv-aviso .btn { justify-self: start; align-self: flex-start; margin-top: 12px; }
 
-/* Botón redondo de latón (ajustes del mapa, volver un turno) */
-.mesa-tv-redondo {
-  width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
-  color: var(--t-e2c27a); background: radial-gradient(circle at 50% 35%, #2a1f14, #0c0907 75%); border: 0;
-  box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #8f774e, 0 4px 12px rgba(0, 0, 0, .6);
-}
-.mesa-tv-redondo:hover, .mesa-tv-redondo.on, .mesa-tv-redondo:focus-visible { color: var(--oro-claro); box-shadow: 0 0 0 2px #0b0907, 0 0 0 3px #e2c27a, 0 4px 12px rgba(0, 0, 0, .6); }
-.mesa-tv-redondo.chico { width: 32px; height: 32px; }
-
 /* Ajustes del mapa: al pie de la tira de la izquierda; el menú se abre a su derecha, hacia arriba */
 .mesa-tv-menu {
   position: absolute; right: 0; top: 56px; width: 240px; padding: 12px; display: flex; flex-direction: column; gap: 4px;
@@ -101,9 +92,6 @@
 .mesa-tv-muerte-pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #5e4c2c; background: #1a120a; }
 .mesa-tv-muerte-pips i.exito.on { background: #5fa56b; border-color: #9cd3a4; }
 .mesa-tv-muerte-pips i.fallo.on { background: #b5402f; border-color: #e08a7a; }
-.mesa-conds { --ic: 20px; display: flex; flex-direction: column; flex-wrap: wrap; max-height: calc(var(--ic) * 2 + 4px); gap: 3px; }
-.mesa-conds img { width: var(--ic); height: var(--ic); filter: drop-shadow(0 1px 2px #000); }
-.mesa-cond-txt { min-width: var(--ic); height: var(--ic); padding: 0 3px; display: flex; align-items: center; justify-content: center; font: 700 10px var(--f-datos); color: var(--t-d8ccb3); background: #1a120a; border: 1px solid #5c4a2d; white-space: nowrap; }
 
 /* La tira de la izquierda (HUD del tablero): siempre a la vista, del alto del mapa, con las herramientas por grupos.
    Todo lo que se abre desde ella (cajones, paletas, menús, letreros) sale a su derecha. */
@@ -339,8 +327,6 @@
   font: italic 19px var(--f-texto); color: var(--t-eedcb0); background: rgb(12 10 8 / .88); border: 1px solid var(--t-5e4c2c); animation: mesa-letrero 3s ease forwards; }
 .mesa-tv-letrero b { font-style: normal; }
 @keyframes mesa-letrero { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
-.mesa-tv-otra { max-width: 120px; padding: 1px 6px; font: 600 10px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; color: var(--t-d8ccb3); background: rgb(12 10 8 / .85); border: 1px solid var(--t-5e4c2c); }
 .mesa-tv.compacta .mesa-tv-cajon.escenas { width: min(340px, calc(100% - 60px)); }
 
 /* ── Cuadrícula de la escena (M-1c; diseno/Tablero.dc.html §2): su panel, junto al cajón de escenas ── */
@@ -1089,18 +1075,6 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .bm-eco > span { display: inline-flex; transition: filter .2s, opacity .2s; }
 .bm-eco > span.gastada { filter: grayscale(1) brightness(.55); opacity: .7; }
 /* La barra de mano de una criatura (Máster) */
-/* Cabe en lo que ocupan las filas de la bandeja (como mucho, sus filas): lo que no quepa se desplaza */
-.bm-criatura { display: flex; gap: 18px; min-width: 0; height: calc(var(--filas, 2) * 48px - 4px); padding: 2px 4px; overflow: auto; scrollbar-width: thin; }
-.bm-cri-col { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.bm-cri-cab { font: 600 10px var(--f-datos); letter-spacing: .14em; text-transform: uppercase; color: var(--t-a99d86); }
-.bm-criatura ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
-.bm-criatura li { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font: 14px var(--f-texto); color: var(--t-d8ccb3); }
-.bm-criatura li b { font-weight: 600; color: var(--t-eedcb0); }
-.bm-criatura .cr-hab-tiradas { display: inline-flex; gap: 4px; flex-wrap: wrap; }
-.bm-cri-leg { display: flex; gap: 6px; padding: 3px 2px; }
-.bm-cri-leg button { width: 14px; height: 14px; padding: 0; transform: rotate(45deg); cursor: pointer; background: #2a2016; border: 1px solid #5e4c2c; }
-.bm-cri-leg button.libre { background: #e0ba62; border-color: #f6e2a8; }
-.bm-cri-rea { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ── Las áreas que se quedan en el mapa (mesa/AreaMesa.tsx, AreasFijas) ──
    Más tenues que la que se está poniendo, con un borde que respira; su asa (el icono del conjuro) las mueve. */
@@ -1357,8 +1331,6 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
   .lienzo.compacto .dialogo.vo { gap: 18px; padding-block: 24px 18px; }
   .lienzo.compacto .vo-arte { width: 26%; }
   .lienzo.compacto .vo-texto { min-height: 0; overflow: hidden auto; }
-  .lienzo.compacto .vo-detalles { flex: none; overflow: visible; padding-right: 0; }
-  .lienzo.compacto .vo-nombre { font-size: 28px; }
   .lienzo.compacto .vo-pie { flex-wrap: wrap; }
   /* El cofre de botín: dibujo arriba y datos debajo */
   .lienzo.compacto .co-cab { flex-direction: column; align-items: stretch; gap: 12px; }

@@ -216,7 +216,6 @@ const areaDe = (t: string) => ({ cono: 'cono', línea: 'linea', linea: 'linea', 
 
 // ── En el mapa (lo hace la ventana del Máster) ───────────────────────
 
-export const idInvocada = (efectoId: string, k: number) => `inv-${efectoId}:${k}`;
 const idCriatura = (efectoId: string) => `inv-${efectoId}`;
 
 /** El efecto que la trajo, si sigue. */

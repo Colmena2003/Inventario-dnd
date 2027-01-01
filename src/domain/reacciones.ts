@@ -235,15 +235,6 @@ export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: s
 // ── Ataque de oportunidad ─────────────────────────────
 
 /**
- * [5e, las dos ediciones] Cuando una criatura hostil que ves sale de tu alcance, puedes usar tu reacción para hacerle un
- * ataque cuerpo a cuerpo. Quién puede, aquí; cuándo pasa y la tarjeta que lo ofrece, en oportunidad.ts.
- */
-export const ATAQUE_OPORTUNIDAD = {
-  id: 'oportunidad', nombre: 'Ataque de oportunidad', disparo: 'sale-de-alcance' as const,
-  texto: 'Una criatura hostil que ves sale de tu alcance: un ataque cuerpo a cuerpo contra ella.',
-};
-
-/**
  * Puede hacer un ataque de oportunidad: está en pie, le queda la reacción y nada le incapacita. Con `objetivoId`, además
  * tiene que verlo («a hostile creature that you can see»): ni cegado, ni el otro invisible o escondido (leVe; sin mirar
  * el mapa, que el otro ya se ha movido: eso lo mira el aviso al moverse, movimiento.ts).

@@ -198,9 +198,6 @@
 .cp-cuenta { position: relative; width: 100%; padding-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-top: 1px solid var(--t-2b241b); }
 .cp-cuenta strong { font: 700 28px/1 var(--f-titulo); color: var(--oro-claro); }
 .cp-cuenta small { font: 13px var(--f-datos); color: var(--texto-3); }
-.cp-carta.cp-pronto { cursor: default; opacity: .5; filter: grayscale(.7); }
-.cp-carta-vacia { display: flex; align-items: center; justify-content: center; color: var(--t-6b5631); border: 1px dashed var(--t-3e321f); border-radius: 50%; width: 150px; height: 150px; margin: 10px; }
-.cp-carta-vacia svg { fill: currentColor; }
 
 .cp-fijados { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .cp-fijados h2 { flex: none; margin: 0; display: flex; align-items: center; gap: 8px; font: 700 19px var(--f-titulo); letter-spacing: .04em; color: var(--t-eedcb0); }

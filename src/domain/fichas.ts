@@ -15,7 +15,7 @@
 // Se guardan en su tabla, e_fichas (tablas.ts); las acciones, en accionesMesa.ts. Puro.
 
 import { actorDe } from './actor';
-import { escena, escenasDe } from './escenas';
+import { escena } from './escenas';
 import type { Estado } from './tipos';
 
 export interface Ficha {
@@ -220,12 +220,6 @@ export function fichasConActor(e: Estado, escenaId: string | undefined): Ficha[]
 }
 /** Las que están de verdad en el mapa: ocupan sitio, las pillan las áreas y se les puede apuntar. */
 export const fichasVivas = (e: Estado, escenaId: string | undefined): Ficha[] => fichasConActor(e, escenaId).filter((f) => !enOtroPlano(e, f.actorId));
-
-/** Sin las fichas de escenas que ya no existen. */
-export function sinFichasHuerfanas(e: Estado): Ficha[] {
-  const quedan = new Set(escenasDe(e).map((x) => x.id));
-  return fichasDe(e).filter((f) => quedan.has(f.escenaId));
-}
 
 /**
  * La primera posición libre cerca de (x, y) para soltar varias a la vez: en espiral, sin pisar lo que ya ocupa otra

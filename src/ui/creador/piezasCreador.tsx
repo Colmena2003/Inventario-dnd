@@ -617,10 +617,3 @@ function EleccionConVentana({ eleccion, clase, nivel, max, elegidos, bloqueado, 
   );
 }
 
-/** Un conjuro como pieza del selector: su icono, su escuela y sus datos. */
-export const piezaConjuro = (x: EntradaConjuro): Pieza => ({
-  id: x.id, nombre: x.nombre, icono: <Imagen src={x.iconoUrl} alt="" siFalla={<IconoRasgo h={{ nombre: x.nombre, tipo: 'conjuro' }} />} />, sub: x.conjuro.escuela, texto: x.descripcion,
-  grupo: x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Trucos',
-  etiquetas: [x.conjuro.nivel ? `Nivel ${x.conjuro.nivel}` : 'Truco', x.coste.split(' · ')[0], x.alcance, x.duracionTexto, x.conjuro.concentracion ? 'Concentración' : '', x.conjuro.ritual ? 'Ritual' : '',
-    x.salvacion ? `Salvación de ${ABREV_CAR[x.salvacion.car]}` : '', x.tiradas?.[0]?.formula].filter((t): t is string => !!t && t !== 'Concentración').concat(x.conjuro.concentracion ? ['Concentración'] : []),
-});

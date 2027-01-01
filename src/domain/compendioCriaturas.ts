@@ -144,7 +144,6 @@ export function resolverConjuros(e: EntradaCriatura, porId: ReadonlyMap<string, 
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */
 export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'companeros', 'conjuradas', 'manual'] as const;
-export type BloqueCompendio = (typeof BLOQUES_COMPENDIO)[number];
 
 /** Carga los bloques (cada uno es un archivo aparte: no pesa en la web hasta que se abre el compendio). */
 export async function cargarCompendioCriaturas(): Promise<EntradaCriatura[]> {
