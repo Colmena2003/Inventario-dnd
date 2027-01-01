@@ -93,6 +93,13 @@ describe('Resumen del final de un trato', () => {
     expect(r).toMatchObject({ tipo: 'servicio', fin: 'cerrado', servicio: 'Afilar', pcEntrega: 100, entrega: [], recibe: [] });
   });
 
+  it('un trueque que el jugador deja vacío no saca resumen; si lo corta el Máster, sí', () => {
+    const e = hacer(forja(), { tipo: 'abrir-trueque', tratoId: 'tq0', tiendaId: 't1', personajeId: aldric.id }, ald);
+    const fin = (q: Quien) => tratosTerminados(e, hacer(e, { tipo: 'responder-trato', tratoId: 'tq0', respuesta: 'cancelar' }, q), 0);
+    expect(fin(ald)).toEqual([]);
+    expect(fin(dm)).toHaveLength(1);
+  });
+
   it('rechazo del Máster y cancelación del jugador: nada cambia de manos', () => {
     const e1 = forja();
     const o = suyos(e1)[0];

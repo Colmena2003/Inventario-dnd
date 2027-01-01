@@ -154,6 +154,9 @@ export interface Tienda {
 export const truequeVacio = (x: Pick<Trato, 'compra' | 'vende' | 'trueque'>): boolean =>
   !x.compra.length && !x.vende.length && !x.trueque?.pcDm && !x.trueque?.pcJug && !x.trueque?.ayudas?.length;
 
+/** El trueque que un jugador deja sin haber puesto nada: se cierra al salir de la tienda y no se cuenta como un trato. */
+export const truequeSinUsar = (x: Pick<Trato, 'estado' | 'compra' | 'vende' | 'trueque'>): boolean => !!x.trueque && x.estado === 'cancelado' && truequeVacio(x);
+
 export type EstadoTrato = 'propuesto' | 'contraoferta' | 'cerrado' | 'rechazado' | 'cancelado';
 
 export interface Trato {

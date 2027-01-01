@@ -4,6 +4,8 @@ import { lanzar, cerrarActor, captura } from './arnes';
 import { abrirEnMesa, errores, fichasVisibles } from './t-comun';
 import type { Page } from 'playwright';
 
+// El Máster ve el nombre real en la etiqueta de la ficha: las criaturas escondidas se buscan por el nombre del token,
+// que es «Criatura desconocida N» para todos.
 const QUIEN = (process.env.QUIEN ?? 'dm,Ariel,Bella').split(',');
 const b = await lanzar();
 const a = await abrirEnMesa(b, QUIEN);
@@ -31,7 +33,7 @@ if (paso === 'a') {
   await ar.waitForTimeout(600);
   await captura(ar, 't6-a-apuntando');
   log('tira/ayuda:', (await ar.locator('.mesa-tv-apunta, .apuntar, [class*="apunt"]').allInnerTexts()).join(' | ').slice(0, 300));
-  const obj = ar.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 1"]');
+  const obj = ar.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 1 "])');
   await obj.click();
   await ar.waitForTimeout(3500);
   await estado('a-disparo');
@@ -47,8 +49,8 @@ if (paso === 'c') {
   // El Máster aplica el daño; Ariel termina su turno; el Máster pasa el de Aurora (no está conectada)
   await dm.keyboard.press('d');
   await dm.waitForTimeout(1500);
-  log('vida criatura 1 (DM):', await dm.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 1"]').innerText().then((t) => t.replace(/\s+/g, ' ')));
-  log('criatura 1 (Ariel):', await a.Ariel.page.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 1"]').innerText().then((t) => t.replace(/\s+/g, ' ')));
+  log('vida criatura 1 (DM):', await dm.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 1 "])').innerText().then((t) => t.replace(/\s+/g, ' ')));
+  log('criatura 1 (Ariel):', await a.Ariel.page.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 1 "])').innerText().then((t) => t.replace(/\s+/g, ' ')));
   await a.Ariel.page.getByRole('button', { name: 'Terminar mi turno' }).click();
   await dm.waitForTimeout(1500);
   log('turno tras Ariel', await turno(dm));
@@ -57,7 +59,7 @@ if (paso === 'c') {
 }
 if (paso === 'd') {
   // Turno de la criatura 4 (el lobo): el Máster la elige y muerde a Aurora desde su barra
-  const lobo = dm.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 4"]');
+  const lobo = dm.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 4 "])');
   await lobo.click();
   await dm.waitForTimeout(800);
   const barra = dm.getByRole('region', { name: 'Barra de mano' });
@@ -102,7 +104,7 @@ if (paso === 'f') {
   log('pendiente DM', (await pend(dm)).join(' // '), '| botones:', (await dm.getByRole('button', { name: /Tirar/ }).allInnerTexts()).join(' · '));
   const tirar = dm.getByRole('button', { name: 'Tirar criaturas' });
   if (await tirar.isVisible()) { await tirar.click(); await dm.getByRole('button', { name: /^Tirar por / }).first().click().catch(() => {}); await dm.waitForTimeout(4000); }
-  const c2 = dm.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 2"]');
+  const c2 = dm.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 2 "])');
   await c2.click();
   await dm.keyboard.press('Delete');
   await estado('f-refuerzo-retirada');
@@ -110,9 +112,9 @@ if (paso === 'f') {
 }
 if (paso === 'g') {
   // El Máster deja a la criatura 1 a 0 PV desde su menú; luego se equivoca con la 4 y lo corrige con Ctrl+Z
-  const vida = async (n: number) => dm.locator(`.mf:not(.fantasma)[aria-label^="Criatura desconocida ${n}"]`).innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => 'no está');
+  const vida = async (n: number) => dm.locator(`.mf:not(.fantasma):has([aria-label^="Criatura desconocida ${n} "])`).innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => 'no está');
   const ponerPv = async (n: number, v: string) => {
-    await dm.locator(`.mf:not(.fantasma)[aria-label^="Criatura desconocida ${n}"]`).click({ button: 'right' });
+    await dm.locator(`.mf:not(.fantasma):has([aria-label^="Criatura desconocida ${n} "])`).click({ button: 'right' });
     await dm.locator('.mf-vida input').fill(v);
     await dm.locator('.mf-vida input').press('Enter');
     await dm.waitForTimeout(1500);
@@ -120,7 +122,7 @@ if (paso === 'g') {
   };
   await ponerPv(1, '0');
   log('criatura 1 tras 0 PV (DM):', await vida(1));
-  for (const n of QUIEN.slice(1)) log(n, 've criatura 1:', await a[n].page.locator('.mf:not(.fantasma)[aria-label^="Criatura desconocida 1"]').evaluate((e) => `${e.className} · ${(e as HTMLElement).innerText.replace(/\s+/g, ' ')}`).catch(() => 'no está'));
+  for (const n of QUIEN.slice(1)) log(n, 've criatura 1:', await a[n].page.locator('.mf:not(.fantasma):has([aria-label^="Criatura desconocida 1 "])').evaluate((e) => `${e.className} · ${(e as HTMLElement).innerText.replace(/\s+/g, ' ')}`).catch(() => 'no está'));
   await ponerPv(4, '1');
   log('criatura 4 tras el error:', await vida(4));
   await dm.keyboard.press('Control+z');
@@ -131,7 +133,7 @@ if (paso === 'g') {
 }
 if (paso === 'h') {
   for (const n of [1, 4, 5]) {
-    await dm.locator(`.mf:not(.fantasma)[aria-label^="Criatura desconocida ${n}"]`).click({ button: 'right' });
+    await dm.locator(`.mf:not(.fantasma):has([aria-label^="Criatura desconocida ${n} "])`).click({ button: 'right' });
     await dm.locator('.mf-vida input').fill('999');
     await dm.keyboard.press('Enter');
     await dm.waitForTimeout(1200);

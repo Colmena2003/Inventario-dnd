@@ -11,7 +11,7 @@ export default {
     { tipo: 'arreglo', texto: 'Las salvaciones que se repiten al acabar el turno (Hold Person…) lo dicen en su tarjeta.' },
     { tipo: 'arreglo', texto: 'Al pasar a pícaro en multiclase, la pericia ya puede ir a la habilidad que eliges en ese nivel, y no se ofrecen habilidades que ya tenías.' },
     { tipo: 'arreglo', texto: 'El creador ya no deja coger como conjuro de clase uno que te da tu especie o una dote, y las cartas de conjuros de ataque enseñan su daño, no «1d20».' },
-    { tipo: 'arreglo', texto: 'Tiendas: si llegas tarde a lo último, ya no sale «Compra hecha» sin haber comprado; la cesta sigue llena al recargar; si el Máster cierra la tienda contigo dentro, te avisa; y un trueque vacío se cierra solo.' },
+    { tipo: 'arreglo', texto: 'Tiendas: si llegas tarde a lo último, ya no sale «Compra hecha» sin haber comprado, y el trueque vacío también se cierra si el Máster cierra la tienda.' },
     { tipo: 'arreglo', texto: 'Diario: lo que estabas escribiendo ya no se pierde si recargas o cierras la pestaña.' },
     { tipo: 'arreglo', texto: 'Mesa: «Al mapa» deja el cofre o el montón en una casilla libre en vez de encima de una ficha.' },
     { tipo: 'arreglo', texto: 'Las clérigas y paladines ya creados con el escudo en la mano del arma se corrigen solos al abrir la campaña.' },

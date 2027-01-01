@@ -24,5 +24,14 @@ export function lineasVivas(cesta: LineaCesta[], deTienda: Articulo[], deTrastie
     .map((l) => ({ ...l, n: Math.min(l.n, maxDeArticulo(l.a)) }));
 }
 
+/** La cesta guardada en el navegador (para no perderla al recargar); lo que no se entiende, fuera. */
+export function leerCesta(texto: string | null): LineaCesta[] {
+  try {
+    const l = JSON.parse(texto ?? '[]') as unknown;
+    if (!Array.isArray(l)) return [];
+    return (l as Partial<LineaCesta>[]).filter((x): x is LineaCesta => !!x && typeof x.id === 'string' && Number.isInteger(x.n) && x.n! > 0).map((x) => ({ id: x.id, tras: !!x.tras, n: x.n }));
+  } catch { return []; }
+}
+
 /** El total en piezas de cobre, ya con el descuento o recargo de la reputación. */
 export const totalCesta = (lineas: { a: Articulo; n: number }[], pct: Pct) => lineas.reduce((s, l) => s + precioConPct(l.a.precioPo, pctDe(pct, l.a)) * l.n, 0);

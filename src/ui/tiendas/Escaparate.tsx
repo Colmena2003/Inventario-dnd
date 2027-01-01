@@ -12,7 +12,7 @@ import {
   type Articulo, type CategoriaTienda, type Servicio, type Tienda, type Trato,
 } from '../../domain/tiendas';
 import { NOMBRE_HAB } from '../../domain/catalogo';
-import { lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
+import { leerCesta, lineasVivas, maxDeArticulo, ponerEnCesta, totalCesta, type LineaCesta } from '../../domain/cestaTienda';
 import { CLASE_RAREZA, fmtNum } from '../../domain/reglas';
 import type { Habilidad, Monedas, Objeto } from '../../domain/tipos';
 import { valorPc } from '../../domain/monedas';
@@ -111,16 +111,13 @@ export function Escaparate({ t, onCerrar, onEditar, onTrueque }: { t: Tienda; on
   }, [base, busca, orden]);
 
   // ── La cesta (domain/cestaTienda.ts) ──
-  // Se guarda en este navegador: recargar o cerrar la pestaña con la cesta llena ya no la vacía (auditoría 2026-12-31).
-  // Lo que ya no está o se ha agotado lo quita lineasVivas.
+  // Se guarda mientras dure la pestaña del navegador: recargar no la vacía
   const claveCesta = pjId ? `cofre:cesta:${t.id}:${pjId}` : null;
-  const [cesta, setCesta] = useState<LineaCesta[]>(() => {
-    try { const x = claveCesta ? JSON.parse(localStorage.getItem(claveCesta) ?? '[]') : []; return Array.isArray(x) ? x.filter((l) => typeof l?.id === 'string' && typeof l?.n === 'number') : []; } catch { return []; }
-  });
+  const [cesta, setCesta] = useState<LineaCesta[]>(() => { try { return leerCesta(claveCesta && sessionStorage.getItem(claveCesta)); } catch { return []; } });
   useEffect(() => {
     if (!claveCesta) return;
-    try { if (cesta.length) localStorage.setItem(claveCesta, JSON.stringify(cesta)); else localStorage.removeItem(claveCesta); } catch { /* sin almacenamiento */ }
-  }, [claveCesta, cesta]);
+    try { if (cesta.length) sessionStorage.setItem(claveCesta, JSON.stringify(cesta)); else sessionStorage.removeItem(claveCesta); } catch { /* se pierde al recargar */ }
+  }, [cesta, claveCesta]);
   const [pagaCon, setPagaCon] = useState<Trato['pagaCon']>('personaje');
   /** El Máster crea un objeto nuevo con el editor completo y lo pone a la venta aquí mismo. */
   const [creando, setCreando] = useState(false);

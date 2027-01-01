@@ -48,6 +48,13 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 94 del repaso general: los pendientes de las tiendas.** La cesta se guarda en `sessionStorage` por tienda
+  y personaje (`leerCesta` en `cestaTienda.ts`). Al salir de la tienda, el trueque del jugador que siga vacío se cancela
+  (`VentanaTienda.tsx`), sin aviso ni resumen (`truequeSinUsar`). Si el Máster cierra la tienda, al jugador se le dice, en el
+  cofre y en la Mesa. «Tirar Persuasión» usa `tiradaDeValor`. El veredicto de una tirada de tienda ya no usa la animación `pop`,
+  que es de ventanas centradas. Prueba nueva en `tiendas-servicios.e2e.ts`; `mesa-forcejeo.e2e.ts` esperaba en la pantalla
+  que no era. Sin SQL.
+
 - **2027-01-01 · Auditoría jugable, tercera vuelta (misma rama `cofre/auditoria-2`).** Tres campañas a la vez en un
   Supabase local común: mazmorra 2024 con cinco jugadoras (`docs/auditoria/2027-01-mazmorra/`), ciudad 2014 con tres y
   espectadora (`2027-01-ciudad/`) y viaje mixto con cuatro (`2027-01-viaje/`). Aislamiento entre campañas comprobado en la
@@ -55,7 +62,9 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   gastan (`luzMano.ts`, campo opcional `quemada`), forma salvaje 2024 con sus PV y la CON de la bestia, metamagia solo al
   lanzar, «Aplicar daño» sin delatar PV, arma de más daño en la mano al crear, platino en los totales, puerta con llave
   (abierta/cerrada), nombres repetidos en el descanso, fecha del calendario en la luz, texto del tablero de investigación.
-  Sin SQL. Dudas y observaciones sin arreglar en cada `registro.md`.
+  Sin SQL. Dudas y observaciones sin arreglar en cada `registro.md`. Al traer `main`, la cesta, el aviso de tienda cerrada y el trueque
+  vacío de la ronda 94 se quedan con su versión; el trueque vacío lo cancela solo `Trueque.tsx` al desmontarse (cubre también
+  que el Máster cierre la tienda), no `VentanaTienda.tsx`, para no cancelarlo dos veces.
 
 - **2026-12-31 · Auditoría jugable, segunda vuelta (rama `cofre/auditoria-2`).** Combate en la Mesa, ficha y creador, y el
   Cofre fuera del combate, con varios navegadores contra el Supabase local (`docs/auditoria/2026-12-31/`). 18 arreglos: escudo

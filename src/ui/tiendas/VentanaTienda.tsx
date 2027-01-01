@@ -6,7 +6,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { trastiendaDe, type Tienda } from '../../domain/tiendas';
 import { useCofre } from '../../store/cofre';
-import { useAvisar } from '../avisos';
 import { Capa } from '../Capa';
 import { useEscape } from '../Dialogos';
 import { useImagen } from '../Imagen';
@@ -17,23 +16,9 @@ import { Trueque } from './Trueque';
 
 export type CaraTienda = 'escaparate' | 'trueque';
 
-/** Si el Máster cierra la tienda mientras una jugadora está dentro, su ventana se va y se le dice por qué (antes se
- *  cerraba sin más y parecía un fallo; auditoría 2026-12-31). `id`: la tienda que se mira; `t`: la que sigue a la vista. */
-export function useTiendaQueSeCierra(id: string | null | undefined, t: Tienda | undefined, cerrar: () => void) {
-  const { rol } = useCofre();
-  const avisar = useAvisar();
-  const nombre = useRef<string | undefined>(undefined);
-  if (t) nombre.current = t.nombre;
-  useEffect(() => {
-    if (!id || t) return;
-    if (rol?.tipo !== 'dm' && nombre.current) avisar(`El Máster ha cerrado ${nombre.current}`);
-    nombre.current = undefined;
-    cerrar();
-  }, [id, t]); // eslint-disable-line react-hooks/exhaustive-deps
-}
-
 export function VentanaTienda({ t, en, onEn, onEditar, onCerrar }: { t: Tienda; en: CaraTienda; onEn: (c: CaraTienda) => void; onEditar: () => void; onCerrar: () => void }) {
   const { estado } = useCofre();
+  // El trueque que el jugador deja sin poner nada lo cancela Trueque.tsx al desmontarse (también si el Máster cierra la tienda)
   useEscape(onCerrar);
   // Cada cara se monta la primera vez que se ve y ya no se desmonta
   const [vistas, setVistas] = useState<Record<CaraTienda, boolean>>({ escaparate: en === 'escaparate', trueque: en === 'trueque' });

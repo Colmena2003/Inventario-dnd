@@ -5,7 +5,7 @@
 // están en el inventario; si faltan, tira de los nombres que el trato guardó al cerrarse (`vendido`, `comprado`).
 import { CLASE_RAREZA } from './reglas';
 import { norm } from './texto';
-import { pctPara, truequeVacio, valorTrueque, type Articulo, type Tienda, type Trato } from './tiendas';
+import { pctPara, truequeSinUsar, valorTrueque, type Articulo, type Tienda, type Trato } from './tiendas';
 import type { Estado, Objeto, Rareza } from './tipos';
 
 export type FinTrato = 'cerrado' | 'rechazado' | 'cancelado' | 'fallido';
@@ -45,10 +45,9 @@ const TERMINADOS = new Set(['cerrado', 'rechazado', 'cancelado']);
 /** Un trato que ya terminó (no se puede responder más). */
 export const tratoTerminado = (x: Pick<Trato, 'estado'>) => TERMINADOS.has(x.estado);
 /** Los tratos que llevan resumen: no las llamadas a la trastienda, ni las filas de ayuda de los compañeros, ni las tiradas
- *  de habilidad de una tienda (tienen su propia ventana, VentanaTirada), ni un trueque que se deja vacío. */
-export const conResumen = (x: Trato) => !x.puerta && !x.ayuda && !x.tiradaTienda && !trueque0(x);
-/** Un trueque que se deja sin haber puesto nada (se cierra la ventana o la tienda): no hay nada que contar. */
-const trueque0 = (x: Trato) => !!x.trueque && x.estado !== 'cerrado' && truequeVacio(x);
+ *  de habilidad de una tienda (tienen su propia ventana, VentanaTirada). El trueque que el jugador deja vacío lo quita
+ *  `truequeSinUsar` en tratosTerminados (si lo corta el Máster, sí se cuenta). */
+export const conResumen = (x: Trato) => !x.puerta && !x.ayuda && !x.tiradaTienda;
 
 /** Clasifica el motivo que devuelve la acción al no poder cerrar (domain/accionesTiendas.ts, cerrarTrato). */
 export function causaDeMotivo(motivo: string): CausaFallo {
@@ -143,7 +142,7 @@ export function tratosTerminados(antes: Estado, ahora: Estado, desde: number, va
   const fuera: ResumenTrato[] = [];
   const compras = new Map<string, ResumenTrato[]>();
   for (const x of ahora.tratos ?? []) {
-    if (!conResumen(x) || !tratoTerminado(x) || !vale(x)) continue;
+    if (!conResumen(x) || !tratoTerminado(x) || truequeSinUsar(x) || !vale(x)) continue;
     const p = previos.get(x.id);
     if (p) { if (!tratoTerminado(p)) fuera.push(resumenTrato(antes, x)); continue; }
     // Nace terminado: solo las compras recientes de una tienda que ya estaba cargada
