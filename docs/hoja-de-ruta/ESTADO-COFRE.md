@@ -48,6 +48,10 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+- **2027-01-01 · Ronda 111 del repaso general: datos a medias.** Un personaje sin clases en una sola campaña local tiraba la lista entera
+  (`resumenDe` lee lo guardado sin migrar). `normalizar` (objetos.ts) rellena ahora también personajes, criaturas, criaturas en mesa,
+  tiendas y notas a los que les falte algo, sin tocar lo que está bien. Abiertas las 12 secciones y la Mesa con nueve campañas
+  incompletas: sin errores. Sin SQL.
 - **2027-01-01 · Ronda 110 del repaso general: la hora.** Un ordenador con el reloj mal puesto veía agotados (o eternos) los avisos con
   tiempo: devolver un golpe, los ataques de oportunidad, el reloj del turno; y sus mensajes se colocaban fuera de sitio en el registro.
   `store/horaServidor.ts` lee la cabecera `Date` de cada respuesta de Supabase y, si difiere más de 2 s, corrige `Date.now`. Sin la

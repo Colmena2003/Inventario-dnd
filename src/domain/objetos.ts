@@ -295,24 +295,44 @@ function brazalesAparte(e: Estado): Estado {
 
 const SIN_MONEDAS = { ppt: 0, po: 0, pe: 0, pp: 0, pc: 0 };
 
+/** Rellena en cada uno lo que falte o no sea lo que toca; la misma lista si no falta nada. */
+function completar<T extends object>(l: T[], defecto: (x: T) => Partial<T>): T[] {
+  let cambia = false;
+  const r = l.map((x) => {
+    const faltan = Object.entries(defecto(x)).filter(([k, d]) => {
+      const v = (x as Record<string, unknown>)[k];
+      return Array.isArray(d) ? !Array.isArray(v) : typeof d === 'number' ? !Number.isFinite(v) : typeof d === 'object' ? !v : typeof v !== typeof d;
+    });
+    if (!faltan.length) return x;
+    cambia = true;
+    return { ...x, ...Object.fromEntries(faltan) };
+  });
+  return cambia ? r : l;
+}
+
+const defectoPj = (p: Personaje): Partial<Personaje> => ({
+  raza: '', color: '#8a6a3b', clases: [], condiciones: [], resistencias: [], monedas: SIN_MONEDAS, saciedad: SACIEDAD_MAX, fue: 10,
+  pvMax: Number.isFinite(p.pvActual) ? p.pvActual : 1, pvActual: Number.isFinite(p.pvMax) ? p.pvMax : 1,
+});
+
 /**
- * Lo guardado puede venir de cualquier versión o de otro cliente: rellena las listas y números que falten para
- * que nada sea undefined (las pantallas y las reglas dan por hecho que están). Si no falta nada, lo deja igual.
+ * Lo guardado puede venir de cualquier versión, de otro cliente o de una copia retocada a mano: rellena las listas y números
+ * que falten para que nada sea undefined (las pantallas y las reglas dan por hecho que están). Si no falta nada, lo deja igual.
  */
 export function normalizar(e: Estado): Estado {
-  const pjMal = (p: Personaje) => !Array.isArray(p.clases) || !Array.isArray(p.condiciones) || !Array.isArray(p.resistencias) || !p.monedas || !Number.isFinite(p.saciedad);
-  const personajes = Array.isArray(e.personajes) ? e.personajes : [];
-  if (Array.isArray(e.objetos) && Array.isArray(e.movimientos) && e.party?.tesoro && Array.isArray(e.personajes) && !personajes.some(pjMal)) return e;
-  return {
+  const lista = <T,>(x: T[] | undefined): T[] => (Array.isArray(x) ? x : []);
+  const nuevo: Estado = {
     ...e,
-    party: { ...(e.party ?? { id: 'party-1', nombre: 'La Compañía' }), tesoro: { ...SIN_MONEDAS, ...e.party?.tesoro } },
-    personajes: personajes.map((p) => (pjMal(p) ? {
-      ...p, clases: p.clases ?? [], condiciones: p.condiciones ?? [], resistencias: p.resistencias ?? [],
-      monedas: { ...SIN_MONEDAS, ...p.monedas }, saciedad: Number.isFinite(p.saciedad) ? p.saciedad : SACIEDAD_MAX,
-    } : p)),
-    objetos: Array.isArray(e.objetos) ? e.objetos : [],
-    movimientos: Array.isArray(e.movimientos) ? e.movimientos : [],
+    party: e.party?.tesoro ? e.party : { ...(e.party ?? { id: 'party-1', nombre: 'La Compañía' }), tesoro: { ...SIN_MONEDAS } },
+    personajes: completar(lista(e.personajes), defectoPj),
+    objetos: lista(e.objetos),
+    movimientos: lista(e.movimientos),
+    ...(e.bestiario ? { bestiario: completar(lista(e.bestiario), () => ({ actitud: 'desconocida', habilidades: [], botin: [] })) } : {}),
+    ...(e.instancias ? { instancias: completar(lista(e.instancias), (x) => ({ condiciones: [], pvMax: Number.isFinite(x.pvActual) ? x.pvActual : 1, pvActual: Number.isFinite(x.pvMax) ? x.pvMax : 1 })) } : {}),
+    ...(e.tiendas ? { tiendas: completar(lista(e.tiendas), () => ({ articulos: [] })) } : {}),
+    ...(e.documentos ? { documentos: completar(lista(e.documentos), (d) => ({ titulo: '', texto: '', ...(d.compartido ? {} : { compartido: 'nadie' as const }) })) } : {}),
   };
+  return (Object.keys(nuevo) as (keyof Estado)[]).every((k) => nuevo[k] === e[k]) ? e : nuevo;
 }
 
 /** Una party sin nadie: así empieza un navegador nuevo. */

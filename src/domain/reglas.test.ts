@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { estadoInicial } from '../data/semilla';
-import { ataqueDeObjeto } from './hoja';
+import { ataqueDeObjeto, hoja } from './hoja';
 import {
   alternarSintonia, apilables, cargaMaxDe, cargaMaxKg, sintonizadosDe, equipadoEn, estadoSaciedad, modificador, moverObjeto, objetosDe, pesoMonedasKg,
   pesoPersonajeKg, totalEnPo, tramoCarga, validarMovimiento,
 } from './reglas';
-import { normalizar } from './objetos';
+import { migrar, normalizar } from './objetos';
 import type { Estado } from './tipos';
 
 const e0 = estadoInicial();
@@ -145,5 +145,15 @@ describe('revisión: pilas, sintonía y bolsas', () => {
     const p = normalizar(roto).personajes[0];
     expect(p).toMatchObject({ condiciones: [], monedas: { po: 0 }, saciedad: 7 });
     expect(normalizar(e0)).toBe(e0);
+  });
+  it('un personaje, una criatura, una tienda o una nota con lo justo se abren sin romper la ficha', () => {
+    const e = migrar({
+      party: { id: 'p', nombre: 'X' }, objetos: [], personajes: [{ id: 'a', nombre: 'Ana' }], bestiario: [{ id: 'b', nombre: 'Ogro' }],
+      instancias: [{ id: 'i', nombre: 'Ogro 1', pvActual: 9 }], tiendas: [{ id: 't', nombre: 'Forja' }], documentos: [{ id: 'd', titulo: 'Nota' }, { id: 'd2', titulo: 'Otra', compartido: ['a'] }],
+    } as unknown as Estado);
+    expect(() => hoja(e, e.personajes[0])).not.toThrow();
+    expect(e.instancias![0]).toMatchObject({ pvActual: 9, pvMax: 9, condiciones: [] });
+    expect(e.tiendas![0].articulos).toEqual([]);
+    expect(e.documentos!.map((d) => d.compartido)).toEqual(['nadie', ['a']]);
   });
 });

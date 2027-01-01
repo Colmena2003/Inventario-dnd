@@ -58,7 +58,8 @@ export interface ResumenCampana {
 export const resumenDe = (id: string, local: boolean, e: Pick<Estado, 'party' | 'personajes'>, actualizado: number): ResumenCampana => ({
   id, local, actualizado,
   party: e.party,
-  personajes: (e.personajes ?? []).map(({ id: pid, nombre, raza, clases, imagenUrl, color, pvActual, pvMax }) => ({ id: pid, nombre, raza, clases, imagenUrl, color, pvActual, pvMax })),
+  // Lo guardado aquí no ha pasado por `migrar`: una campaña a medias no puede dejar sin lista (ni sin app) a las demás
+  personajes: (Array.isArray(e.personajes) ? e.personajes : []).map(({ id: pid, nombre, raza, clases, imagenUrl, color, pvActual, pvMax }) => ({ id: pid, nombre: nombre ?? '', raza, clases: clases ?? [], imagenUrl, color, pvActual, pvMax })),
 });
 
 /** Nivel medio de la party, redondeado; 0 si no hay personajes. */
