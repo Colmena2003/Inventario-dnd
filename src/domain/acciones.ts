@@ -9,6 +9,7 @@
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
 import type { PagoDote } from './pagosDote';
+import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
@@ -111,6 +112,8 @@ export type CamposPersonaje = { [K in keyof Personaje]?: Personaje[K] | null };
 export type CuerpoAccion =
   // ── Inventario ──
   | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
+  // Cargar unas flechas, virotes o balas: suman lo suyo y cada disparo gasta una (municion.ts)
+  | { tipo: 'cargar-municion'; objetoId: string; si: boolean }
   | { tipo: 'sintonizar'; objetoId: string; sustituir?: string }
   /** La luz de la mano desde el token (luzMano.ts): ponerla en la mano libre (encendida), encenderla, apagarla o guardarla. */
   | { tipo: 'luz-mano'; personajeId: string; objetoId: string; modo: ModoLuz; entrada?: EntradaRegistro; sinGasto?: true }
@@ -394,7 +397,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       }
       return null;
     }
-    case 'sintonizar': case 'cantidad': case 'eliminar-objeto':
+    case 'sintonizar': case 'cargar-municion': case 'cantidad': case 'eliminar-objeto':
       return obj(a.objetoId);
     case 'luz-mano': {
       const m = pj(a.personajeId) ?? obj(a.objetoId);
@@ -641,6 +644,11 @@ function reducir(e: Estado, a: Accion): Estado {
       // Un jugador no junta lo que da con las pilas de otro personaje (no puede cambiar sus filas): llega aparte
       const rolM = a.quien.rol;
       return moverObjeto(e, a.objetoId, a.destino, actor, a.cantidad, rolM?.tipo === 'jugador' ? (x) => motivoSinPermiso(e, rolM, { objeto: x }) !== null : undefined);
+    }
+    case 'cargar-municion': {
+      const motivo = motivoCargar(e, a.objetoId);
+      if (motivo) throw new ErrorAccion(motivo);
+      return cargarMunicion(e, a.objetoId, a.si);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
     case 'luz-mano': {
@@ -928,7 +936,7 @@ function reducir(e: Estado, a: Accion): Estado {
       // Si ya estaba (el mismo efecto tirado desde otra pantalla, o la acción repetida), ni se anota ni suma otra vez
       const x = anotarEfecto(e, conGolpeEspera(e, a.entrada));
       if (x === e) return e;
-      const r = { ...x, records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
+      const r = { ...(a.entrada.tipo === 'tirada' && !a.entrada.respondeA ? gastarMunicion(x, a.entrada.ataque) : x), records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
       // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
       return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
         ? trasFallar(golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id), a.entrada.id)
