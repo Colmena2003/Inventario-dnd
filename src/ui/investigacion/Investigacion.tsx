@@ -97,7 +97,8 @@ function fichaDe(e: Estado, en: EnlaceInv, m: Mira): Ficha | null {
     }
     case 'conocido': {
       const c = (e.conocidos ?? []).find((x) => x.id === en.id);
-      if (!c) return null;
+      // Un conocido pasado solo a otros personajes no llega al navegador de la jugadora: no está borrado, no lo conoce
+      if (!c) return m.esDm ? null : FUERA;
       const estado = c.estado === 'muerto' || c.estado === 'desaparecido' ? c.estado : undefined;
       return { nombre: c.nombre, sub: c.cargo || 'Personaje conocido', imagenUrl: c.imagenUrl, ...(estado ? { estado } : {}) };
     }
