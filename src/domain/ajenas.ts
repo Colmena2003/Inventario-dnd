@@ -15,8 +15,15 @@ export const TOCAN_OTROS = [
   'marcar-muerte', 'comer', 'confirmar-impacto', 'terminar-turno', 'contrahechizo', 'eliminar-personaje',
 ] as const satisfies readonly Accion['tipo'][];
 
-/** Las que se parten: son de un jugador, no están en la lista y a veces alcanzan a otro. */
-const SE_PARTEN: ReadonlySet<string> = new Set<Accion['tipo']>(['anotar-tirada', 'mejorar-ataque', 'ajustar-tirada', 'salvar-pendiente', 'responder-ventana']);
+/**
+ * Las que no se parten aunque no estén en la lista: lo que cambian de otro no son efectos, vida ni estados, y a medias se
+ * perdería (unas monedas cogidas para otro). El servidor tiene su propia regla para ellas.
+ */
+const ENTERAS: ReadonlySet<string> = new Set<Accion['tipo']>(['deshacer', 'cambiar-ficha', 'resolver-peticion', 'coger-monedas', 'soltar-monedas', 'responder-trato']);
+const LISTA: ReadonlySet<string> = new Set<string>(TOCAN_OTROS);
+
+/** Si es de un jugador y no está en la lista: cualquiera puede alcanzar a otro (caer a 0 acaba lo que mantenía en una criatura). */
+const seParte = (a: Accion): boolean => a.quien.rol?.tipo === 'jugador' && !LISTA.has(a.tipo) && !ENTERAS.has(a.tipo);
 
 /**
  * La única con la que el servidor deja a un jugador mover su ficha (y «Deshacer»). Lo que le cambia el sitio con otra (el eco, el
@@ -25,15 +32,15 @@ const SE_PARTEN: ReadonlySet<string> = new Set<Accion['tipo']>(['anotar-tirada',
  */
 const MUEVEN: ReadonlySet<string> = new Set<Accion['tipo']>(['mover-fichas', 'deshacer']);
 
-const deJugador = (a: Accion, cuales: ReadonlySet<string>): boolean => a.quien.rol?.tipo === 'jugador' && cuales.has(a.tipo);
-
 /** El cambio, sin lo que toca a criaturas y a personajes que no lleva quien hace la acción. */
 export function soloLoSuyo(antes: Estado, despues: Estado, a: Accion): Estado {
   if (antes === despues) return despues;
   if (a.quien.rol?.tipo === 'jugador' && !MUEVEN.has(a.tipo) && antes.fichas && despues.fichas !== antes.fichas) despues = { ...despues, fichas: antes.fichas };
-  if (!deJugador(a, SE_PARTEN)) return despues;
+  if (!seParte(a)) return despues;
   const previos = new Map(antes.personajes.map((p) => [p.id, p]));
-  const personajes = despues.personajes.map((p) => (motivoSinPermiso(antes, a.quien.rol, { personajeId: p.id }) ? previos.get(p.id) ?? p : p));
+  const ajeno = (p: Personaje) => previos.has(p.id) && previos.get(p.id) !== p && !!motivoSinPermiso(antes, a.quien.rol, { personajeId: p.id });
+  const personajes = despues.personajes.some(ajeno) ? despues.personajes.map((p) => (ajeno(p) ? previos.get(p.id)! : p)) : despues.personajes;
+  if (personajes === despues.personajes && despues.instancias === antes.instancias) return despues;
   return { ...despues, personajes, ...(antes.instancias ? { instancias: antes.instancias } : {}) };
 }
 
@@ -72,7 +79,7 @@ export function secuelas(a: Accion, entera: Estado, partida: Estado, aplicar: (e
   const f = rol?.tipo === 'jugador' && entera.fichas !== partida.fichas && entera.fichas?.find((x) => x.actorId === rol.personajeId
     && partida.fichas?.some((y) => y.id === x.id && (y.x !== x.x || y.y !== x.y || y.altura !== x.altura)));
   if (f) r.push({ tipo: 'mover-fichas', teleporta: true, movs: [{ fichaId: f.id, x: f.x, y: f.y, altura: f.altura ?? null }] });
-  if (!deJugador(a, SE_PARTEN)) return r;
+  if (!seParte(a)) return r;
   let va = partida;
   const todos = (e: Estado): Otro[] => [...e.personajes, ...(e.instancias ?? [])];
   const atascados = new Set<string>();
