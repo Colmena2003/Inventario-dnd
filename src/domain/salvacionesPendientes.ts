@@ -17,6 +17,7 @@ import { condicionesDe, ventajaContraCondicion, ventajaContraConjuros } from './
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
+import { aplicarDrenaje, type DrenajeHecho } from './drenaje';
 import { aplicarEfecto, terminarConcentracion } from './uso';
 
 /** Lo que le pasa a un objetivo en una de las ramas: ya calculado al lanzarlo. */
@@ -49,6 +50,8 @@ export interface Consecuencia {
   porCinco?: Consecuencia;
   /** Solo si con esto cae a 0 PV: queda estable y además esto (el veneno de la araña gigante). */
   siCae?: Consecuencia;
+  /** Le baja los PV máximos o cura a quien le golpeó (drenaje.ts). */
+  drena?: DrenajeHecho;
   /** Lo que la tarjeta dice que le ha pasado: «Queda Paralizado», «Evasión». */
   cambios?: string[];
 }
@@ -144,6 +147,7 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   // El daño que absorbe (un gólem de hierro, el fuego): se cura
   const cura = c.partes && absorbe(e, id, c.partes.map((x) => ({ tipo: x.tipo, n: x.base })));
   if (cura) r = curarActor(r, id, cura.n);
+  if (c.drena) r = aplicarDrenaje(r, id, c.drena);
   // Lo que cuelga de otra no pisa la que ya tenía por su cuenta (apresado en una telaraña y luego agarrado)
   const nuevas = (c.condiciones?.anadir ?? []).filter((x) => !(c.condiciones?.detalle?.mientras && !c.condiciones.quitar && actorDe(r, id)?.condiciones.some((y) => claveCondicion(y) === claveCondicion(x))));
   if (c.condiciones && nuevas.length) r = cambiarCondicionesActor(r, id, { anadir: nuevas, ...(c.condiciones.quitar ? { quitar: c.condiciones.quitar } : {}), ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });

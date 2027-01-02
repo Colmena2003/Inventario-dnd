@@ -10,6 +10,7 @@
 // Lo que se guarda en la tarjeta (`TarjetaLanzamiento.espera`) son los números ya tirados de cada objetivo, separados
 // en lo que solo pasa si impacta y lo demás, para que cada respuesta los rehaga sin volver a tirar. Todo es puro.
 
+import type { Drenaje } from './drenaje';
 import { actorDe, ajustarDano, curarActor, danarActor, tipoDano } from './actor';
 import { ajustarTirada } from './ajustesTirada';
 import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
@@ -85,6 +86,8 @@ export interface DetalleGolpe {
   otro: ParteGolpe[];
   /** Lo que sus pasivas le devuelven al atacante si le golpea (Forma de fuego). */
   devuelto?: number;
+  /** Le drena (drenaje.ts): con el daño que al final le llegue. */
+  drena?: Drenaje & { nombre: string };
 }
 
 /** Un estado que pone el ataque; `deImpacto`, si solo es porque impacta. */
