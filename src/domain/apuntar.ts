@@ -223,7 +223,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (yo) {
     if (escondido(e, yo.id)) r.vent.push('no le ven');
     const sol = desventajaAlSol(e, yo.id, o.escenaId, objetivoId);
-    if (sol) r.desv.push(`${sol}: a pleno sol`);
+    if (sol) r.desv.push(sol);
     // Las marcas de los rasgos: ventaja contra quien uno marcó (Voto de enemistad) y la desventaja del marcado contra él
     for (const ef of a.efectos) if (ef.lanzadorId === yo.id && ef.contra?.ventaja && !ef.contra.deTodos) r.vent.push(ef.nombre);
     for (const ef of yo.efectos) if (ef.lanzadorId === objetivoId && ef.contra?.desventajaSuya) r.desv.push(ef.nombre);

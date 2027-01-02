@@ -58,6 +58,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 141 del repaso general: la luz y las criaturas.** `luzDe` y `luzDondeEsta` (`visionMesa.ts`) dicen qué luz le da a una ficha; `null` si la escena no tiene la visión encendida. Con eso: Light Sensitivity (`sol.ts`, 6 criaturas), el daño de empezar el turno al sol (`quemaElSol`, sale en `porTurno.ts`), la Regeneration de los vampiros de 2014, que se frena al sol, y Shadow Stealth (esconderse como adicional en `accionesComunes.ts`, +6 en `monstruo.ts`; sin visión encendida lo decide la mesa). Queda en nota: la resistencia de Living Shadow (3 dragones), el agua corriente de los vampiros y el destierro del Yeth Hound. Prueba: `luzCriaturas.test.ts`.
 - **2027-01-03 · Ronda 139 del repaso general: efectos en criaturas.** Comparados los modificadores que dejan los conjuros con lo que
   lee una instancia. `actor.ts`: velocidades que no tenía, que fijan o que igualan a la de caminar (`velocidadCon`), CA fija o de otra
   fórmula (`caCon`) y Death Ward (`herir`). `vision.ts`: sentidos de un efecto. `iniciativa.ts` y `esconderse.ts`: bonos, dados, ventaja

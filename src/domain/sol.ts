@@ -13,6 +13,7 @@ import { segundosDe } from './reloj';
 import { norm } from './texto';
 import type { Estado } from './tipos';
 import { nivelAmbiente } from './vision';
+import { luzDe } from './visionMesa';
 
 /** ¿Le da el sol ahora? Con la visión encendida, solo si es de día: de noche o en penumbra no hay sol que valga. */
 export const daElSol = (e: Estado, x: Pick<Escena, 'sol' | 'vision'> | undefined): boolean =>
@@ -52,6 +53,27 @@ function rasgoDelSol(e: Estado, actorId: string): Sensible | null {
   return h ? { nombre: /^sunlight/i.test(h.nombre ?? '') ? h.nombre! : 'Sunlight Hypersensitivity', texto: h.descripcion! } : null;
 }
 
+const A_PLENO_SOL = 'a pleno sol', CON_LUZ = 'con luz brillante';
+/** Light Sensitivity: «While in bright light, … has disadvantage on attack rolls» (y en Percepción con la vista o, el demonio de 2024, en todas las pruebas). */
+const CON_LUZ_BRILLANTE = /\bin bright light\b[^.]*disadvantage on /i;
+/** El rasgo de quien no soporta la luz brillante, si le da ahora: la de la escena con la visión encendida, una antorcha cerca o el sol. */
+function rasgoDeLaLuz(e: Estado, actorId: string, escenaId: string | undefined): Sensible | null {
+  const i = e.instancias?.find((x) => x.id === actorId), h = i && plantillaDe(e, i)?.habilidades?.find((x) => x.tipo === 'rasgo' && CON_LUZ_BRILLANTE.test(x.descripcion ?? ''));
+  return h && (luzDe(e, actorId, escenaId) ?? (leDaElSol(e, actorId, escenaId) ? 'brillante' : null)) === 'brillante' ? { nombre: h.nombre || 'Light Sensitivity', texto: h.descripcion! } : null;
+}
+
+/** «The vampire takes 20 radiant damage when it starts its turn in sunlight»: lo que le quema ahora, o null. */
+export function quemaElSol(e: Estado, instanciaId: string): { habilidadId: string; formula: string } | null {
+  const i = e.instancias?.find((x) => x.id === instanciaId);
+  for (const h of (i && plantillaDe(e, i)?.habilidades) ?? []) {
+    const m = h.tipo === 'rasgo' ? /takes (\d+) radiant damage (?:when|if) it starts its turn in sunlight/i.exec(h.descripcion ?? '') : null;
+    if (m) return leDaElSol(e, instanciaId, escenaDe(e, instanciaId)) ? { habilidadId: h.id, formula: m[1] } : null;
+  }
+  return null;
+}
+/** ¿Está al sol, en la escena donde está? Un vampiro al sol no regenera. */
+export const estaAlSol = (e: Estado, actorId: string): boolean => leDaElSol(e, actorId, escenaDe(e, actorId));
+
 /** El rasgo por el que ataca con desventaja al sol; null si no lo tiene o algo se lo quita. */
 export const sensibleAlSol = (e: Estado, actorId: string): string | null => rasgoDelSol(e, actorId)?.nombre ?? null;
 
@@ -60,27 +82,30 @@ const O_AL_OBJETIVO = /when you, the target of (?:your|the) attack,/i;
 
 /** La desventaja de sus ataques en esa escena (o en la que esté, si no se dice), para el rótulo de la tirada. */
 export function desventajaAlSol(e: Estado, actorId: string, escenaId?: string, objetivoId?: string): string | null {
-  const id = escenaId ?? escenaDe(e, actorId);
+  const id = escenaId ?? escenaDe(e, actorId), luz = rasgoDeLaLuz(e, actorId, id);
+  if (luz && /\battack rolls\b/i.test(luz.texto)) return `${luz.nombre}: ${CON_LUZ}`;
   if (!daElSol(e, escenaPorId(e, id))) return null;
   const r = rasgoDelSol(e, actorId);
-  return r && (leDaElSol(e, actorId, id) || (!!objetivoId && O_AL_OBJETIVO.test(r.texto) && leDaElSol(e, objetivoId, id))) ? r.nombre : null;
+  return r && (leDaElSol(e, actorId, id) || (!!objetivoId && O_AL_OBJETIVO.test(r.texto) && leDaElSol(e, objetivoId, id))) ? `${r.nombre}: ${A_PLENO_SOL}` : null;
 }
 
-/** El rasgo por el que va con desventaja en Percepción si depende de la vista; null si no lo tiene o no le da el sol. */
+/** El rótulo de la desventaja en Percepción si depende de la vista; null si no lo tiene o no le da el sol. */
 export function percepcionAlSol(e: Estado, actorId: string): string | null {
-  const id = escenaDe(e, actorId);
+  const id = escenaDe(e, actorId), luz = rasgoDeLaLuz(e, actorId, id);
+  if (luz && PERCEPCION.test(luz.texto)) return `${luz.nombre}: ${CON_LUZ}`;
   if (!daElSol(e, escenaPorId(e, id))) return null;
   const r = rasgoDelSol(e, actorId);
-  return r && PERCEPCION.test(r.texto) && !PRUEBAS.test(r.texto) && leDaElSol(e, actorId, id) ? r.nombre : null;
+  return r && PERCEPCION.test(r.texto) && !PRUEBAS.test(r.texto) && leDaElSol(e, actorId, id) ? `${r.nombre}: ${A_PLENO_SOL}` : null;
 }
 
 /** La Percepción con esa desventaja, si la hay. */
-export const conSol = (v: Valor, rasgo: string | null): Valor => (rasgo ? marcar(v, 'desv', `${rasgo}: a pleno sol`) : v);
+export const conSol = (v: Valor, rasgo: string | null): Valor => (rasgo ? marcar(v, 'desv', rasgo) : v);
 
 /** Las pruebas o las salvaciones de una criatura con desventaja al sol (vampiros, espectros, sombras…): el rótulo, o null. */
 export function criaturaAlSol(e: Estado, instanciaId: string, tipo: 'habilidad' | 'salvacion'): string | null {
-  const id = escenaDe(e, instanciaId);
+  const id = escenaDe(e, instanciaId), luz = rasgoDeLaLuz(e, instanciaId, id);
+  if (luz && tipo === 'habilidad' && /\bability checks\b/i.test(luz.texto)) return `${luz.nombre}: ${CON_LUZ}`;
   if (!daElSol(e, escenaPorId(e, id))) return null;
   const r = rasgoDelSol(e, instanciaId);
-  return r && (tipo === 'habilidad' ? PRUEBAS : SALVACIONES).test(r.texto) && leDaElSol(e, instanciaId, id) ? `${r.nombre}: a pleno sol` : null;
+  return r && (tipo === 'habilidad' ? PRUEBAS : SALVACIONES).test(r.texto) && leDaElSol(e, instanciaId, id) ? `${r.nombre}: ${A_PLENO_SOL}` : null;
 }
