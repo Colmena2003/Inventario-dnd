@@ -192,15 +192,16 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
 
   const cual = useRef({ estado, escenaId, hacerMesa });
   cual.current = { estado, escenaId, hacerMesa };
-  useEffect(() => ponerTeletransporte(({ actorId, nombre, pies, andando }) => {
+  useEffect(() => ponerTeletransporte(({ actorId, nombre, pies, andando, alAcabar }) => {
     const { estado: e, escenaId: esc } = cual.current;
-    if (!esc || !fichaDeActor(e, esc, actorId)) { avisar('Su ficha no está en este mapa', true); return; }
+    if (!esc || !fichaDeActor(e, esc, actorId)) { avisar('Su ficha no está en este mapa', true); alAcabar?.(false); return; }
     void pedir({ nombre, area: { forma: 'cuadrado', pies: 5 }, personal: false, alcancePies: pies, lanzadorId: actorId, destino: actorId, ...(andando ? { andando } : {}) }).then((r) => {
       const f = r && fichaDeActor(cual.current.estado, r.escenaId, actorId);
-      if (!f || r.plantilla.forma !== 'cuadrado') return;
+      if (!f || r.plantilla.forma !== 'cuadrado') { alAcabar?.(false); return; }
       const t = casillasDe(cual.current.estado, f);
       const m = cual.current.hacerMesa({ tipo: 'mover-fichas', ...(andando ? {} : { teleporta: true as const }), movs: [{ fichaId: f.id, x: r.plantilla.c.x - t.ancho / 2, y: r.plantilla.c.y - t.alto / 2 }] });
       if (m) avisar(m, true);
+      alAcabar?.(!m);
     });
   }), [pedir, avisar]);
 

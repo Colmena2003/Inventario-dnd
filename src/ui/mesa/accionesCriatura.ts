@@ -16,8 +16,8 @@ import type { EleccionLanzamiento } from '../../domain/lanzamiento';
 import { prepararConjuroCriatura } from '../../domain/lanzadorCriatura';
 import { esperarTirada } from '../../dados/espera';
 import { useCofre } from '../../store/cofre';
-import { plantillaDe } from '../../domain/actor';
-import { saltoDeCriatura, teletransporteDe } from '../../domain/teletransporte';
+import { actorDe, plantillaDe } from '../../domain/actor';
+import { movimientoDeCriatura, saltoDeCriatura, teletransporteDe } from '../../domain/teletransporte';
 import { teletransportar } from '../../store/teletransporte';
 
 export type Resultado = { ok: true; texto: string; tras: Promise<void> } | { ok: false; motivo: string };
@@ -28,6 +28,11 @@ export function useAccionesCriatura() {
 
   /** Se teletransporta: su casilla se elige en el mapa, como la de un personaje. */
   const saltar = (actorId: string, nombre: string, pies?: number | null) => { if (pies) teletransportar({ actorId, nombre, pies }); };
+  /** Se mueve con lo que acaba de usar («the dragon can then fly up to half its flying speed»). */
+  const moverDespues = (actorId: string, h?: HabilidadCriatura | null) => {
+    const m = h && movimientoDeCriatura(h, actorDe(estado, actorId)?.velocidad ?? {});
+    if (m && m.cuando === 'despues') teletransportar({ actorId, nombre: [h.nombre, m.aviso].filter(Boolean).join(' · '), pies: m.pies, andando: true });
+  };
 
   /** Usa una acción de su ficha contra esos objetivos. */
   const usar = (el: EleccionAtaqueCriatura): Resultado => {
@@ -48,7 +53,7 @@ export function useAccionesCriatura() {
     };
     plan.dados.forEach(lanzarDados);
     const tras = plan.dados.length ? Promise.all(plan.dados.map((t) => esperarTirada(t.id))).then(aplicar) : Promise.resolve(aplicar());
-    return { ok: true, texto: plan.texto, tras: tras.then(() => saltar(el.instanciaId, plan.nombre, h && saltoDeCriatura(h))) };
+    return { ok: true, texto: plan.texto, tras: tras.then(() => { saltar(el.instanciaId, plan.nombre, h && saltoDeCriatura(h)); moverDespues(el.instanciaId, h); }) };
   };
 
   /** Lanza uno de sus conjuros (el lanzamiento de siempre, gastando los espacios de esta criatura). `conAccion`: con esa legendaria. */
@@ -72,6 +77,8 @@ export function useAccionesCriatura() {
       if (plan.tarjetaTras) escribir({ tipo: 'lanzamiento', lanzamiento: { ...plan.tarjetaTras, criatura: el.lanzadorId } });
       const t = teletransporteDe(el.hechizo.nombre, el.hechizo.descripcion);
       if (t && !t.objetivo) saltar(el.lanzadorId, plan.nombre, t.pies);
+      const i = conAccion && estado.instancias?.find((x) => x.id === el.lanzadorId);
+      if (i) moverDespues(i.id, plantillaDe(estado, i)?.habilidades.find((x) => x.id === conAccion));
     });
     return { ok: true, texto: plan.texto, tras };
   };

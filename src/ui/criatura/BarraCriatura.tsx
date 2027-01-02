@@ -9,6 +9,8 @@ import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'reac
 import type { Actor } from '../../domain/actor';
 import { actorDe } from '../../domain/actor';
 import { alrededorDe, areaDeAccion, type AreaAccion } from '../../domain/areaCriatura';
+import { teletransportar } from '../../store/teletransporte';
+import { movimientoDeCriatura } from '../../domain/teletransporte';
 import { comunesDeCriatura } from '../../domain/accionesComunes';
 import { queHaceLegendaria, type HaceLegendaria } from '../../domain/accionLegendaria';
 import { accionResoluble, conOtra, datosAccionCriatura, motivoNoPuede, type HabilidadConOtra } from '../../domain/ataqueCriatura';
@@ -134,7 +136,7 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
     setEligiendo(h);
   };
   /** Una casilla de su rejilla: la legendaria que remite a un conjuro, a otra acción o a una prueba hace eso; si hay varias, se elige. */
-  const pulsarCasilla = (h: HabilidadCriatura, e?: MouseEvent) => {
+  const pulsarCasilla = (h: HabilidadCriatura, e?: MouseEvent, yaMovida = false) => {
     // «The goblin takes the Disengage or Hide action» (2024): hace esa acción común, como adicional
     const suyas = h.tipo === 'accion' ? comunesDeCriatura(h).flatMap((id) => comunes.find((x) => x.c.id === id) ?? []) : [];
     if (i && suyas.length) {
@@ -143,6 +145,15 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
       const comun = (x: ComunBarra) => { if (x.conAdicional) x.hacer(true); else avisar('Con luz brillante no puede esconderse así', true); };
       if (suyas.length === 1 || !e) comun(suyas[0]);
       else menu(e, [{ titulo: h.nombre ?? '' }, ...suyas.map((x) => ({ texto: x.c.nombre, onClick: () => comun(x) }))]);
+      return;
+    }
+    // «Moves up to half its Speed, and it makes one Bite attack»: primero se mueve en el mapa; si solo se mueve y se deja, no la gasta
+    const mov = i ? movimientoDeCriatura(h, a.velocidad ?? {}) : null, escena = estado.mesa?.activa;
+    if (i && c && !yaMovida && mov?.cuando === 'antes' && escena && fichaDeActor(estado, escena, i.id)) {
+      const no = motivoNoPuede(estado, i, h);
+      if (no) { avisar(no, true); return; }
+      const solo = !accionResoluble(datosAccionCriatura(c, h)) && !queHaceLegendaria(c, h).length;
+      teletransportar({ actorId: i.id, nombre: [h.nombre, mov.aviso].filter(Boolean).join(' · '), pies: mov.pies, andando: true, alAcabar: (movido) => { if (movido || !solo) casillaViva.current(h, undefined, true); } });
       return;
     }
     const hace = c ? queHaceLegendaria(c, h) : [];
@@ -157,6 +168,8 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
     if (hace.length === 1 || !e) hacer(hace[0]);
     else menu(e, [{ titulo: h.nombre ?? '' }, ...hace.map((x) => ({ texto: x.nombre, onClick: () => hacer(x) }))]);
   };
+  const casillaViva = useRef(pulsarCasilla);
+  casillaViva.current = pulsarCasilla;
   // Al elegir en el mapa puede haber pasado un rato: se usa con el estado de ese momento
   const usarVivo = useRef(usar);
   usarVivo.current = usar;
