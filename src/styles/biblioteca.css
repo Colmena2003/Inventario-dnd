@@ -33,6 +33,7 @@
 .vo-imagen-acc{display:flex;gap:10px;justify-content:center}
 .vo-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
 .vo-acceso{margin:4px 0 2px;font:italic 15px var(--f-datos);color:var(--texto-2);text-align:center}
+.vo-corroido{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;color:#e0a07a}
 .vo p{text-align:left}
 .vo .chip{display:flex;align-items:center;gap:8px}
 .vo .chip svg{fill:none;stroke:currentColor;stroke-width:1.6}

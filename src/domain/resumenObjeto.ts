@@ -121,11 +121,11 @@ function datoCa(o: Partial<Objeto>): DatoResumen | null {
   if (arm && arm.tipo !== 'ropa') {
     const tope = arm.desMax !== undefined ? arm.desMax : DES_MAX_POR_TIPO[arm.tipo];
     return {
-      clave: 'ca', etiqueta: 'Clase de armadura', valor: String(arm.caBase + (o.bonoMagico ?? 0)),
+      clave: 'ca', etiqueta: 'Clase de armadura', valor: String(arm.caBase + (o.bonoMagico ?? 0) - (o.corrosion?.ca ?? 0)),
       detalle: `${NOMBRE_TIPO_ARMADURA[arm.tipo]}${tope == null ? ' + DES' : tope ? ` + DES (máx. ${tope})` : ''}`,
     };
   }
-  if (o.bonoCa) return { clave: 'ca', etiqueta: 'Clase de armadura', valor: `+${o.bonoCa + (o.bonoMagico ?? 0)}`, detalle: o.ranuraEquipo === 'cuerpoACuerpo' ? 'Escudo' : 'Se suma a tu CA' };
+  if (o.bonoCa) return { clave: 'ca', etiqueta: 'Clase de armadura', valor: `+${o.bonoCa + (o.bonoMagico ?? 0) - (o.corrosion?.ca ?? 0)}`, detalle: o.ranuraEquipo === 'cuerpoACuerpo' ? 'Escudo' : 'Se suma a tu CA' };
   return null;
 }
 
@@ -145,7 +145,8 @@ export function resumenObjeto(o0: Partial<Objeto>, atq?: AtaqueArma | null, opci
 
   // ── El arma ──
   if (o.dado) {
-    const principal = atq ? atq.dano : `${o.dado}${(o.bonoMagico ?? 0) + (o.bonoDano ?? 0) ? conSigno((o.bonoMagico ?? 0) + (o.bonoDano ?? 0)) : ''}`;
+    const suyo = (o.bonoMagico ?? 0) + (o.bonoDano ?? 0) - (o.corrosion?.dano ?? 0);
+    const principal = atq ? atq.dano : `${o.dado}${suyo ? conSigno(suyo) : ''}`;
     const tipo = atq?.tipo ?? o.tipoDano;
     const partes: ParteDanoResumen[] = [{ formula: espaciada(principal), ...(tipo ? { tipo } : {}) }];
     const r0 = rangoFormula(principal);

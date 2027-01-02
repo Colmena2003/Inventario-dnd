@@ -1103,6 +1103,8 @@ export interface Objeto {
   /** Maldito: una vez equipado no se puede desequipar (ni moverlo, darlo, borrarlo o romper su sintonía) hasta que el DM levante la maldición. */
   maldito?: boolean;
   sintonizado?: boolean;
+  /** Lo que le ha quitado la corrosión, en positivo (corrosion.ts): a la CA que da, al ataque (2024) o al daño (2014). */
+  corrosion?: { ca?: number; ataque?: number; dano?: number };
   /** Una luz de mano (antorcha, lámpara, linterna) equipada pero apagada: no alumbra (luzMano.ts). */
   apagada?: boolean;
   ranuraEquipo?: TipoRanura | null;

@@ -45,6 +45,7 @@ import {
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
+import { aplicarCorrosion, corroeDe, corroidoDe, dichoCorrosion } from './corrosion';
 import { gastarRepresalia, represaliasContra } from './devolverGolpe';
 import { golpeADoble, romperDobles } from './dobles';
 import { ayudaDeCriatura, type AyudaCriatura } from './ayudaCriatura';
@@ -434,7 +435,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
-  const drena = drenajeDe(h), secuelas = secuelasDe(h);
+  const drena = drenajeDe(h), secuelas = secuelasDe(h), corroe = corroeDe(h);
   /** A quién le ha valido la Evasión (para decirlo una vez en su fila). */
   const evasionAnotada = new Set<string>();
   const golpes: GolpeObjetivo[] = [];
@@ -677,6 +678,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     // El mordisco que drena: con la salvación resuelta aquí, al aplicar; con la suya pendiente, en su rama
     const marcarDrenaje = () => { if (!drena) return; const { siFalla: _s, ...x } = drena; det.drena = { ...x, nombre }; res(id).cambios.push(lemaDrenaje(x)); };
     if (drena && (s ? s.soloSiImpacta && !drena.siFalla && impacta : impacta)) marcarDrenaje();
+    // La armadura o el arma que corroe, si lleva algo que se corroa
+    const corroido = corroe ? corroidoDe(e, id, corroe, nombre) : null;
+    const marcarCorrosion = (siempre: boolean) => { if (!corroido) return; det.corroe = { ...corroido, ...(siempre ? { siempre: true as const } : {}) }; res(id).cambios.push(dichoCorrosion(e, corroido)); };
+    if (impacta && d.ataque !== undefined && !corroe?.siFalla) marcarCorrosion(false);
     if (s && (!s.soloSiImpacta || impacta) && pedirSalv) {
       // Cada uno tira la suya con su botón (salvacionesPendientes.ts): el daño se tira ya y cada rama queda calculada
       const partes = s.danos?.length ? s.danos : !d.ataque && d.danos.length ? d.danos : [];
@@ -700,8 +705,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
           ...(cae ? { dano: objetivo.pvActual + colchon(objetivo) } : tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}), ...consecuencias([...deja.estados, ...dormido(id)], i.id),
-          ...(efectosDe('falla', 'siempre').length ? { efectos: efectosDe('falla', 'siempre') } : {}), ...drenaSi(false), ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
-          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...efectosDe('falla', 'siempre').map(lemaSecuela), ...leDrena(drenaSi(false)), ...(s.alFallar && !drena?.siFalla ? [s.alFallar] : [])],
+          ...(efectosDe('falla', 'siempre').length ? { efectos: efectosDe('falla', 'siempre') } : {}), ...drenaSi(false), ...(corroido && corroe?.siFalla ? { corroe: corroido } : {}), ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
+          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...efectosDe('falla', 'siempre').map(lemaSecuela), ...leDrena(drenaSi(false)), ...(corroido && corroe?.siFalla ? [dichoCorrosion(e, corroido)] : []), ...(s.alFallar && !drena?.siFalla && !corroe?.siFalla ? [s.alFallar] : [])],
         },
         supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...consecuencias([...igual.estados, ...dormido(id)], i.id), ...(efectosDe('siempre').length ? { efectos: efectosDe('siempre') } : {}), ...drenaSi(true), ...(evade || igual.cambios.length || efectosDe('siempre').length || drenaSi(true).drena ? { cambios: [...efectosDe('siempre').map(lemaSecuela), ...(evade ? ['Evasión'] : []), ...igual.cambios, ...leDrena(drenaSi(true))] } : {}) },
       };
@@ -737,7 +742,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const deja = estadosDeLeidas(id, st.supera ? s.supera ?? [] : (s.falla ?? []).filter((x) => !x.porCinco || porCinco), s, deImpacto);
         plan.estados.push(...deja.estados, ...dormido(id));
         res(id).cambios.push(...deja.cambios);
-        if (!st.supera && s.alFallar && !drena?.siFalla) res(id).cambios.push(s.alFallar);
+        if (!st.supera && corroe?.siFalla) marcarCorrosion(!deImpacto);
+        if (!st.supera && s.alFallar && !drena?.siFalla && !corroe?.siFalla) res(id).cambios.push(s.alFallar);
         if (!det.drena && !(drena?.siFalla && st.supera)) marcarDrenaje();
         conSecuelas(s.soloSiImpacta && d.ataque !== undefined ? 'impacta' : 'otras', ...(st.supera ? ['siempre'] as const : ['falla', 'siempre'] as const));
       }
@@ -879,7 +885,9 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
 }
 
 /** Lo que deja y lo que drena cada golpe, con el daño que ha llegado. */
-const drenar = (e: Estado, de: string, detalle: readonly DetalleGolpe[]) => drenajesDe(de, detalle).reduce((r, x) => (actorDe(r, x.actorId) ? aplicarDrenaje(r, x.actorId, x.d) : r), dejarSecuelas(e, detalle));
+const drenar = (e: Estado, de: string, detalle: readonly DetalleGolpe[]) => drenajesDe(de, detalle).reduce((r, x) => (actorDe(r, x.actorId) ? aplicarDrenaje(r, x.actorId, x.d) : r), corroer(dejarSecuelas(e, detalle), detalle));
+
+const corroer = (e: Estado, detalle: readonly DetalleGolpe[]) => detalle.reduce((r, x) => (x.corroe && (x.corroe.siempre || x.impacta) ? aplicarCorrosion(r, x.corroe) : r), e);
 
 /** Baja la vida, cura y pone los estados (el daño ya lleva contadas sus defensas: se aplica tal cual). */
 function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { actorId: string; n: number; critico?: true; tipos?: string[] }[], curas: readonly { actorId: string; n: number }[], estados: readonly EstadoGolpe[], desde: number): Estado {

@@ -15,6 +15,7 @@ import { resolverConjuros, type ConjuroDeCriatura, type EntradaCriatura } from '
 import { rasgoDeEntrada, type EntradaConjuro } from '../src/domain/compendio';
 import { RAIZ_5ETOOLS, fuenteReimpresion } from './5etools/cargar';
 import { resolverCopias } from './5etools/copias';
+import { conAntenas } from './5etools/antenas';
 import { conMultiataque } from './5etools/multiataque';
 import { criaturaDe5e, tokenDe, URL_IMG, type Aviso, type BuscarConjuro, type Crudo5e } from './5etools/criaturas';
 import { expandirVersiones } from './5etools/razas';
@@ -201,7 +202,7 @@ function compacta(e: EntradaCriatura): EntradaCriatura {
 // Se escriben al final: un bloque posterior puede haber sumado etiquetas a las de uno anterior
 if (escribir) {
   if (!existsSync(SALIDA)) mkdirSync(SALIDA, { recursive: true });
-  for (const b of hechos) writeFileSync(join(SALIDA, `${b.id}.json`), `${JSON.stringify(b.entradas.map(conMultiataque).map(compacta))}\n`);
+  for (const b of hechos) writeFileSync(join(SALIDA, `${b.id}.json`), `${JSON.stringify(b.entradas.map(conAntenas).map(conMultiataque).map(compacta))}\n`);
 }
 
 if (avisosTodos.length) {

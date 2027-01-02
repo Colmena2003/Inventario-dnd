@@ -17,6 +17,7 @@ import { condicionesDe, ventajaContraCondicion, ventajaContraConjuros } from './
 import { incapaz, NOMBRE_PRUEBA, tirarPrueba, type PruebaForcejeo } from './pruebasActor';
 import { tirarSalvacion } from './salvaciones';
 import type { Caracteristica, DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, ResultadoObjetivo, SalvacionTirada, TarjetaLanzamiento } from './tipos';
+import { aplicarCorrosion, type CorrosionHecha } from './corrosion';
 import { aplicarDrenaje, type DrenajeHecho } from './drenaje';
 import { aplicarEfecto, terminarConcentracion } from './uso';
 
@@ -52,6 +53,8 @@ export interface Consecuencia {
   siCae?: Consecuencia;
   /** Le baja los PV máximos o cura a quien le golpeó (drenaje.ts). */
   drena?: DrenajeHecho;
+  /** Le corroe un arma o la armadura (corrosion.ts). */
+  corroe?: CorrosionHecha;
   /** Lo que la tarjeta dice que le ha pasado: «Queda Paralizado», «Evasión». */
   cambios?: string[];
 }
@@ -148,6 +151,7 @@ export function aplicarConsecuencia(e: Estado, id: string, c: Consecuencia | und
   const cura = c.partes && absorbe(e, id, c.partes.map((x) => ({ tipo: x.tipo, n: x.base })));
   if (cura) r = curarActor(r, id, cura.n);
   if (c.drena) r = aplicarDrenaje(r, id, c.drena);
+  if (c.corroe) r = aplicarCorrosion(r, c.corroe);
   // Lo que cuelga de otra no pisa la que ya tenía por su cuenta (apresado en una telaraña y luego agarrado)
   const nuevas = (c.condiciones?.anadir ?? []).filter((x) => !(c.condiciones?.detalle?.mientras && !c.condiciones.quitar && actorDe(r, id)?.condiciones.some((y) => claveCondicion(y) === claveCondicion(x))));
   if (c.condiciones && nuevas.length) r = cambiarCondicionesActor(r, id, { anadir: nuevas, ...(c.condiciones.quitar ? { quitar: c.condiciones.quitar } : {}), ...(c.condiciones.detalle ? { detalle: c.condiciones.detalle } : {}) });

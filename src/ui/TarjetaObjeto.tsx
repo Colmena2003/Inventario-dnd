@@ -12,10 +12,11 @@ import { usa } from '../domain/herramientas';
 import { bolsaDe } from '../domain/contenedores';
 import { cdDe, formulaConMod, nombreTirada, tipoAccion, tiradasDe, type BonosConjuro } from '../domain/habilidades';
 import { lineasUso, usosHabilidad } from '../domain/habilidadesObjeto';
+import { lemaCorrosion } from '../domain/corrosion';
 import { ataqueDeObjeto, hoja } from '../domain/hoja';
 import { bonosDeHoja } from '../domain/lanzamiento';
 import { estaCargada } from '../domain/municion';
-import { capital, CLASE_RAREZA, fmtKg, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
+import { capital, CLASE_RAREZA, destruido, fmtKg, NOMBRE_RANURA, nombreDe, SACIEDAD_MAX, sintonizadosDe } from '../domain/reglas';
 import { maxSintonizados } from '../domain/pasivasNivel';
 import { textoDeObjeto } from '../domain/pociones';
 import { detalleEfecto, resumenObjeto, type ResumenObjeto } from '../domain/resumenObjeto';
@@ -73,6 +74,7 @@ export function CabeceraObjeto({ datos, objeto, dueno, sinIcono, idTitulo }: { d
       : { texto: 'Requiere sintonización', ...(dueno ? { tono: 'mal' as const } : {}) });
   }
   if (datos.maldito) estados.push({ texto: 'Maldito', tono: 'mal' });
+  if (datos.corrosion) estados.push({ texto: destruido(datos as Objeto) ? 'Destruida' : `Corroída · ${lemaCorrosion(datos)}`, tono: 'mal' });
   if (datos.acceso === 'ninguno') estados.push({ texto: 'Oculto a la party' });
   else if (datos.acceso === 'limitado') estados.push({ texto: 'Sin identificar' });
   const cantidad = objeto?.cantidad ?? 1;
