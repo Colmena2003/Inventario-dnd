@@ -59,7 +59,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 ## Diario
 
 - **2027-01-03 · Ronda 163 del repaso general: la magia que una criatura de 2024 lanza con una acción suya.** «Hellfire Spellcasting (Recharge 4–6)», «Magic
-  of the Spider Queen», el Charm del vampiro, el Slow del gólem… venían como rasgo y sus conjuros no llegaban a la ficha (13 criaturas); Divine Aid (3/Day) y Protective Magic daban
+  of the Spider Queen», el Charm del vampiro, el Slow del gólem… venían como rasgo y sus conjuros no llegaban a la ficha (11 criaturas); Divine Aid (3/Day) y Protective Magic daban
   sus usos a cada conjuro en vez de al total, y Divine Aid costaba lo que tarda el conjuro y no la adicional. `magiaConAccion.ts` dice qué gasta cada una (cotejado con las fichas de 2025 en aidedd.org; Deva, Solar, Priest Acolyte,
   Protective Magic y Psionic Defense, por analogía) y `plantillaDe` la convierte en acción, también en las guardadas; los conjuros que faltaban llegan con «Poner al día» (`conjurosQueFaltan`). El diablo de la sima lanza
   dos con la misma acción (`SEGUNDO`). También Dominate Person de la súcubo y el Slow de Mother Lorinda. **A mano:** Legend Lore de la Fate Hag y Plane Shift del Riffler.
