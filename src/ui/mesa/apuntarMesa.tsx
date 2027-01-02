@@ -276,12 +276,13 @@ export function useAtaqueMesa(p: Personaje) {
 export function useAtaqueOportunidad() {
   const { estado } = useCofre();
   const arma = useTirarArma();
-  return (p: Personaje, a: AtaqueArma, objetivoId: string) => {
+  /** `libre`: sin gastar la reacción (Vigilant Defender). */
+  return (p: Personaje, a: AtaqueArma, objetivoId: string, libre = false) => {
     const c = contraObjetivo(estado, objetivoId, { cac: true, pies: a.alcancePies?.cuerpo ?? 5, atacante: p.id });
     const nota = textoContra(c);
     void arma.atacar(p, { ...a, critico: Math.min(a.critico, criticoContra(estado, p.id, objetivoId)) }, modoConMapa(undefined, fuentesDeValor(a.bono, a.modoBase), ...fuentesApunte({ vent: c.vent, motivos: c.desv })), {
       objetivos: [objetivoId], ...(nota ? { nota } : {}), ...(c.autoCrit ? { criticoSiImpacta: true as const } : {}), ...(c.ayuda ? { ayuda: c.ayuda } : {}),
-    }, 'reaccion')
+    }, libre ? 'libre' : 'reaccion')
       .then((x) => { if (x?.tipo === 'tirada') ataqueLanzado(x.id, true); });
   };
 }

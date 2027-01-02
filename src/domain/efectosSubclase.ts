@@ -6,6 +6,7 @@ import { HABILIDADES } from './catalogo';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { CASTIGO_PROTECTOR, SANTUARIO_CREPUSCULAR } from './mediaCobertura';
 import { alMenos1, conSuma, efecto, ESTE_TURNO, estado, golpe, hastaTurno, marca, nota, temporales, tiempo } from './piezasRasgo';
+import { FURIA } from './reglas';
 import { norm } from './texto';
 import type { Modificador } from './tipos';
 import { HORA, MINUTO } from './uso';
@@ -86,6 +87,48 @@ export const REGLAS_SUBCLASE: Regla[] = [
   { nombre: /^invoke duplicity$/, pon: duplicidad },
   { nombre: /^twilight sanctuary$/, pon: santuario },
   { nombre: /^elemental smite$/, ed: '2024', pon: castigoElemental },
+  {
+    // [2024] «When you spend at least 1 Sorcery Point… only once per turn». Honed Spellfire (14): el nivel a los PV temporales y 1d8 de daño
+    nombre: /^spellfire burst$/, ed: '2024', usos: () => null,
+    pon: ({ p, nivel, hj }) => {
+      const mejor = !!p.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === 'honed spellfire');
+      const d = mejor ? '1d8' : '1d4', pv = conSuma('1d4', hj().mod.car + (mejor ? nivel : 0)), una = { sinAccion: true, unaVez: 'turno' as const };
+      return [
+        { ...golpe(`Al gastar puntos de hechicería: ${d} radiante a una criatura a 30 pies`, d, 'radiante'), id: 'radiante', texto: 'Fuego radiante', ...una },
+        { ...golpe(`Al gastar puntos de hechicería: ${d} de fuego a una criatura a 30 pies`, d, 'fuego'), id: 'fuego', texto: 'Fuego ardiente', ...una },
+        { ...temporales(pv), id: 'vigor', texto: 'Llamas que fortalecen', objetivos: 'aliado', lema: `Al gastar puntos de hechicería: tú o alguien a 30 pies gana ${pv} PV temporales`, ...una },
+      ];
+    },
+  },
+  {
+    // [2024] «When you activate your Rage and as a Bonus Action while your Rage is active, you can teleport up to 60 feet… once per Rage… 150 feet… up to six willing creatures»
+    nombre: /^travel along the tree$/, ed: '2024', usos: () => null,
+    pon: ({ p }) => {
+      const solo = p.efectos?.some((x) => x.nombre === FURIA) ? {} : { bloqueo: 'Solo en Furia' };
+      return [
+        { id: 'corto', texto: '60 pies', lema: 'Te teletransportas hasta 60 pies', objetivos: 'yo', recurso: 'adicional', mueve: 60, ...solo },
+        { id: 'largo', texto: '150 pies', lema: 'Una vez por Furia: hasta 150 pies, con quien lleves', objetivos: 'yo', recurso: 'adicional', mueve: 150, ...solo },
+        { id: 'llevar', texto: 'Llevar a otros', lema: 'Con el viaje de 150 pies: hasta seis que tenías a 10 pies llegan a 10 pies de tu destino', objetivos: 'aliado', varios: 6, sinAccion: true, teleporta: 170, ...solo },
+      ];
+    },
+  },
+  {
+    // [2024] «When you use your Flash of Genius, you or a willing creature… can teleport up to 30 feet… as part of that same Reaction»
+    nombre: /^ingenious movement$/, ed: '2024', usos: () => null,
+    pon: () => [
+      { id: 'yo', texto: 'Tú', lema: 'Al usar Flash of Genius: te teletransportas hasta 30 pies', objetivos: 'yo', sinAccion: true, mueve: 30 },
+      { id: 'otro', texto: 'Otro', lema: 'Al usar Flash of Genius: alguien a 30 pies se teletransporta hasta 30', objetivos: 'aliado', sinAccion: true, teleporta: 30 },
+    ],
+  },
+  {
+    // [2024] «When you use Bloodthirst and teleport… takes damage equal to your Intelligence modifier; the same as the damage Resistance granted by your choice in Dread Allegiance»
+    nombre: /^aura of malevolence$/, ed: '2024', usos: () => null,
+    pon: ({ p, hj }) => {
+      const tipo = p.habilidades?.find((h) => norm(h.nombre) === 'dread allegiance')?.resistenciaElegida, n = Math.max(0, hj().mod.int);
+      return { ...golpe(`Al teletransportarte con Bloodthirst: ${n} de daño a quien quieras a 10 pies de donde sales o de donde llegas`, String(n), tipo, undefined, { varias: true }), sinAccion: true,
+        ...(tipo ? {} : { bloqueo: 'Elige antes tu dios en Dread Allegiance' }), pendiente: 'este daño no hace caso de la resistencia.' };
+    },
+  },
   { nombre: /^telepathic speech$/, usos: () => null, pon: telepatia },
   { nombre: /^awakened mind$/, ed: '2024', usos: () => null, pon: telepatia },
   {
