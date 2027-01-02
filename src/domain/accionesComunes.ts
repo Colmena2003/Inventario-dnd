@@ -86,6 +86,16 @@ const ADICIONAL: { re: RegExp; ids: IdComun[]; texto?: RegExp }[] = [
   { re: /^observant$/, ids: ['buscar'], texto: /search action as a bonus action/i },
 ];
 
+const EN_INGLES: Record<string, IdComun> = { dash: 'correr', disengage: 'retirarse', hide: 'esconderse' };
+/**
+ * Las acciones comunes que hace una criatura con esa acción o ese rasgo: «The assassin takes the Dash, Disengage, or Hide action» (2024,
+ * una acción adicional) o «can take the Disengage or Hide action as a bonus action» (2014). No las que van tras otra cosa (Prowl) ni Hasten, que hace dos.
+ */
+export function comunesDeCriatura(h: { descripcion?: string }): IdComun[] {
+  const m = /^(?:while in dim light or darkness, )?the [\w' -]+? (?:takes the ([\w, ]+?) action\b|can take the ([\w, ]+?) action as a bonus action)|^on each of its turns, the [\w' -]+? can use a bonus action to take the ([\w, ]+?) action/i.exec(h.descripcion ?? '');
+  return (m?.[1] ?? m?.[2] ?? m?.[3] ?? '').toLowerCase().split(/, or |, | or /).flatMap((x) => EN_INGLES[x.trim()] ?? []);
+}
+
 /** ¿Ese rasgo deja hacer alguna acción común como adicional? (Acción astuta, Nimble Escape: van en el botón de cada una). */
 export const daAdicional = (h: { nombre?: string; descripcion?: string }, id?: IdComun) =>
   ADICIONAL.some((r) => (!id || r.ids.includes(id)) && r.re.test(normal(h.nombre ?? '')) && (!r.texto || r.texto.test(h.descripcion ?? '')));
@@ -100,7 +110,7 @@ export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   const p = e.personajes.find((x) => x.id === actorId);
   if (id === 'correr' && (p ?? instancia(e, actorId))?.efectos?.some((ef) => CORRE.test(ef.nombre) && ef.modificadores.some((m) => /^Correr como acción adicional/.test(m.texto ?? '')))) return true;
   const i = p ? undefined : instancia(e, actorId);
-  return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id)
+  return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => (daAdicional(h, id) || (!p && comunesDeCriatura(h).includes(id)))
     && !(SOMBRAS.test(normal(h.nombre ?? '')) && luzDondeEsta(e, actorId) === 'brillante'));
 }
 

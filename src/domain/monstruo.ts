@@ -5,6 +5,7 @@
 // (ui/Monstruo.tsx) tira con eso: el ataque sale al registro con su botón de daño (y el daño, con «Aplicar», A3.5).
 // También las salvaciones y pruebas de la criatura, y sus acciones legendarias (se recuperan al empezar su turno).
 
+import { noSonDano } from './ayudaCriatura';
 import { instancia, modsCriatura, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
 import { ataqueEscrito, type AtaqueEscrito } from './ataqueEscrito';
 import { CARACTERISTICA_DE_NOMBRE } from './texto';
@@ -47,6 +48,8 @@ export function leerAccion(h: Pick<HabilidadCriatura, 'detalle' | 'descripcion'>
     if (!parsearFormula(formula, CASEROS)) continue;
     // Lo que va detrás solo es el tipo si es uno de los del manual («10d6 de daño si falla» no lo dice)
     const leido = m[2] ? tipoDano(m[2]) : undefined, t = leido && TIPOS.has(leido) ? leido : undefined;
+    // «regains 20 (4d8 + 2) hit points», «for 1d4 hours», «calls 2d4 swarms of bats»: no son daño
+    if (!t && noSonDano(texto.slice(0, m.index), texto.slice(m.index + m[0].length - (m[2]?.length ?? 0)))) continue;
     if (!r.danos.some((d) => d.formula === formula && d.tipo === t)) r.danos.push({ formula, ...(t ? { tipo: t } : {}) });
   }
   return r;

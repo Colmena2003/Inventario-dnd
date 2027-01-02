@@ -5,7 +5,7 @@
 
 import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import { piesEntreCasillas, reglasMesaDe } from './reglasMesa';
-import type { Estado } from './tipos';
+import type { Estado, HabilidadCriatura } from './tipos';
 
 export interface Teletransporte {
   pies: number;
@@ -42,6 +42,18 @@ export function teletransporteDe(nombre: string, descripcion?: string, mueve?: n
   if (n in PROPIOS) return PROPIOS[n];
   const m = descripcion?.match(SUYO);
   return m ? { pies: Number(m[1] ?? m[2]) } : null;
+}
+
+/** «The arcanaloth magically teleports, along with any equipment…, up to 60 feet», «teleports to an unoccupied space it can see within 30 feet»; no «uses Teleport», «can teleport the target» ni «can't teleport». */
+const DE_CRIATURA = /(?<!\b(?:uses|can't) )\bteleports?\b(?! (?:the target|into|inside)\b)([^.]*)/i;
+
+/** Los pies que salta una criatura al usar esa acción suya; null si no se teletransporta. La de un ataque («after the attack hits or misses, the fiend can magically teleport») la mueve el Máster, si quiere. */
+export function saltoDeCriatura(h: Pick<HabilidadCriatura, 'tipo' | 'descripcion' | 'ataque'>): number | null {
+  if (h.tipo === 'rasgo' || h.ataque?.tirada) return null;
+  const resto = DE_CRIATURA.exec(h.descripcion ?? '')?.[1];
+  // «Along with a willing creature within 5 feet of it, up to 30 feet»: la distancia es la mayor
+  const pies = [...(resto ?? '').matchAll(/\b(?:up to|within) (\d+) feet/gi)].map((m) => Number(m[1]));
+  return pies.length ? Math.max(...pies) : null;
 }
 
 /** Cuánto hay de su ficha a esa casilla y quién la ocupa. */
