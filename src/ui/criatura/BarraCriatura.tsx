@@ -418,10 +418,10 @@ export function DialogoObjetivos({ c, i, h, onCerrar, onUsar }: {
   return (
     <Capa>
       <div className="velo" onClick={onCerrar} />
-      <section role="dialog" aria-modal="true" aria-labelledby="bcr-ob-t" className="panel dialogo bcr-objetivos" style={{ position: 'absolute', left: 'calc(50% - 200px)', top: 260, width: 400, padding: '20px 24px', zIndex: 40 }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="bcr-ob-t" className="panel dialogo bcr-objetivos" style={{ width: 400, overflowY: 'auto', padding: '20px 24px', zIndex: 40 }}>
         <Esquinas />
         <h2 id="bcr-ob-t" style={{ margin: 0, font: '600 22px var(--f-titulo)' }}>{h.nombre}</h2>
-        <span className="ed-nota">{max === 0 ? (zona?.alrededor ? `Marcados: ${zona.elige ? 'sus enemigos' : 'los que están'} a ${zona.area.pies} pies o menos` : 'Todos los que estén en el área') : max === 1 ? 'Un objetivo' : `Hasta ${max} objetivos`}</span>
+        <span className="ed-nota">{max === 0 ? (d.ayuda ? 'A quién ayuda' : zona?.alrededor ? `Marcados: ${zona.elige ? 'sus enemigos' : 'los que están'} a ${zona.area.pies} pies o menos` : 'Todos los que estén en el área') : max === 1 ? 'Un objetivo' : `Hasta ${max} objetivos`}</span>
         {candidatos.map((x) => {
           const act = actorDe(estado, x.id);
           return (

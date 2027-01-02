@@ -51,6 +51,7 @@ import { estaMuerto } from './personajes';
 import { usarCaPropia } from './caPropia';
 import { aplicarDrenaje, danoDrenado, drenajeDe, drenajesDe, lemaDrenaje, type DrenajeHecho } from './drenaje';
 import { usarInvisible } from './invisibles';
+import { aplicarEfecto } from './uso';
 import { defensaMultiple } from './opcionesMapa';
 import { esquivaAlIrse } from './opcionesSubclase';
 import { esquivaOportunidad, reduccionArmadura } from './pasivasDote';
@@ -196,7 +197,7 @@ function datosBasicos(c: Criatura, h: HabilidadCriatura): DatosAccionCriatura {
     magico: /spell attack|ataque de conjuro|ataque con conjuro|magic weapon|arma magica|ataque magico/i.test(texto),
     plateada: /silvered attack|ataque plateado|arma plateada/i.test(texto),
     ...(d.alcance ? { alcance: d.alcance } : {}),
-    objetivos: ayuda?.quien === 'varios' || areaDeAccion(h) ? 0 : 1,
+    objetivos: ayuda?.tope ?? (ayuda?.quien === 'varios' || areaDeAccion(h) ? 0 : 1),
     ...(ayuda ? { ayuda } : {}),
     danos: d.danos.filter((x) => !deSalvar.includes(x)).map((x) => ({ formula: x.formula, ...(x.tipo ? { tipo: x.tipo } : {}) })),
     ...(sal?.cd != null ? { salvacion: {
@@ -305,6 +306,8 @@ export interface PlanAtaqueCriatura {
   curas: { actorId: string; n: number }[];
   /** PV temporales que da (no se suman: se queda el mayor). */
   temporales?: { actorId: string; n: number }[];
+  /** El efecto que deja a quien anima (Battle Cry, Rally). */
+  animos?: { actorId: string; efecto: EfectoTemporal }[];
   /** Lo de cada objetivo, separado en lo que solo pasa si impacta, para la ventana de respuesta (ventanaRespuesta.ts). */
   detalle: DetalleGolpe[];
   tarjeta: TarjetaLanzamiento;
@@ -764,11 +767,16 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   // 6. Lo que cura o los PV temporales que da: una tirada para todos
   if (d.ayuda) {
     plan.detalle = []; // no es un golpe: nadie tiene que responder
-    const { que, formula, fijo = 0, quien } = d.ayuda, etiqueta = que === 'cura' ? 'curación' : 'PV temporales';
+    const { que, formula, fijo = 0, quien, animo, soloElla } = d.ayuda, etiqueta = que === 'cura' ? 'curación' : 'PV temporales';
     const t = formula ? tirarFormula(i, formula, `${nombre} · ${etiqueta}`, generar) : null;
     if (t) { plan.dados.push(t); plan.tarjeta.tiradas.push({ tipo: que === 'cura' ? 'curacion' : 'otra', etiqueta, tirada: t }); }
     const n = Math.max(0, t ? total(t) : fijo);
-    for (const id of quien === 'propia' ? [i.id] : objetivos) {
+    const aQuien = quien === 'propia' ? [i.id] : objetivos;
+    for (const id of animo ? aQuien : []) {
+      (plan.animos ??= []).push({ actorId: id, efecto: { ...animo!, id: `animo:${h.id}`, lanzadorId: i.id, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), duracion: animo!.duracion.tipo === 'turno' && animo!.duracion.enTurno === undefined ? { ...animo!.duracion, de: i.id } : animo!.duracion } });
+      res(id).cambios.push(`Queda con ${nombre}`);
+    }
+    for (const id of !que ? [] : soloElla ? [i.id] : aQuien) {
       const a = actorDe(e, id)!, pj = e.personajes.find((x) => x.id === id);
       if (que === 'cura' && pj && estaMuerto(pj)) { res(id).cambios.push('Ha muerto: una curación normal no le hace efecto'); continue; }
       if (que === 'cura') { plan.curas.push({ actorId: id, n }); res(id).cambios.push(`PV ${a.pvActual} → ${Math.max(a.pvActual, Math.min(a.pvMax, a.pvActual + n))}`); continue; }
@@ -843,7 +851,8 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   }
   const r = drenar(aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha), plan.instanciaId, plan.detalle);
   const conTemp = (plan.temporales ?? []).reduce((x, { actorId, n }) => ((actorDe(x, actorId)?.pvTemporales ?? n) < n ? fijarPvTemporalesActor(x, actorId, n) : x), r);
-  return anotar(usarCaPropia(usarInvisible(conTemp, i.id, h), i.id, h, plan.tarjeta.objetivos[0]?.personajeId), entrada);
+  const animados = (plan.animos ?? []).reduce((x, { actorId, efecto }) => (actorDe(x, actorId) ? aplicarEfecto(x, [actorId], efecto) : x), conTemp);
+  return anotar(usarCaPropia(usarInvisible(animados, i.id, h), i.id, h, plan.tarjeta.objetivos[0]?.personajeId), entrada);
 }
 
 /** Lo que drena cada golpe, con el daño que ha llegado. */
