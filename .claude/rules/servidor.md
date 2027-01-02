@@ -23,7 +23,7 @@ paths:
 - La regla de quién ve qué está en `nivelFila` (`acceso.ts`) **y** en `nivel_fila`: se cambian a la vez
   (`acceso.sql.test.ts` compara todas las combinaciones). Igual con `CAMPOS_LIMITADOS` y `CAMPOS_DM`.
 - Si un jugador puede tocar con una acción filas de **otro** (daño, efectos), la acción entra en `tablas_tocan_otros`; si no, el servidor la rechaza **entera** y en local no se nota.
-  Si solo alcanza a otro a veces (un ataque que gasta una marca), va en `SE_PARTEN` de `ajenas.ts`: lo ajeno sale detrás con acciones que sí están en la lista.
+  Si solo alcanza a otro a veces (un ataque que gasta una marca), va en `SE_PARTEN` de `ajenas.ts`: lo ajeno sale detrás con acciones que sí están en la lista. Su propia ficha, siempre con `mover-fichas`.
 - Comprueba con `npm run probar:tablas` (servidor local con los permisos de verdad). Si añades algo secreto, siémbralo con su marca en
   `e2e/princesas.ts` y `e2e/marcas.ts`: `dos-clientes.e2e.ts` mira que no llegue.
 - Todas las campañas reales están en tablas desde el 2026-12-21. El camino de una sola fila queda para las campañas sin sesión
