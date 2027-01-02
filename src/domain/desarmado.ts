@@ -87,7 +87,7 @@ function armaNatural(h: HabilidadPj): Fuente | null {
 }
 
 /** Qué dado, tipo de daño y características usa el ataque desarmado de este personaje. */
-export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarmado): Desarmado {
+export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarmado, carConjuros?: Caracteristica): Desarmado {
   const rasgos = (p.habilidades ?? []).map((h) => ({ h, n: norm(h.nombre) }));
   const tiene = (re: RegExp) => rasgos.find((x) => x.h.tipo !== 'conjuro' && re.test(x.n))?.h;
   // Los rasgos que ya traen su arma (mecanicasRasgo.ts) salen como ataque propio en la hoja: aquí no se imitan
@@ -105,6 +105,13 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
   const raza = RAZAS.find((x) => x.re.test(norm(p.raza)));
   fuentes.push(...(naturales.length ? naturales : raza ? [raza] : []));
   const natural = fuentes[0];
+
+  // Alter Self, «Armas naturales»: 1d6 del tipo elegido (2d6 con Wondrous Alteration). [2024] Con la característica de lanzamiento
+  const alterado = (p.efectos ?? []).find((x) => x.nombre === 'Armas naturales')?.modificadores.flatMap((m) => ('texto' in m && m.texto?.match(/^Golpe desarmado.* 1d6 de (\S+?)(?:,| con|$)/)) || [])[1];
+  if (alterado) {
+    fuentes.push({ dado: tiene(/^wondrous alteration$/) ? '2d6' : '1d6', tipo: alterado, origen: 'Alter Self' });
+    if (edicion === '2024' && carConjuros) cars.push(carConjuros);
+  }
 
   const bestia = sinArma(tiene(FORMA_BESTIA));
   if (bestia && activo(/furia|rabia|rage/)) fuentes.push({ dado: '1d8', tipo: 'perforante', origen: `${bestia.nombre} (mordisco)` });

@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 137 del repaso: pedir con herramientas y rasgos que solo eran texto
+- «Pedir una tirada» tiene Herramienta: propone su característica y cada uno la tira con su competencia y su pericia (`QueTirada` de tipo `herramienta`).
+- **Alter Self** solo dejaba notas: la adaptación acuática da ahora velocidad de nado y las armas naturales cambian el golpe desarmado (1d6 del tipo
+  elegido; +1 en 2014, característica de lanzamiento en 2024). **Wondrous Alteration** (2024): 2d6, y ventaja en Engaño o para concentrarse.
+- **Accursed Specter** (Hexblade 2014) daba 4 PV temporales a un aliado: ahora trae el espectro con los suyos y el Carisma al ataque.
+  **Mantle of Whispers** (2014) va en dos pasos: capturar la sombra con la reacción y usarla con la acción.
+- **A mano:** Tinker's Magic de 2024 (crear el objeto en el inventario), Master Scrivener (el pergamino) y correr bajo el agua como adicional.
+
 ### 2027-01-03 · Ronda 136 del repaso: pruebas con herramientas
 - No había forma de tirar con una herramienta, salvo las de ladrón en la cerradura de un cofre. `pruebasHerramienta.ts` da la prueba de cada
   una: la característica que dice su ficha de 2024 (en 2014 se propone la misma), competencia, Talento fiable y los `+1d4` de las marcas del dragón y

@@ -11,6 +11,7 @@ import { usa } from '../../domain/herramientas';
 import { hoja, type Hoja } from '../../domain/hoja';
 import { insigniasDe } from '../../domain/insignias';
 import { pendientesDe, textoQue, type Pedida } from '../../domain/pedidas';
+import { pruebaHerramienta } from '../../domain/pruebasHerramienta';
 import { conSigno, fmtKg } from '../../domain/reglas';
 import { percepcionAlSol } from '../../domain/sol';
 import {
@@ -280,10 +281,11 @@ function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
 
 /** Lo que ha pedido el Máster, a un botón; se contesta en su misma tarjeta del registro (Pedidas.tsx). */
 function Pedido({ l, p, filas, conLaVista }: { l: Pedida; p: Personaje; filas: FilaTirada[]; conLaVista: boolean }) {
-  const { rol, responderTirada } = useCofre();
+  const { estado, rol, responderTirada } = useCofre();
   const [tirando, setTirando] = useState(false);
-  const f = filas.find((x) => x.clave === (l.que.tipo === 'habilidad' ? `habilidad:${l.que.habilidad}` : `${l.que.tipo}:${l.que.car}`));
-  const icono = l.que.tipo === 'habilidad' ? iconoHabilidad(l.que.habilidad) : iconoCar(l.que.car);
+  const q = l.que;
+  const f = q.tipo === 'herramienta' ? { valor: pruebaHerramienta(hoja(estado, p), q.herramienta, q.car).valor } : filas.find((x) => x.clave === (q.tipo === 'habilidad' ? `habilidad:${q.habilidad}` : `${q.tipo}:${q.car}`));
+  const icono = q.tipo === 'habilidad' ? iconoHabilidad(q.habilidad) : iconoCar(q.car);
   return (
     <div className="hm-pide">
       <Imagen src={icono} alt="" siFalla={null} />

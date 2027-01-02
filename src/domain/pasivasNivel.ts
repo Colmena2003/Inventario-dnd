@@ -48,6 +48,12 @@ export const PUREZA = 'Te atacan con desventaja aberraciones, celestiales, eleme
 const furioso = ({ activo, armadura }: Contexto) => activo(FURIA) && armadura !== 'pesada';
 
 const PASIVAS: Pasiva[] = [
+  // [2024] Wondrous Alteration, mientras dure Alter Self; los 2d6 del golpe, en desarmado.ts
+  { nombre: /^wondrous alteration$/, ed: '2024', mods: ({ activo }) => [
+    ...(activo('Adaptación acuática') ? [nota('Bajo el agua, puede correr como acción adicional')] : []),
+    ...(activo('Otro aspecto') ? [ventaja('pruebas de Engaño', 'hab:engano')] : []),
+    ...(activo('Armas naturales') ? [ventaja('mantener la concentración', 'salv:concentracion')] : []),
+  ] },
   // Siempre
   { nombre: /^nature's ward$/, ed: '2014', mods: () => [...inmune('veneno'), ...inmuneA('envenenado'), nota('Elementales y feéricos no pueden hechizarle ni asustarle')] },
   { nombre: /^nature's ward$/, ed: '2024', mods: () => inmuneA('envenenado') },

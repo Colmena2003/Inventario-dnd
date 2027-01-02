@@ -12,17 +12,18 @@ import { conSol, percepcionAlSol } from './sol';
 import type { QuePrueba } from './cofres';
 import { hoja, salvacionConcentracion } from './hoja';
 import { concentracionDe } from './uso';
-import { LADRON, pruebaHerramienta } from './pruebasHerramienta';
+import { LADRON, pruebaHerramienta, rotuloHerramienta } from './pruebasHerramienta';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import type { EntradaRegistro, Estado, QueTirada } from './tipos';
 
 export type Pedida = Extract<EntradaRegistro, { tipo: 'pedida' }>;
 
-/** «Salvación de DES», «Prueba de FUE», «Atletismo». */
+/** «Salvación de DES», «Prueba de FUE», «Atletismo», «Herramientas de ladrón (DES)». */
 export function textoQue(q: QueTirada): string {
   if (q.tipo === 'salvacion') return `Salvación de ${ABREV_CAR[q.car]}`;
   if (q.tipo === 'prueba') return `Prueba de ${ABREV_CAR[q.car]}`;
+  if (q.tipo === 'herramienta') return `${rotuloHerramienta(q.herramienta)} (${ABREV_CAR[q.car]})`;
   return NOMBRE_HAB[q.habilidad];
 }
 
@@ -40,6 +41,7 @@ export interface DatosPedida {
 export function validarPedida(e: Estado, d: DatosPedida): string | null {
   if (!d.a.length) return 'Elige a quién se la pides';
   if (d.a.some((id) => !e.personajes.some((p) => p.id === id))) return 'Ese personaje ya no está';
+  if (d.que.tipo === 'herramienta' && (!d.que.herramienta.trim() || d.que.herramienta.length > 80)) return 'Elige la herramienta';
   if (d.cd !== undefined && (!Number.isInteger(d.cd) || d.cd < 1 || d.cd > 40)) return 'La CD tiene que ser un número entre 1 y 40';
   if (d.concentracion !== undefined && (d.que.tipo !== 'salvacion' || d.que.car !== 'con' || d.cd === undefined || !d.concentracion.trim() || d.concentracion.length > 120)) return 'La de concentración es una salvación de CON con su CD';
   return null;
@@ -61,7 +63,7 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
   if (!p) return null;
   const h = hoja(e, p);
   const q = x.que;
-  const v = x.concentracion ? salvacionConcentracion(p, h, concentracionDe(e, p.id)) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : q.habilidad === 'percepcion' ? conSol(h.habilidades.percepcion, conLaVista ? percepcionAlSol(e, p.id) : null) : h.habilidades[q.habilidad];
+  const v = x.concentracion ? salvacionConcentracion(p, h, concentracionDe(e, p.id)) : q.tipo === 'salvacion' ? h.salvaciones[q.car] : q.tipo === 'prueba' ? h.pruebas[q.car] : q.tipo === 'herramienta' ? pruebaHerramienta(h, q.herramienta, q.car).valor : q.habilidad === 'percepcion' ? conSol(h.habilidades.percepcion, conLaVista ? percepcionAlSol(e, p.id) : null) : h.habilidades[q.habilidad];
   const prep = tiradaDeValor(v, `${textoQue(q)}${x.motivo ? ` · ${x.motivo}` : ''}`, { salvacion: q.tipo === 'salvacion' });
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,

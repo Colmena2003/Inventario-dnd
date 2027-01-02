@@ -243,6 +243,12 @@ describe('en el mapa', () => {
     expect(suyas(e)[0].pvTemporales).toBe(3);
     expect(yo(e).habilidades!.find((h) => /font of magic/i.test(h.nombre))!.usos).toBe(4);
   });
+  it('Accursed Specter [XGE 2014]: medio nivel en PV temporales y su Carisma al ataque', () => {
+    const e0 = mesa('clase:warlock', 8, 'subclase:warlock-hexblade-xge', { car: 18 }), e = vigia(trae(e0, 'Accursed Specter', 'specter|mm'));
+    expect(suyas(e)[0]).toMatchObject({ pvTemporales: 4 });
+    expect(monta(e0, 'Accursed Specter', 'specter|mm').ficha.habilidades.find((h) => h.nombre === 'Life Drain')!.ataque!.tirada!.bono).toBe(4);
+    expect(yo(e).economia?.accion).toBeFalsy();
+  });
   it('Summon Wildfire Spirit [TCE 2014]: su ficha sale con el fuego', () => {
     const e = vigia(trae(mesa('clase:druid', 6, 'subclase:druid-wildfire-tce'), 'Summon Wildfire Spirit', 'wildfire spirit|tce'));
     expect(suyas(e)[0]).toMatchObject({ pvMax: 35 });
