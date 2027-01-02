@@ -7,6 +7,7 @@
 
 import { valorDesafio } from './bestiario';
 import { conjurosNombrados, unaVezPorRonda } from './fichaCriatura';
+import { gastoDeMagia } from './magiaConAccion';
 import type { Edicion } from './ediciones';
 import { velocidadesDeTexto } from './actor';
 import { norm } from './texto';
@@ -123,12 +124,17 @@ export function conjuroDeRef(x: ConjuroDeCriatura, entrada: EntradaConjuro): Hab
 
 /** Copia en su ficha los conjuros que trae por referencia (los que no estén en el compendio se quedan fuera). */
 export function resolverConjuros(e: EntradaCriatura, porId: ReadonlyMap<string, EntradaConjuro>): EntradaCriatura {
-  if (!e.ficha.lanzador) return e;
+  // «The succubus casts Dominate Person… using Charisma as the spellcasting ability (spell save DC 15)»: su única magia es esa acción
+  const suya = (h: HabilidadCriatura) => h.tipo === 'accion' && !h.ataque && /^The [\w' -]+ casts (?!Invisibility on itself)[^.]*using (\w+) as the spellcasting ability(?: \(spell save DC (\d+)\))?/.exec(h.descripcion ?? '');
+  const m = e.ficha.lanzador ? null : e.ficha.habilidades.map(suya).find(Boolean), car = m && (CAR_LARGA[m[1].toLowerCase()] ?? null);
+  const lanzador = e.ficha.lanzador ?? (car ? { car, ...(m![2] ? { cd: Number(m![2]) } : {}), espacios: [], conjuros: [] } : undefined);
+  if (!lanzador) return e;
   const conjuros = (e.conjuros ?? []).flatMap((x) => { const c = porId.get(x.ref); return c ? [conjuroDeRef(x, c)] : []; });
   // «The lich casts Fear… can't take this action again until the start of its next turn» (2024): es una legendaria que 5etools guarda
   // con su magia, y su conjuro no está entre los suyos
   const habilidades = e.ficha.habilidades.map((h) => {
-    if (h.tipo !== 'rasgo' || !unaVezPorRonda(h)) return h;
+    const legendaria = h.tipo === 'rasgo' && unaVezPorRonda(h);
+    if (!legendaria && !gastoDeMagia(h) && !suya(h)) return h;
     const nuevos = conjurosNombrados(h.descripcion ?? '').flatMap(({ nombre, nivel }, n) => {
       if (conjuros.some((x) => x.nombre === nombre)) return [];
       const c = porId.get(`conjuro:${nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${e.edicion}`);
@@ -136,11 +142,15 @@ export function resolverConjuros(e: EntradaCriatura, porId: ReadonlyMap<string, 
     });
     if (!nuevos.length) return h;
     conjuros.push(...nuevos.map((x) => ({ ...x, conjuro: { ...x.conjuro!, soloAccion: true as const } })));
+    // Las demás las convierte en acción `plantillaDe`, también en las guardadas
+    if (!legendaria) return h;
     return { ...h, tipo: 'legendaria' as const, gasto: 'legendaria' as const };
   });
   if (!conjuros.length) return e;
-  return { ...e, ficha: { ...e.ficha, habilidades, lanzador: { ...e.ficha.lanzador, conjuros } } };
+  return { ...e, ficha: { ...e.ficha, habilidades, lanzador: { ...lanzador, conjuros } } };
 }
+
+const CAR_LARGA: Record<string, Caracteristica> = { intelligence: 'int', wisdom: 'sab', charisma: 'car', constitution: 'con' };
 
 /** Los bloques de datos, por si se quiere cargar solo uno. */
 export const BLOQUES_COMPENDIO = ['bestias', 'invocaciones', 'companeros', 'conjuradas', 'manual'] as const;
@@ -262,10 +272,15 @@ const llano = (x: unknown): unknown => (Array.isArray(x) ? x.map(llano) : x && t
 const reglas = (h: HabilidadCriatura) => JSON.stringify(llano([h.descripcion ?? '', h.ataque, h.gasto, h.usosMax, h.recarga, h.gastoLegendario]));
 const parejaDe = (l: readonly HabilidadCriatura[], h: HabilidadCriatura) => l.find((x) => x.nombre === h.nombre && x.tipo === h.tipo);
 
+/** Los conjuros que solo lanza con una acción suya (Hellfire Spellcasting) y que su copia no trae. Los demás pudo quitarlos el Máster. */
+const conjurosQueFaltan = (c: Pick<Criatura, 'lanzador'>, f: Pick<FichaCompendio, 'lanzador'>) =>
+  (f.lanzador?.conjuros ?? []).filter((x) => x.conjuro?.soloAccion && !c.lanzador?.conjuros.some((y) => y.nombre === x.nombre));
+
 /** Las acciones y rasgos que el compendio tiene y ella no, y los que tiene distintos. Null si está al día. */
-export function atrasoDe(c: Pick<Criatura, 'habilidades'>, f: Pick<FichaCompendio, 'habilidades'>): { nuevas: string[]; cambian: string[] } | null {
+export function atrasoDe(c: Pick<Criatura, 'habilidades' | 'lanzador'>, f: Pick<FichaCompendio, 'habilidades' | 'lanzador'>): { nuevas: string[]; cambian: string[] } | null {
   const de = (h: HabilidadCriatura) => h.nombre ?? 'Sin nombre';
   const nuevas = f.habilidades.filter((h) => !parejaDe(c.habilidades, h)).map(de), cambian = f.habilidades.filter((h) => { const ya = parejaDe(c.habilidades, h); return ya && reglas(ya) !== reglas(h); }).map(de);
+  nuevas.push(...conjurosQueFaltan(c, f).map((x) => x.nombre));
   return nuevas.length || cambian.length ? { nuevas, cambian } : null;
 }
 
@@ -281,7 +296,8 @@ export function puestaAlDia(c: Criatura, f: FichaCompendio): Criatura {
     ids.add(id);
     l.splice(delante + 1, 0, { ...h, id });
   });
-  return { ...c, habilidades: l, ...(f.ataquesPorAccion ? { ataquesPorAccion: f.ataquesPorAccion } : {}), ...(f.multiataque ? { multiataque: f.multiataque } : {}) };
+  const faltan = conjurosQueFaltan(c, f);
+  return { ...c, habilidades: l, ...(faltan.length ? { lanzador: { ...(c.lanzador ?? { ...f.lanzador!, conjuros: [] }), conjuros: [...(c.lanzador?.conjuros ?? []), ...faltan] } } : {}), ...(f.ataquesPorAccion ? { ataquesPorAccion: f.ataquesPorAccion } : {}), ...(f.multiataque ? { multiataque: f.multiataque } : {}) };
 }
 
 // ── Invocaciones ────────────────────────────────────────────────────

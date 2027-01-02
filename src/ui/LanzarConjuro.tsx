@@ -274,14 +274,20 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   // Poner la plantilla: el diálogo se esconde, el tablero la deja colocar y vuelve con quien ha quedado dentro marcado.
   // `alAbrir`: la de nada más elegir el conjuro (como en BG3); si se cancela (Esc o clic derecho), no se lanza nada.
   // Desde el botón «Colocar el área en el mapa», cancelar solo vuelve al diálogo
+  const pidiendo = useRef<AbortController | null>(null), abierto = useRef(true);
+  // Si se abre otro conjuro mientras se coloca, su área se va con él (y cancelarla no cierra el nuevo). El aplazo es por el montaje doble de desarrollo
+  useEffect(() => { abierto.current = true; return () => { abierto.current = false; setTimeout(() => { if (!abierto.current) pidiendo.current?.abort(); }); }; }, []);
   const ponerArea = async (alAbrir = false) => {
     if (!pedirArea || !alc.area) return;
     setColocando(true);
+    pidiendo.current = new AbortController();
     const r = await pedirArea({
+      senal: pidiendo.current.signal,
       nombre: hechizo.nombre, area: alc.area, personal: alc.tipo === 'personal', lanzadorId: p.id, color: colorArea,
       ...(soloContrarios ? { soloContrarios: true } : {}),
       ...(alc.tipo === 'distancia' && alc.pies ? { alcancePies: alc.pies } : {}),
     });
+    if (!abierto.current) return;
     setColocando(false);
     if (!r) { if (alAbrir) onCerrar(); return; }
     // Guardianes espirituales: los suyos quedan fuera desde el principio (tampoco tiran ni reciben nada al lanzarlo)

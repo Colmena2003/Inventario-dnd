@@ -16,12 +16,14 @@ const limpio = (s: string) => s.toLowerCase().replace(/’/g, "'").replace(/\s*\
 
 /** Lo que puede hacer con esa legendaria; vacío si ya se resuelve sola o su texto no remite a nada de su ficha. */
 export function queHaceLegendaria(c: Criatura, h: HabilidadCriatura): HaceLegendaria[] {
-  // Rampage («moves up to half its Speed, and it makes one Bite attack») hace lo mismo con su acción adicional
-  if ((gastoDe(h) !== 'legendaria' && !(gastoDe(h) === 'adicional' && /\bmoves? up to half its speed,? and (?:it )?makes? (?:one|a)\b/i.test(h.descripcion ?? ''))) || accionResoluble(datosAccionCriatura(c, h))) return [];
-  const texto = h.descripcion ?? '';
   const suyos = conjurosCriatura(c);
+  // Divine Aid, Hellfire Spellcasting (magiaConAccion.ts): los conjuros que solo lanza con esa acción
+  const magia = gastoDe(h) !== 'legendaria' && suyos.some((x) => x.conjuro?.soloAccion && x.id.startsWith(`${h.id}-cj`));
+  // Rampage («moves up to half its Speed, and it makes one Bite attack») hace lo mismo con su acción adicional
+  if (!magia && (gastoDe(h) !== 'legendaria' && !(gastoDe(h) === 'adicional' && /\bmoves? up to half its speed,? and (?:it )?makes? (?:one|a)\b/i.test(h.descripcion ?? ''))) || accionResoluble(datosAccionCriatura(c, h))) return [];
+  const texto = h.descripcion ?? '';
   const conjuros = conjurosNombrados(texto).flatMap(({ nombre, nivel }) => {
-    const x = suyos.find((y) => limpio(y.nombre) === limpio(nombre));
+    const x = suyos.find((y) => magia && y.id.startsWith(`${h.id}-cj`) && limpio(y.nombre) === limpio(nombre)) ?? suyos.find((y) => limpio(y.nombre) === limpio(nombre));
     if (!x?.conjuro) return [];
     return [{ que: 'conjuro' as const, nombre: x.nombre, conjuro: nivel && nivel > x.conjuro.nivel ? { ...x, conjuro: { ...x.conjuro, aNivel: nivel } } : x }];
   });

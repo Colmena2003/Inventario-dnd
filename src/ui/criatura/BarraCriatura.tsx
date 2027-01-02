@@ -5,7 +5,7 @@
 // ficha, anunciar un conjuro y reponer, en la cápsula de controles. Pulsar una acción la resuelve entera
 // (ataqueCriatura.ts): ataque, daño con resistencias, salvaciones, estados, PV y recursos.
 
-import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Actor } from '../../domain/actor';
 import { actorDe } from '../../domain/actor';
 import { alrededorDe, areaDeAccion, type AreaAccion } from '../../domain/areaCriatura';
@@ -13,6 +13,7 @@ import { teletransportar } from '../../store/teletransporte';
 import { movimientoDeCriatura } from '../../domain/teletransporte';
 import { comunesDeCriatura } from '../../domain/accionesComunes';
 import { queHaceLegendaria, type HaceLegendaria } from '../../domain/accionLegendaria';
+import { lanzaDos, SEGUNDO } from '../../domain/magiaConAccion';
 import { accionResoluble, conOtra, datosAccionCriatura, motivoNoPuede, type HabilidadConOtra } from '../../domain/ataqueCriatura';
 import type { DisposicionBarra } from '../../domain/barraMano';
 import { nivelDeLanzar } from '../../domain/conjuros';
@@ -75,7 +76,7 @@ function repartoCriatura(c: Criatura, comunes: ComunBarra[]) {
 }
 
 /** Lo que comparten sus armas y su rejilla: la instancia, su ficha y usar una acción (eligiendo a quién si hace falta). */
-function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string) => void) {
+function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string) => void, /** La acción a la que le queda su segundo conjuro (Hellfire Spellcasting). */ segundoDe?: string | null) {
   const { estado } = useCofre();
   const avisar = useAvisar();
   const acc = useAccionesCriatura();
@@ -158,10 +159,10 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
     }
     const hace = c ? queHaceLegendaria(c, h) : [];
     if (!i || !hace.length) { pulsar(h); return; }
-    const motivo = motivoNoPuede(estado, i, h);
+    const pagada = segundoDe === h.id, motivo = pagada ? null : motivoNoPuede(estado, i, h);
     if (motivo) { avisar(motivo, true); return; }
     const hacer = (x: HaceLegendaria) => {
-      if (x.que === 'conjuro') alLanzar?.(x.conjuro, h.id);
+      if (x.que === 'conjuro') alLanzar?.(x.conjuro, pagada ? h.id + SEGUNDO : h.id);
       else if (x.que === 'percepcion') resultado(acc.percepcion(i, h));
       else pulsar(conOtra(h, x.con));
     };
@@ -281,7 +282,11 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
   const { estado, anunciarConjuro } = useCofre();
   const menu = useMenuContextual();
   const [lanzando, setLanzando] = useState<{ h: HabilidadPj; conAccion?: string } | null>(null);
-  const { i, c, pulsarCasilla, opciones, dialogo, acc, avisar, comunes } = useUsoCriatura(a, (h, conAccion) => setLanzando({ h, conAccion }));
+  // «Casts Fireball twice»: al lanzar el primero, la misma casilla espera al segundo sin volver a pagarla
+  const [segundo, setSegundo] = useState<string | null>(null);
+  const turno = useCofre().estado.encuentro?.turnoDesde;
+  useEffect(() => setSegundo(null), [a.id, turno]);
+  const { i, c, pulsarCasilla, opciones, dialogo, acc, avisar, comunes } = useUsoCriatura(a, (h, conAccion) => setLanzando({ h, conAccion }), segundo);
   const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
   const [taller, setTaller] = useState(false);
   const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
@@ -304,6 +309,11 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
       accion: () => { if (!manual) return; const e = acc.pasiva(i.id, h.id, !on); if (e) avisar(e, true); },
       ficha: () => fichaAccionCriatura(c, h, { i, ayuda: manual ? (on ? 'Clic: apagar' : 'Clic: encender') : undefined }),
     };
+  };
+  const esperarSegundo = (conAccion: string | undefined) => {
+    const h = conAccion && c.habilidades.find((x) => x.id === conAccion);
+    setSegundo(h && lanzaDos(h) ? h.id : null);
+    if (h && lanzaDos(h)) avisar(`${h.nombre}: le queda el segundo conjuro. Vuelve a pulsar su casilla`);
   };
   const celdaConjuro = (h: HabilidadPj): Celda => {
     // Al que lo lanza su ficha: «Cone of Cold (level 9 version)»
@@ -333,7 +343,7 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
   });
   const conjuros = sombra ? conjurosCriatura(c).filter((h) => !h.conjuro?.soloAccion).map((h, n) => ({ h, n })).sort((p, q) => nivelDeLanzar(p.h) - nivelDeLanzar(q.h) || p.n - q.n).map((x) => x.h) : [];
   const todas: CeldaEnGrupo[] = [
-    ...acciones.map((h) => ({ celda: celdaAccion(estado, c, i, h, pulsarCasilla, opciones), grupo: 'acciones' as const })),
+    ...acciones.map((h) => ({ celda: segundo === h.id ? { ...celdaAccion(estado, c, i, h, pulsarCasilla, opciones), agotado: false, on: true, costes: [], pista: `${h.nombre} · le queda el segundo conjuro` } : celdaAccion(estado, c, i, h, pulsarCasilla, opciones), grupo: 'acciones' as const })),
     ...enRejilla.map((x) => ({ celda: celdaComun(x), grupo: 'acciones' as const })),
     ...pasivas.map((h) => ({ celda: celdaPasiva(h), grupo: 'acciones' as const })),
     ...conjuros.map((h) => ({ celda: celdaConjuro(h), grupo: 'conjuros' as const })),
@@ -374,7 +384,7 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
     )}>
       {dialogo}
       {lanzando && sombra && (
-        <DialogoLanzar key={lanzando.h.id} p={sombra.sombra} h={lanzando.h} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el, lanzando.conAccion); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
+        <DialogoLanzar key={lanzando.h.id} p={sombra.sombra} h={lanzando.h} onCerrar={() => setLanzando(null)} criatura={{ estado: sombra.e, lanzar: (el) => { const r = acc.lanzar(el, lanzando.conAccion); if (r.ok) esperarSegundo(lanzando.conAccion); if (r.ok) r.tras.catch((e: unknown) => avisar((e as Error).message, true)); return r; } }} />
       )}
       {leyendo && hojaSombra && sombra && <DialogoLeerConjuro h={leyendo} bonos={bonosDeHoja(hojaSombra, leyendo)} nivelPj={nivelTotal(sombra.sombra)} onCerrar={() => setLeyendo(null)} />}
       {taller && i.criaturaId && <TallerCriatura criaturaId={i.criaturaId} instanciaId={i.id} onCerrar={() => setTaller(false)} />}
