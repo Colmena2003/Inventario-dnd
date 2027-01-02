@@ -18,11 +18,20 @@ export const TOCAN_OTROS = [
 /** Las que se parten: son de un jugador, no están en la lista y a veces alcanzan a otro. */
 const SE_PARTEN: ReadonlySet<string> = new Set<Accion['tipo']>(['anotar-tirada', 'mejorar-ataque', 'ajustar-tirada', 'salvar-pendiente', 'responder-ventana']);
 
-const sePartePara = (a: Accion): boolean => a.quien.rol?.tipo === 'jugador' && SE_PARTEN.has(a.tipo);
+/**
+ * La única con la que el servidor deja a un jugador mover su ficha (y «Deshacer»). Lo que le cambia el sitio con otra (el eco, el
+ * familiar del Tag Team) o la altura (Reverse Gravity sobre sí) va detrás con ella. La ficha de otro la mueve el Máster; a lo
+ * invocado, su ventana sola (`pedirMover`, invocaciones.ts).
+ */
+const MUEVEN: ReadonlySet<string> = new Set<Accion['tipo']>(['mover-fichas', 'deshacer']);
+
+const deJugador = (a: Accion, cuales: ReadonlySet<string>): boolean => a.quien.rol?.tipo === 'jugador' && cuales.has(a.tipo);
 
 /** El cambio, sin lo que toca a criaturas y a personajes que no lleva quien hace la acción. */
 export function soloLoSuyo(antes: Estado, despues: Estado, a: Accion): Estado {
-  if (antes === despues || !sePartePara(a)) return despues;
+  if (antes === despues) return despues;
+  if (a.quien.rol?.tipo === 'jugador' && !MUEVEN.has(a.tipo) && antes.fichas && despues.fichas !== antes.fichas) despues = { ...despues, fichas: antes.fichas };
+  if (!deJugador(a, SE_PARTEN)) return despues;
   const previos = new Map(antes.personajes.map((p) => [p.id, p]));
   const personajes = despues.personajes.map((p) => (motivoSinPermiso(antes, a.quien.rol, { personajeId: p.id }) ? previos.get(p.id) ?? p : p));
   return { ...despues, personajes, ...(antes.instancias ? { instancias: antes.instancias } : {}) };
@@ -59,8 +68,11 @@ const TOPE = 12;
  * `entera` es la acción aplicada sin partir y `partida`, lo que ha quedado; `aplicar` prueba cada una sobre lo que va quedando.
  */
 export function secuelas(a: Accion, entera: Estado, partida: Estado, aplicar: (e: Estado, c: CuerpoAccion, n: number) => Estado): CuerpoAccion[] {
-  if (!sePartePara(a)) return [];
-  const r: CuerpoAccion[] = [];
+  const r: CuerpoAccion[] = [], rol = a.quien.rol;
+  const f = rol?.tipo === 'jugador' && entera.fichas !== partida.fichas && entera.fichas?.find((x) => x.actorId === rol.personajeId
+    && partida.fichas?.some((y) => y.id === x.id && (y.x !== x.x || y.y !== x.y || y.altura !== x.altura)));
+  if (f) r.push({ tipo: 'mover-fichas', teleporta: true, movs: [{ fichaId: f.id, x: f.x, y: f.y, altura: f.altura ?? null }] });
+  if (!deJugador(a, SE_PARTEN)) return r;
   let va = partida;
   const todos = (e: Estado): Otro[] => [...e.personajes, ...(e.instancias ?? [])];
   const atascados = new Set<string>();

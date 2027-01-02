@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { accionesActivas } from './accionesActivas';
-import { aplicarAccion, type Accion } from './acciones';
+import { secuelasDe, aplicarAccion, type Accion } from './acciones';
 import { apuntarArma } from './apuntar';
 import { atajosPara, gastarAtajo } from './atajosTirada';
 import { FICHAS_DE_RASGO, rasgosDeInvocador, traeCompanero } from './companeros';
@@ -291,6 +291,16 @@ describe('el eco [EGW 2014]', () => {
     const x = vigia({ ...hacer(e, { tipo: 'cambiar-con-invocada', personajeId: yo(e).id, habilidadId: h.id, actorId: id }, 9e9) });
     expect([fichaDeActor(x, 's', yo(x).id), fichaDeActor(x, 's', id)].map((f) => [f!.x, f!.y])).toEqual([[9, 5], [5, 5]]);
     expect(economiaDe(x, yo(x).id)).toMatchObject({ pies: 15 });
+  });
+  it('un jugador: su ficha va detrás, con la única acción con la que el servidor le deja moverla', () => {
+    const e = eco(), id = suyas(e)[0].id, mio = yo(e).id;
+    const quien = { rol: { tipo: 'jugador', personajeId: mio }, actor: 'x' } as Accion['quien'];
+    const a = { tipo: 'cambiar-con-invocada', personajeId: mio, habilidadId: boton(e, /Cambiar/).id, actorId: id, id: 'c1', fecha: 9e9, quien } as unknown as Accion;
+    const sola = aplicarAccion(e, a), detras = secuelasDe(e, a);
+    expect(sola.fichas).toEqual(e.fichas);
+    expect(detras.map((x) => x.tipo)).toEqual(['mover-fichas']);
+    const x = vigia(aplicarAccion(sola, { ...detras[0], id: 'c2', fecha: 9e9, quien } as Accion));
+    expect([fichaDeActor(x, 's', mio), fichaDeActor(x, 's', id)].map((f) => [f!.x, f!.y])).toEqual([[9, 5], [5, 5]]);
   });
   it('con el turno recién empezado gasta la adicional; al 18 hay dos', () => {
     const e0 = eco(), e = { ...e0, personajes: [{ ...yo(e0), economia: undefined }] } as Estado;

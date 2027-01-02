@@ -32,7 +32,7 @@ function juega(e: Estado, c: object): { e: Estado; detras: CuerpoAccion['tipo'][
   const detras = secuelasDe(e, a), sola = aplicarAccion(e, a);
   expect(sola.instancias).toEqual(e.instancias);
   expect(sola.personajes.slice(1)).toEqual(e.personajes.slice(1));
-  expect(detras.filter((x) => !(TOCAN_OTROS as readonly string[]).includes(x.tipo))).toEqual([]);
+  expect(detras.filter((x) => x.tipo !== 'mover-fichas' && !(TOCAN_OTROS as readonly string[]).includes(x.tipo))).toEqual([]);
   const r = detras.reduce((z, x, i) => aplicarAccion(z, { id: `${a.id}-${i}`, fecha: 200, quien, ...x } as Accion), sola);
   const master = aplicarAccion(e, { ...a, quien: { rol: { tipo: 'dm' }, actor: 'x' } });
   expect(r.instancias).toEqual(master.instancias);
@@ -97,5 +97,17 @@ describe('lo que un jugador le hace a otro', () => {
       objetivos: [{ personajeId: yo, nombre: 'P', cambios: [], pendiente: { tipo: 'salvacion', car: 'des', cd: 15, falla: { dano: 200 }, supera: { dano: 100 } } }] } }] } as unknown as Estado;
     const r = juega(e, { tipo: 'salvar-pendiente', entradaId: 'f', actorId: yo, salvacion: { total: 3, supera: false } });
     expect(lleva(r.e.instancias![0])).toEqual([]);
+  });
+
+  it('si falla y algo lo levanta, su ficha va detrás con `mover-fichas`', () => {
+    const e0 = mesa('wizard', 5), yo = e0.personajes[0].id;
+    const e = { ...e0, escenas: [{ id: 's', nombre: 'S', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }], mesa: { activa: 's' }, fichas: [{ id: 'f1', escenaId: 's', actorId: yo, x: 2, y: 2, creada: 1, actualizada: 1 }],
+      registro: [{ id: 'f', fecha: 1, autor: 'Orco', quien: 'dm', tipo: 'lanzamiento', lanzamiento: { habilidadId: 'x', nombre: 'Pilar', tipo: 'control', nivel: 3, nivelEspacio: 3, tiradas: [],
+        objetivos: [{ personajeId: yo, nombre: 'P', cambios: [], pendiente: { tipo: 'salvacion', car: 'des', cd: 15, falla: { altura: 30 } } }] } }] } as unknown as Estado;
+    const quien = { rol: { tipo: 'jugador', personajeId: yo }, actor: 'x' } as Accion['quien'];
+    const r = juega(e, { tipo: 'salvar-pendiente', entradaId: 'f', actorId: yo, salvacion: { total: 3, supera: false } });
+    expect(r.detras).toEqual(['mover-fichas']);
+    expect(r.e.fichas![0]).toMatchObject({ x: 2, y: 2, altura: 30 });
+    expect(aplicarAccion(e, { tipo: 'salvar-pendiente', entradaId: 'f', actorId: yo, salvacion: { total: 3, supera: false }, id: 'z', fecha: 200, quien } as unknown as Accion).fichas).toEqual(e.fichas);
   });
 });
