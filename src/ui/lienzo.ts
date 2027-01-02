@@ -16,6 +16,9 @@ export const ANCHO_MAX = 2560;
 export const COMPACTO = { ancho: 480, alto: 720 } as const;
 /** Un móvil apaisado no llega ni con mucho a 720 de alto: la letra saldría a la mitad. Ahí el diseño baja hasta este alto. */
 export const ALTO_APAISADO = 560;
+/** Lo más que se agranda el diseño compacto. Sin tope, una tableta en vertical salía a 1,64: un móvil ampliado, con la barra
+ *  comiéndose el mapa y sitio para dos o tres turnos. */
+export const ESCALA_MAX_COMPACTO = 1.15;
 /** Por debajo de este ancho de ventana (en px de CSS) la Mesa pasa a compacta; con pantalla táctil, un poco antes. */
 export const CORTE_COMPACTO = 1280;
 export const CORTE_COMPACTO_TACTIL = 1400;
@@ -42,7 +45,7 @@ export function medirLienzo(w: number, h: number, compacto: boolean): Lienzo {
   const vw = w || ANCHO_MIN, vh = h || ALTO;
   if (compacto) {
     // Entre los dos altos, a tamaño natural; por debajo del apaisado, encoge
-    const escala = Math.min(vw / COMPACTO.ancho, Math.max(vh / COMPACTO.alto, Math.min(1, vh / ALTO_APAISADO)));
+    const escala = Math.min(ESCALA_MAX_COMPACTO, vw / COMPACTO.ancho, Math.max(vh / COMPACTO.alto, Math.min(1, vh / ALTO_APAISADO)));
     return { escala, ancho: Math.max(COMPACTO.ancho, Math.floor(vw / escala)), alto: Math.max(ALTO_APAISADO, Math.floor(vh / escala)), compacto: true };
   }
   const escala = Math.min(vh / ALTO, vw / ANCHO_MIN);

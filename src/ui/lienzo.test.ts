@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALTO, ALTO_APAISADO, ANCHO_MAX, ANCHO_MIN, COMPACTO, esApaisado, esPantallaCompacta, medirLienzo } from './lienzo';
+import { ALTO, ALTO_APAISADO, ANCHO_MAX, ANCHO_MIN, COMPACTO, ESCALA_MAX_COMPACTO, esApaisado, esPantallaCompacta, medirLienzo } from './lienzo';
 
 describe('medidas del lienzo', () => {
   it('en escritorio, como siempre: 1080 de alto y al menos 1920 de ancho', () => {
@@ -28,6 +28,17 @@ describe('medidas del lienzo', () => {
     expect(m.ancho).toBe(COMPACTO.ancho);
     expect(m.alto).toBeGreaterThan(COMPACTO.alto);
     expect(m.escala).toBeCloseTo(375 / COMPACTO.ancho);
+  });
+
+  it('tableta en vertical y tableta grande: el sitio de sobra es para el mapa, no para agrandar los botones', () => {
+    for (const [w, h] of [[768, 1024], [820, 1180], [1024, 1366], [1366, 1024]] as const) {
+      const m = medirLienzo(w, h, true);
+      expect(m.escala).toBe(ESCALA_MAX_COMPACTO);
+      expect(m.ancho).toBe(Math.floor(w / ESCALA_MAX_COMPACTO));
+      expect(m.ancho).toBeGreaterThanOrEqual(620);
+      expect(m.alto).toBe(Math.floor(h / ESCALA_MAX_COMPACTO));
+      expect(esApaisado(m)).toBe(false);
+    }
   });
 
   it('móvil apaisado: la letra no sale a la mitad y la barra va en una fila', () => {

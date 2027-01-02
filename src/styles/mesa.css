@@ -1277,7 +1277,7 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .lienzo.compacto :is(.panel.lz, .bmo-ventana) { max-width: calc(100% - 16px); box-sizing: border-box; }
 .lienzo.compacto .editor:not(.tc) { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; height: auto; padding: 16px 14px 12px; }
 /* La bandeja de dados, encima del registro si los dos no caben uno al lado del otro */
-@media (max-width: 620px) { .lienzo.compacto:has(.mesa-tv):has(.chat) .bandeja { right: 4px; } }
+@media (max-width: 930px) { .lienzo.compacto:has(.mesa-tv):has(.chat) .bandeja { right: 4px; } }
 /* La navegación de las herramientas del Máster mide 64 px en compacto: el contenido empieza justo después y acaba antes de la
    pestaña del registro, que tapaba los botones del borde */
 .lienzo.compacto :is(.recursos, .bestiario, .biblioteca, .estadisticas) { left: 78px; right: 46px; }
