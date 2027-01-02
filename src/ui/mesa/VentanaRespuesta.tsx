@@ -132,8 +132,8 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
 
   const atajo = (x: Tarjeta, actorId: string, a: Atajo, t: Tirada) => {
     const p = estado.personajes.find((y) => y.id === actorId);
-    tirarAtajo(a, (ajuste) => {
-      const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: x.id, tiradaId: t.id, ajuste, origen: a.nombre, autor: p ? primerNombre(p.nombre) : 'DM', atajo: a.uso });
+    tirarAtajo(a, (ajuste, _n, uso) => {
+      const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: x.id, tiradaId: t.id, ajuste, origen: a.nombre, autor: p ? primerNombre(p.nombre) : 'DM', atajo: uso });
       if (m) avisar(m);
     });
   };

@@ -4,6 +4,7 @@
 // (recetaTexto.ts); esto le añade lo que un texto no dice con números. Cada regla está leída del compendio de su edición.
 // Lo que la app no puede hacer cumplir (que acabe al ponerse una armadura) va como nota en el efecto.
 
+import { DUENO } from './usoTexto';
 import { reglaCompanero } from './companeros';
 import { pacto } from './conjuros';
 import { guardaDe } from './guardas';
@@ -99,7 +100,7 @@ function puntosGastados(p: Personaje, re: RegExp): { habilidadId: string; gastad
   return h?.usosMax != null ? { habilidadId: h.id, gastados: Math.max(0, h.usosMax - (h.usos ?? h.usosMax)) } : null;
 }
 
-const FOCO = /^(?:ki|puntos? de (?:ki|foco|enfoque|concentracion)|(?:ki|focus) points?|monk's focus|foco del monje)$/;
+const FOCO = DUENO.ki;
 const HECHICERIA = /^(?:puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
 
 // ── Las reglas ───────────────────────────────────────────────────────
@@ -424,7 +425,7 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
     // Una salvación que solo valía para lo que decía el texto no se queda en lo que ahora va sobre sí o sobre un aliado
     if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; if (!o.condicion) delete r.condicion; }
     // Una vez por turno o por descanso: la marca que dejó al usarlo
-    const usado = r.unaVez && marcaUsado(nombre, r.unaVez === 'turno' ? nombre : r.texto);
+    const usado = r.unaVez && marcaUsado(nombre, r.unaVez === 'turno' ? nombre : r.mismaVez ?? r.texto);
     if (usado && !r.bloqueo && x.p.efectos?.some((ef) => ef.nombre === usado)) r.bloqueo = r.unaVez === 'turno' ? 'Ya lo has usado este turno' : `Ya lo has usado: vuelve con un descanso ${r.unaVez === 'largo' ? 'largo' : 'corto o largo'}`;
     return r;
   });

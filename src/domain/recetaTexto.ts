@@ -242,7 +242,9 @@ export function recetaTexto(e: Estado, p: Personaje, h: HabilidadPj, receta: Bus
   }
 
   const suya = usosDeDote(h, x.ed, cr);
-  const usos = suya !== undefined ? suya : usosDeTexto(u, x) ?? reglaEfecto(h.nombre, x.ed)?.usos?.(cr) ?? null;
+  const deRegla = reglaEfecto(h.nombre, x.ed)?.usos?.(cr);
+  // Su regla dice que no los cuenta aunque el texto hable de descansos (Magic Item Tinker: una vez cada opción, no el rasgo)
+  const usos = suya !== undefined ? suya : deRegla === null ? null : usosDeTexto(u, x) ?? deRegla ?? null;
   const quedan = h.usos ?? h.usosMax ?? usos?.max ?? null;
   let paga: RecetaRasgo['paga'];
   let pagaForma: number | undefined;

@@ -3,6 +3,7 @@
 // tarjeta de la tirada, igual que la respuesta de un rasgo casero (atajosTirada.ts), y gastan lo suyo. Leídos del compendio
 // de su edición.
 
+import { DUENO } from './usoTexto';
 import { HABILIDAD_INGLES, NOMBRE_HAB } from './catalogo';
 import { dadoBardo, type ContextoTirada, type GastoAtajo } from './atajosTirada';
 import { indiceD20 } from './ajustesTirada';
@@ -193,7 +194,7 @@ const TABLA: Def[] = [
   {
     nombre: /^drunkard's luck$/, si: ({ p, c }) => c.de === p.id && c.t.modo === 'desventaja',
     da: ({ p }) => {
-      const h = p.habilidades?.find((x) => !x.conjuro && /^(?:ki|puntos? de ki|ki points?)$/.test(norm(x.nombre)));
+      const h = p.habilidades?.find((x) => !x.conjuro && DUENO.ki.test(norm(x.nombre)));
       const max = h?.usosMax ?? nivelEn(p, /^(?:monje|monk)$/);
       return h && (h.usos ?? max) >= 2 ? { m: { tirada: 'd20', de: 'mia', pieza: 'ventaja' }, gastos: [{ tipo: 'usos', habilidadId: h.id, max, n: 2 }], deQue: '2 puntos de ki' } : null;
     },

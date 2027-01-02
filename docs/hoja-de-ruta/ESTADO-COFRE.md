@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 129 del repaso: artífice, monje místico y bardo de la Creación
+- **Arreglo.** «Monk's Focus» (2024) no estaba en la expresión que busca los puntos de ki en `atajosTirada`: Disciplined Survivor no salía
+  nunca. Había seis copias distintas de esa expresión; ahora todas usan `DUENO.ki` (`usoTexto.ts`).
+- **Magic Item Tinker** (`retoques` en `efectosSueltos.ts`): cargar, vaciar y cambiar, una opción por objeto creado que lleve él o esté en el
+  alijo. Opciones nuevas: `objetos` (acabar o cargar) y `mismaVez` (varias opciones que comparten su «una vez por descanso»). Una regla
+  con `usos` a null manda ahora sobre los usos leídos del texto. Cambiar deshace el objeto; el nuevo se hace desde su plano.
+- **Soul of Artifice**: los objetos o la infusión que se gastan acaban solos. En 2024, varios a la vez son los más antiguos.
+- **Mystic Focus** en `recetaKi`. **Mote of Potential** en `mota.ts`: va escrita en el efecto de la Inspiración (CD y CAR del bardo).
+- **A mano:** la salvación contra la mota que estalla la pide el Máster (la tirada dice CD y daño); Magical Inspiration (2014, opcional).
+- Sin SQL. `objetosArtifice.test.ts`.
+
 ### 2027-01-03 · Ronda 128 del repaso: la concentración fallada espera
 
 - `domain/concentracionFallada.ts`: al fallar la salvación, si quien se concentra tiene algo suyo que cambie la tirada, el conjuro no acaba hasta que lo decide. Se lee del registro

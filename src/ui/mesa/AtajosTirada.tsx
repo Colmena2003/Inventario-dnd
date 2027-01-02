@@ -2,7 +2,7 @@
 // (Inspiración bárdica, Suerte, Palabras cortantes…), y solo si se puede usar. Sin ninguno, no pinta nada.
 
 import { esReciente, motivoNoAjustar, type AjusteTirada } from '../../domain/ajustesTirada';
-import { atajosPara, type Atajo } from '../../domain/atajosTirada';
+import { atajosPara, type Atajo, type UsoAtajo } from '../../domain/atajosTirada';
 import { crearTirada, estiloDe, total, type Tirada } from '../../domain/dados';
 import { primerNombre } from '../../domain/reglas';
 import { esperarTirada } from '../../dados/espera';
@@ -18,8 +18,8 @@ export function AtajosTirada({ entradaId, tiradaId, t, de, contra }: { entradaId
   const objetivos = entrada?.tipo === 'tirada' ? entrada.objetivos : undefined;
   const atajos = atajosPara(estado, pj.id, { t, de, ...(contra ? { contra } : {}), ...(objetivos?.length ? { objetivos } : {}) });
   if (!atajos.length) return null;
-  const usar = (x: Atajo) => tirarAtajo(x, (ajuste) => hacerMesa({
-    tipo: 'ajustar-tirada', entradaId, ...(tiradaId ? { tiradaId } : {}), ajuste, origen: x.nombre, autor: primerNombre(pj.nombre), atajo: x.uso,
+  const usar = (x: Atajo) => tirarAtajo(x, (ajuste, _n, uso) => hacerMesa({
+    tipo: 'ajustar-tirada', entradaId, ...(tiradaId ? { tiradaId } : {}), ajuste, origen: x.nombre, autor: primerNombre(pj.nombre), atajo: uso,
   }));
   return (
     <div className="ajt">
@@ -37,11 +37,11 @@ export function AtajosTirada({ entradaId, tiradaId, t, de, contra }: { entradaId
  */
 export function useTirarAtajo() {
   const { estado, lanzarDados } = useCofre();
-  return (x: Atajo, enviar: (ajuste: AjusteTirada, n: number) => void) => {
-    if (!x.seleccion) { enviar(x.ajuste(0), 0); return; }
+  return (x: Atajo, enviar: (ajuste: AjusteTirada, n: number, uso: UsoAtajo) => void) => {
+    if (!x.seleccion) { enviar(x.ajuste(0), 0, x.uso); return; }
     const pj = estado.personajes.find((p) => p.id === x.uso.personajeId);
     const d = crearTirada({ quien: x.uso.personajeId, nombre: pj ? primerNombre(pj.nombre) : 'DM', estilo: estiloDe(pj), seleccion: x.seleccion, modificador: 0, motivo: `${x.nombre} · ajuste`, sinCritico: true });
     lanzarDados(d);
-    void esperarTirada(d.id).then(() => enviar(x.ajuste(total(d)), total(d)));
+    void esperarTirada(d.id).then(() => enviar(x.ajuste(total(d), d.dados.map((y) => y.valor)), total(d), { ...x.uso, ...x.tras?.(total(d)) }));
   };
 }

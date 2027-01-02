@@ -4,6 +4,7 @@
 // sus números: cada uno está leído del compendio de su edición. Se reconocen por el nombre del rasgo, así que valen también
 // para los personajes ya hechos.
 
+import { DUENO } from './usoTexto';
 import { DANO_CONJUROS } from './actor';
 import { EFECTO_ESTELAR } from './circulosDruida';
 import { edicionPj, type Edicion } from './ediciones';
@@ -268,7 +269,7 @@ export function noCaeCon(p: Personaje, pvMax: number): NoCae | null {
   const antiguo = rasgoDe(p, /^ancient might$/);
   if (antiguo && queda(antiguo) && p.efectos?.some((ef) => ef.nombre === 'Ira de lo salvaje')) return suyo(antiguo, Math.min(pvMax, 2 * nivelDeRasgo(p, antiguo)));
   const muerte = rasgoDe(p, /^mastery of death$/);
-  const ki = muerte && p.habilidades?.find((h) => /^(?:ki|puntos? de ki|ki points?)$/.test(norm(h.nombre)));
+  const ki = muerte && p.habilidades?.find((h) => DUENO.ki.test(norm(h.nombre)));
   if (muerte && ki && queda(ki, ki.usosMax ?? 0)) return { habilidadId: muerte.id, nombre: muerte.nombre, pv: 1, pagaDe: { habilidadId: ki.id, max: ki.usosMax ?? 1, recarga: ki.recarga ?? 'Descanso corto' } };
   return null;
 }

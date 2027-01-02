@@ -6,7 +6,8 @@ import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
 import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, golpe, hastaTurno, marca, nota, tiempo, ventaja, desventaja } from './piezasRasgo';
 import { ATAQUE_TEMERARIO, FURIA } from './reglas';
 import { SOBRECANAL_LISTO } from './sobrecanalizar';
-import { norm } from './texto';
+import { infundidosDe } from './infusiones';
+import { listaCon, norm } from './texto';
 import type { Duracion, HabilidadPj, Modificador, Personaje } from './tipos';
 import { HORA, MINUTO } from './uso';
 
@@ -49,6 +50,46 @@ function elixires({ ed, nivel, p, hj }: ContextoRasgo): Parche[] {
   ];
 }
 
+// ── Los objetos del artífice ─────────────────────────────────────────
+
+/** Los que ha hecho o infundido y tiene a mano: lo que lleva otro es de su ficha, y lo tiene que devolver antes. */
+const aMano = ({ e, p }: ContextoRasgo) => infundidosDe(e, p.id).filter((o) => o.propietario.tipo === 'alijo' || (o.propietario.tipo === 'personaje' && o.propietario.id === p.id));
+
+/** [2024] Magic Item Tinker: cargar uno con un espacio, sacarle un espacio o cambiarlo por otro de sus planos. */
+function retoques(x: ContextoRasgo): Parche[] {
+  const mios = aMano(x).filter((o) => o.infusion!.creado), propio = { descripcion: undefined, objetivos: 'yo' as const, coste: 0 };
+  const nada = (id: string, texto: string, lema: string, bloqueo: string): Parche => ({ ...propio, id, texto, lema, bloqueo });
+  const conCargas = mios.filter((o) => o.cargasMax);
+  return [
+    ...(conCargas.length ? conCargas.map((o): Parche => ({
+      ...propio, id: `cargar-${o.id}`, texto: `Cargar ${o.nombre}`, lema: 'Acción adicional y un espacio: recupera tantas cargas como su nivel', recurso: 'adicional', conEspacio: true, objetos: { ids: [o.id], hace: 'cargar' },
+      ...((o.cargas ?? o.cargasMax!) >= o.cargasMax! ? { bloqueo: 'Tiene todas sus cargas' } : {}),
+    })) : [nada('cargar', 'Cargar un objeto', 'Un espacio le devuelve tantas cargas como su nivel', 'No tiene a mano ningún objeto creado que use cargas')]),
+    // «The slot is level 1 if the item is Common or level 2 if the item is Uncommon or Rare»
+    ...(mios.length ? mios.flatMap((o): Parche[] => {
+      const nivel = o.rareza === 'común' ? 1 : 2, objetos = { ids: [o.id], hace: 'acabar' as const };
+      return [
+        { ...propio, id: `vaciar-${o.id}`, texto: `Vaciar ${o.nombre}`, lema: `Acción adicional: desaparece y te da un espacio de nivel ${nivel}, hasta el descanso largo`, recurso: 'adicional', accion: 'crear', nivelEspacio: nivel, unaVez: 'largo', mismaVez: 'Vaciar', objetos },
+        { ...propio, id: `cambiar-${o.id}`, texto: `Cambiar ${o.nombre}`, lema: 'Acción de Magia: se convierte en otro objeto de un plano que sepas', recurso: 'accion', unaVez: 'largo', mismaVez: 'Cambiar', objetos, pendiente: 'haz ahora el objeto nuevo desde su plano, en la ficha.' },
+      ];
+    }) : [nada('vaciar', 'Vaciar o cambiar un objeto', 'Lo conviertes en un espacio, o en otro objeto de tus planos', 'No tiene a mano ningún objeto creado con Replicate Magic Item')]),
+  ];
+}
+
+/** [2024] Cheat Death: 20 PV por cada objeto infrecuente o raro que deshace. Uno, el que elija; varios, los más antiguos. */
+function burlarMuerte(x: ContextoRasgo): Parche[] {
+  const mios = aMano(x).filter((o) => o.infusion!.creado && o.rareza !== 'común');
+  const con = (id: string, texto: string, l: typeof mios): Parche => ({
+    ...cura(20 * l.length, `${listaCon(l.map((o) => o.nombre))} ${l.length > 1 ? 'desaparecen' : 'desaparece'} y te quedas con ${20 * l.length} PV`, enPie(x.p)), id, texto, sinAccion: true, objetos: { ids: l.map((o) => o.id), hace: 'acabar' },
+  });
+  // Los que se apuntaron a mano, sin pasar por su plano, no se sabe cuáles son: los quita quien juega
+  if (!mios.length) return [1, 2, 3, 4, 5].map((n) => ({
+    ...cura(20 * n, `Deshaces ${n} ${n > 1 ? 'objetos creados' : 'objeto creado'} con Replicate Magic Item y te quedas con ${20 * n} PV`, enPie(x.p)), id: `deshacer-${n}`, texto: `Deshacer ${n}`, sinAccion: true,
+    pendiente: `se ${n > 1 ? `deshacen ${n} objetos infrecuentes o raros creados` : 'deshace un objeto infrecuente o raro creado'} con Replicate Magic Item: ${n > 1 ? 'quítalos' : 'quítalo'} de la ficha.`,
+  }));
+  return [...mios.map((o) => con(`deshacer-${o.id}`, `Deshacer ${o.nombre}`, [o])), ...mios.slice(1).map((_, i) => con(`deshacer-${i + 2}`, `Deshacer ${i + 2}`, mios.slice(0, i + 2)))];
+}
+
 // ── El tótem espiritual ──────────────────────────────────────────────
 
 const totem = (nivel: number): Parche[] => {
@@ -75,6 +116,7 @@ const tumba = ({ p, ed, nivel, hj }: ContextoRasgo): Parche[] => {
 const UNA_LARGO = () => ({ max: 1, recarga: 'Descanso largo' });
 
 export const REGLAS_SUELTAS: Regla[] = [
+  { nombre: /^magic item tinker$/, ed: '2024', usos: () => null, pon: retoques },
   {
     nombre: /^experimental elixir$/, pon: elixires,
     usos: ({ ed, nivel }) => ({ max: ed === '2024' ? (nivel >= 15 ? 5 : nivel >= 9 ? 4 : nivel >= 5 ? 3 : 2) : nivel >= 15 ? 3 : nivel >= 6 ? 2 : 1, recarga: 'Descanso largo' }),
@@ -85,9 +127,11 @@ export const REGLAS_SUELTAS: Regla[] = [
   {
     // [2014] acaba una infusión, con la reacción; [2024, Cheat Death] deshace los objetos que quiera, 20 PV por cada uno
     nombre: /^soul of artifice$/, usos: () => null,
-    pon: ({ p, ed }) => (ed === '2024'
-      ? [1, 2, 3, 4, 5].map((n) => ({ ...cura(20 * n, `Deshaces ${n} ${n > 1 ? 'objetos creados' : 'objeto creado'} con Replicate Magic Item y te quedas con ${20 * n} PV`, enPie(p)), id: `deshacer-${n}`, texto: `Deshacer ${n}`, sinAccion: true, pendiente: `se ${n > 1 ? `deshacen ${n} objetos infrecuentes o raros creados` : 'deshace un objeto infrecuente o raro creado'} con Replicate Magic Item: quítalo${n > 1 ? 's' : ''} de la ficha.` }))
-      : cura(1, 'Acabas una de tus infusiones y te quedas con 1 PV', { recurso: 'reaccion', pendiente: 'se acaba una de tus infusiones: quítala de la ficha.', ...enPie(p) })),
+    pon: (x) => {
+      if (x.ed === '2024') return burlarMuerte(x);
+      const puestas = aMano(x), con = (o?: (typeof puestas)[number]): Parche => ({ ...cura(1, `Acabas ${o ? `la infusión de ${o.nombre}` : 'una de tus infusiones'} y te quedas con 1 PV`, { recurso: 'reaccion', ...enPie(x.p), ...(o ? {} : { pendiente: 'se acaba una de tus infusiones: quítala de la ficha.' }) }) });
+      return puestas.length ? puestas.map((o) => ({ ...con(o), id: `acabar-${o.id}`, texto: `Acabar la de ${o.nombre}`, objetos: { ids: [o.id], hace: 'acabar' as const } })) : con();
+    },
   },
   {
     // [2014] «You can't use the feature again until you finish a rest»

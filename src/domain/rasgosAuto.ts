@@ -18,7 +18,7 @@ import { costeDeRasgo } from './circulosDruida';
 import { esRevelacion, recetaRevelacion } from './formasAasimar';
 import type { Area } from './alcances';
 import { recetaCirculo } from './recetasCirculo';
-import { esSubidaDeOtro } from './usoTexto';
+import { DUENO, esSubidaDeOtro } from './usoTexto';
 import { parcheDeRasgo, recetaTexto, usosReglaDote, usosTextoDe } from './recetaTexto';
 import { conPersonaje } from './conPersonaje';
 import { dadoMonje } from './desarmado';
@@ -40,7 +40,8 @@ import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { infusionDe, planoDe } from './infusiones';
+import { motaDe } from './mota';
+import { infundidosDe, infusionDe, planoDe, quitarInfusion } from './infusiones';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
 import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
@@ -214,6 +215,10 @@ export interface OpcionRasgo {
    * hasta entonces y mientras está bloqueada (la infusión de Gift of the Chromatic Dragon, que es aparte de su reacción).
    */
   unaVez?: 'turno' | 'corto' | 'largo';
+  /** Varias opciones que gastan la misma vez (deshacer uno u otro de sus objetos): el nombre de esa marca, en lugar del de la opción. */
+  mismaVez?: string;
+  /** Lo que les pasa a objetos que ha creado o infundido: desaparecen o acaban, o recuperan tantas cargas como el nivel del espacio. */
+  objetos?: { ids: string[]; hace: 'acabar' | 'cargar' };
 }
 
 
@@ -376,6 +381,16 @@ function recetaKi(e: Estado, p: Personaje, ed: Edicion): RecetaRasgo {
       salvacion: { car: 'con', cd, exito: ed === '2014' ? 'no le afecta' : 'su velocidad baja a la mitad y tu siguiente ataque contra él tiene ventaja' },
       condicion: 'Aturdido', duracionFallo: { tipo: 'turno', momento: ed === '2014' ? 'fin' : 'inicio', de: p.id },
     });
+  }
+  // [2024, Warrior of the Mystic Arts] Mystic Focus: espacios por puntos cuando quiera, y puntos por un espacio gastado al descansar
+  if ((p.habilidades ?? []).some((x) => !x.conjuro && norm(x.nombre) === 'mystic focus')) {
+    opciones.push({ id: 'convertir', texto: 'Espacio en foco', lema: 'Sin gastar acción: un espacio devuelve tantos puntos gastados como su nivel', objetivos: 'yo', accion: 'convertir', sinAccion: true });
+    for (const [i, [coste, desde]] of ([[2, 6], [3, 7], [5, 13], [6, 19]] as const).entries()) {
+      if (n >= desde) opciones.push({
+        id: `crear-${i + 1}`, texto: `Recuperar espacio ${i + 1}`, lema: `Al terminar un descanso corto o al usar Uncanny Metabolism: ${coste} puntos devuelven un espacio de nivel ${i + 1}`,
+        objetivos: 'yo', coste, accion: 'crear', nivelEspacio: i + 1, sinAccion: true, ...(p.espaciosUsados?.[i] ? {} : { bloqueo: `No ha gastado ningún espacio de nivel ${i + 1}` }),
+      });
+    }
   }
   opciones.push({ id: 'otro', texto: 'Otro gasto', lema: 'Gasta los puntos que elijas', objetivos: 'yo', libre: true });
   return {
@@ -624,7 +639,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
     return {
       id: 'inspiracion', objetivos: 'otro',
       lema: `Da ${dado} a otra criatura durante ${ed === '2014' ? '10 minutos' : '1 hora'}`, cambio: `Gana ${dado} de inspiración`,
-      efecto: { nombre: 'Inspiración bárdica', duracion: { tipo: 'tiempo', segundos: ed === '2014' ? 10 * MINUTO : HORA }, modificadores: [{ objetivo: 'nota', texto }] },
+      efecto: { nombre: 'Inspiración bárdica', duracion: { tipo: 'tiempo', segundos: ed === '2014' ? 10 * MINUTO : HORA }, modificadores: [{ objetivo: 'nota', texto }, ...motaDe(e, p)] },
       usos: nivelDe(p, BARDO) ? { max: Math.max(1, hoja(e, p).mod.car), recarga: n >= 5 ? 'Descanso corto' : 'Descanso largo' } : null,
     };
   }
@@ -642,7 +657,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
     };
   }
   // «Concentración» o «Foco» a secas pueden ser otra cosa: solo se reconocen como «Puntos de…»
-  if (/^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?|monk's focus|foco del monje)$/.test(nombre)) return recetaKi(e, p, ed);
+  if (DUENO.ki.test(nombre)) return recetaKi(e, p, ed);
   if (/^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/.test(nombre)) return recetaHechiceria(p, ed);
   const circulo = recetaCirculo(e, p, h);
   if (circulo) return circulo;
@@ -739,6 +754,8 @@ export interface PlanRasgo {
   espacio?: { nivel: number; pacto?: boolean };
   /** Nivel del espacio gastado que recupera. */
   recuperaEspacio?: number;
+  /** Sus objetos de artífice que acaban o recuperan cargas. */
+  objetos?: { ids: string[]; cargas?: number };
   /** Los demás aliados: lo que le toca a cada uno. */
   aliados?: { id: string; cura?: number; temporales?: number; efecto?: EfectoTemporal }[];
   /** Lo que recupera quien lo usa. */
@@ -831,7 +848,9 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (convierte) {
     const max = h.usosMax ?? r.usos?.max;
     if (max == null) return { ok: false, motivo: 'Este personaje no tiene esa reserva' };
-    if ((quedan ?? 0) + espacio!.nivel > max) return { ok: false, motivo: `Se pasaría de sus ${max} puntos` };
+    // [2024] Mystic Focus: «regain a number of expended Focus Points equal to the slot's level»: los que le falten
+    if (r.id === 'ki') { if ((quedan ?? max) >= max) return { ok: false, motivo: 'No ha gastado puntos de foco' }; }
+    else if ((quedan ?? 0) + espacio!.nivel > max) return { ok: false, motivo: `Se pasaría de sus ${max} puntos` };
   }
 
   const quiereVeneno = !!el.quitarVeneno && r.costeVeneno != null;
@@ -840,7 +859,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const puntos = eligePuntos ? Math.max(0, Math.floor(el.puntos ?? 0)) : 0;
   const gasta = r.sinUso ? 0
     : r.castigo ? (gratis ? 1 : 0)
-    : convierte ? -espacio!.nivel
+    : convierte ? -(r.id === 'ki' ? Math.min(espacio!.nivel, (h.usosMax ?? r.usos!.max) - (quedan ?? 0)) : espacio!.nivel)
     : eligePuntos ? puntos + (quiereVeneno ? r.costeVeneno! : 0)
     : quedan == null ? 0 : op?.coste ?? 1;
   if (op?.tope != null && puntos > op.tope) return { ok: false, motivo: `Como mucho, ${op.tope} cada vez` };
@@ -1021,10 +1040,12 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     ...(recuperaEspacio ? [p.espaciosUsados?.[recuperaEspacio - 1] ? `Recupera un espacio de nivel ${recuperaEspacio}` : `Crea un espacio de nivel ${recuperaEspacio} hasta el descanso largo`] : []),
   ];
   if (repone) gastos.push(...textoRepone(p, repone));
+  for (const id of op?.objetos?.ids ?? []) gastos.push(textoObjeto(e, id, op!.objetos!.hace === 'cargar' ? espacio?.nivel ?? 0 : undefined));
   const conEtiqueta = formula ? `${formula}${etiqueta ? ` ${etiqueta}` : ''}` : undefined;
   const regala = op?.ataques && enTurnoDeCombate(e, p.id) ? `${op.ataques === 1 ? 'el siguiente ataque no gasta' : `los ${op.ataques} siguientes ataques no gastan`} la acción` : undefined;
   const resumen = revelado || (regala && !plantilla) ? revelado || regala! : marcado ? `${plantilla?.nombre ?? conEtiqueta ?? op!.texto} en ${marcados.length > 1 ? `${marcados.length} criaturas` : marcado.nombre}`
     : aliados.length ? `${op!.lema.split(';')[0]} (${aliados.length + 1})`
+    : op?.objetos && !despues ? op.objetos.ids.map((id) => textoObjeto(e, id, op.objetos!.hace === 'cargar' ? espacio?.nivel ?? 0 : undefined)).join(', ')
     : repone && !despues ? textoRepone(p, repone).join(', ').toLowerCase()
     : despues ? `${quien} recupera ${despues.despues - despues.antes} PV`
     : quiereVeneno ? `${quien} deja de estar envenenado`
@@ -1044,13 +1065,14 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
       objetivoId: objetivo.id, cura: curados, quitaVeneno: quiereVeneno, efecto, terminaConcentracion: r.id === 'furia' || !!plantilla?.concentracion, tirada,
       ...(aliados.length ? { aliados } : {}), ...(repone ? { repone } : {}), ...(op?.unico && plantilla ? { unico: { nombre: plantilla.nombre, lanzadorId: p.id } } : {}),
       ...(op?.condicionYo && plantilla ? { condicionYo: { condicion: op.condicionYo, detalle: { origen: p.id, fuente: h.nombre, desde: 0, duracion: plantilla.duracion, lanzamientoId } } } : {}),
-      ...(op?.unaVez && (op.unaVez !== 'turno' || enTurnoDeCombate(e, p.id)) ? { usado: { id: nuevoId('ef'), nombre: marcaUsado(h.nombre, op.unaVez === 'turno' ? h.nombre : op.texto), modificadores: [], duracion: op.unaVez === 'turno' ? { tipo: 'turno' as const, momento: 'fin' as const, enTurno: -1 } : { tipo: 'descanso' as const, descanso: op.unaVez } } } : {}),
+      ...(op?.unaVez && (op.unaVez !== 'turno' || enTurnoDeCombate(e, p.id)) ? { usado: { id: nuevoId('ef'), nombre: marcaUsado(h.nombre, op.unaVez === 'turno' ? h.nombre : op.mismaVez ?? op.texto), modificadores: [], duracion: op.unaVez === 'turno' ? { tipo: 'turno' as const, momento: 'fin' as const, enTurno: -1 } : { tipo: 'descanso' as const, descanso: op.unaVez } } } : {}),
       ...(drenado ? { drena: drenado } : {}), ...(op?.gastaPies ? { gastaPies: op.gastaPies } : {}), ...(op?.ataques ? { ataques: op.ataques } : {}),
       ...(op?.gastaSuelto ? { gastaSuelto: true as const } : {}), ...(op?.turnoDeMas ? { turnoDeMas: true as const } : {}), ...(op?.quitaAgotamiento ? { quitaAgotamiento: true as const } : {}), ...(familiar && cambiaCon ? { cambiaCon } : {}), ...(op?.acaba ? { acaba: op.acaba } : {}),
       ...(op?.comunes ? { comunes: op.comunes } : {}), ...(dadoGolpe ? { dadoGolpe } : {}), ...(op?.quita ? { quita: op.quita } : {}), ...(op?.resucita ? { resucita: true as const } : {}),
       ...(r.pagaForma != null ? { pagaForma: true as const } : {}), ...(temporales ? { temporales } : {}), ...(op?.sustituye ? { sustituye: op.sustituye } : {}),
       ...(op?.tambienYo && efecto && objetivo.id !== p.id ? { efectoYo: { ...efecto, id: nuevoId('ef') } } : {}), ...(op?.efectoMio ? { efectoYo: efectoMioDe(p, op.efectoMio, cantidad) } : r.efectoYo ? { efectoYo: { ...r.efectoYo, id: nuevoId('ef') } } : {}), ...(op?.sinAccion ? { sinAccion: true as const } : {}), ...(op?.recurso ? { recurso: op.recurso } : {}), ...(curaA ? { curaA } : {}),
       ...(espacio ? { espacio } : {}), ...(recuperaEspacio ? { recuperaEspacio } : {}),
+      ...(op?.objetos ? { objetos: { ids: op.objetos.ids, ...(op.objetos.hace === 'cargar' ? { cargas: espacio?.nivel ?? 0 } : {}) } } : {}),
       ...(conEtiqueta ? { formula: `${conEtiqueta}${el.critico && r.critico ? ` (crítico: ${textoCritico(undefined, reglasMesaDe(e).critico)})` : ''}` } : {}),
       tarjeta: {
         // Si la opción es un rasgo suyo (una maniobra, un disparo arcano, una metamagia), la tarjeta dice cuál
@@ -1081,6 +1103,14 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
 /** Lo que le queda a quien lo usa, con lo que ha salido en los dados si lo suma. */
 const efectoMioDe = (p: Personaje, { plantilla, suma }: NonNullable<OpcionRasgo['efectoMio']>, cantidad: number): EfectoTemporal =>
   ({ ...plantilla, id: nuevoId('ef'), origen: primerNombre(p.nombre), modificadores: [...(suma && cantidad ? [{ objetivo: suma, valor: cantidad }] : []), ...plantilla.modificadores] });
+
+/** «Wand of Magic Missiles recupera 2 cargas», «Bag of Holding desaparece». */
+const textoObjeto = (e: Estado, id: string, cargas?: number): string => {
+  const o = e.objetos.find((x) => x.id === id), nombre = o?.nombre ?? 'El objeto';
+  if (cargas == null) return o?.infusion?.creado ? `${nombre} desaparece` : `Acaba la infusión de ${nombre}`;
+  const n = Math.min(cargas, (o?.cargasMax ?? 0) - (o?.cargas ?? o?.cargasMax ?? 0));
+  return `${nombre} recupera ${n} ${n === 1 ? 'carga' : 'cargas'}`;
+};
 
 /** «Recupera un espacio de nivel 2, 3 puntos». */
 const textoRepone = (p: Personaje, r: Reposicion): string[] => [
@@ -1184,6 +1214,13 @@ export function aplicarRasgo(e: Estado, plan: PlanRasgo, fecha = 0): Estado {
   if (plan.acaba) r = quitarEfecto(r, plan.acaba.de, plan.acaba.efectoId);
   if (plan.ataques) r = darAtaques(r, p.id, plan.ataques);
   if (plan.comunes) r = hacerComunes(r, p.id, plan.comunes);
+  if (plan.objetos) {
+    const { ids, cargas } = plan.objetos;
+    // Otro navegador ha podido acabarlo antes: se paga igual con lo que aún tiene
+    if (ids.some((id) => !infundidosDe(r, p.id).some((o) => o.id === id))) throw new Error('Ese objeto ya no es obra tuya');
+    r = cargas == null ? ids.reduce(quitarInfusion, r)
+      : { ...r, objetos: r.objetos.map((o) => (ids.includes(o.id) && o.cargasMax != null ? { ...o, cargas: Math.min(o.cargasMax, (o.cargas ?? o.cargasMax) + cargas) } : o)) };
+  }
   if (plan.repone) {
     // Sobre lo que haya al guardar: un espacio que ya ha vuelto no crea otro de más
     for (const n of plan.repone.espacios ?? []) if (r.personajes.find((x) => x.id === p.id)?.espaciosUsados?.[n - 1]) r = gastarEspacio(r, p.id, n, -1);
@@ -1221,8 +1258,8 @@ export function ajustarUsosPorNivel(e: Estado, personajeId: string): Estado {
     if (h.usosMax != null && /^rage (?:of the wilds|beyond death)$/.test(norm(h.nombre)) && !h.casero) { const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
     // Hasta diciembre de 2026 «Bardic Inspiration (d8)» llevaba sus propios usos, aparte de los de Bardic Inspiration
     if (esSubidaDeOtro(h, p.habilidades)) { if (h.usosMax == null) return h; const { usosMax: _m, usos: _u, recarga: _r, ...resto } = h; cambia = true; return resto; }
-    // Lo que se gasta es su conjuro, que ya va en la ficha con sus usos (conjurosGratis.ts)
-    if (h.usosTexto && /^(?:refined reanimation|walker in dreams)$/.test(norm(h.nombre))) { const { usosMax: _m, usos: _u, recarga: _r, usosTexto: _t, ...resto } = h; cambia = true; return resto; }
+    // Lo que se gasta es su conjuro, que ya va en la ficha con sus usos (conjurosGratis.ts); Magic Item Tinker lleva una cuenta por opción
+    if (h.usosTexto && /^(?:refined reanimation|walker in dreams|magic item tinker)$/.test(norm(h.nombre))) { const { usosMax: _m, usos: _u, recarga: _r, usosTexto: _t, ...resto } = h; cambia = true; return resto; }
     if (h.conjuro && h.origen) { const x = gratisAlDia(p, h); if (x !== h) { cambia = true; return x; } }
     if (h.casero) { const x = rasgoAlDia(p, h, modsDeCar(p, modsHabilidades(p))); if (x.usosMax === h.usosMax && x.recarga === h.recarga && igualDatos(x.mecanicas, h.mecanicas)) return h; cambia = true; return x; }
     const dote = usosReglaDote(e, p, h);
