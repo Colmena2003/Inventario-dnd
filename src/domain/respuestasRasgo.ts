@@ -58,6 +58,11 @@ const prueba = (mas: Partial<RespuestaRasgo>, resto: Omit<RespuestaAutomatica, '
   ({ m: { tirada: 'prueba', de: 'mia', pieza: 'sumar', ...mas }, ...resto });
 /** «You succeed instead»: lo que le falta para superar la CD. */
 const supera = ({ c }: Ctx, aviso?: string) => (c.salvacion && total(c.t) < c.salvacion.cd ? salvo(String(c.salvacion.cd - total(c.t)), {}, aviso ? { aviso } : {}) : null);
+const conReaccion = (r: RespuestaAutomatica | null): RespuestaAutomatica | null => r && { ...r, m: { ...r.m, reaccion: true } };
+/** Quien tira está a esos pies, si los dos están en el mapa. */
+const cerca = (pies: number) => ({ e, p, c }: Ctx) => c.de === p.id || (piesActores(e, p.id, c.atacanteId ?? c.de) ?? 0) <= pies;
+const deOtroSigno = ({ e, c }: Ctx, cantidad: string): RespuestaAutomatica =>
+  ({ m: { tirada: 'd20', de: 'cualquiera', soloSiCambia: true, pieza: e.personajes.some((q) => q.id === c.de) ? 'sumar' : 'restar', cantidad, reaccion: true } });
 const conSuperioridad = ({ p }: Ctx): RespuestaAutomatica | null => {
   const s = reservaSuperioridad(p);
   if (!s || (s.h.usos ?? s.max) <= 0) return null;
@@ -203,6 +208,18 @@ const TABLA: Def[] = [
   { nombre: /^ambush$/, habs: ['sigilo'], iniciativa: true, da: conSuperioridad },
   { nombre: /^tactical assessment$/, habs: ['investigacion', 'historia', 'perspicacia'], da: conSuperioridad },
   { nombre: /^commanding presence$/, habs: ['intimidacion', 'interpretacion', 'persuasion'], da: conSuperioridad },
+  // Objetos mágicos
+  // «When you fail a Dexterity saving throw while wearing it, you can use your reaction to expend 1 of its charges to succeed»
+  { nombre: /^ring of evasion$/, cars: ['des'], da: (x) => conReaccion(supera(x)) },
+  // «against a necromancy spell or a harmful effect originating from an undead creature»: la app no siempre lo sabe
+  { nombre: /^(?:scarab of protection|preservation)$/, da: (x) => conReaccion(supera(x, 'contra un conjuro de nigromancia o algo de un muerto viviente')) },
+  // [2024] Staff of Charming: «an Enchantment spell that targets only you»
+  { nombre: /^resist enchantment$/, da: (x) => supera(x, 'contra un conjuro de encantamiento que solo te apunte a ti') },
+  // [CRCotN] «When another creature you can see within 60 feet of you fails a saving throw… reroll… must use the new roll»
+  { nombre: /^jewel of three prayers \((?:awakened|exalted)\) · reaccion$/, si: cerca(60), da: () => salvo('', { de: 'aliado', pieza: 'repetir', reaccion: true }, { aviso: 'cuenta el nuevo' }) },
+  // «Add or subtract the number rolled (your choice)»: suma a los suyos y resta a los demás
+  { nombre: /^astromancy archive · reaccion$/, si: cerca(30), da: (x) => deOtroSigno(x, '1d4') },
+  { nombre: /^portent of the stars$/, si: cerca(60), da: (x) => deOtroSigno(x, '1d10') },
 ];
 
 /**

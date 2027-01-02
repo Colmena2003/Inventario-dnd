@@ -29,6 +29,7 @@ import { clasesDeRegla, FURIA } from './reglas';
 import { costeDe, puntosHechiceria } from './metamagia';
 import { esPresagio, gastarDadoGolpe } from './descanso';
 import { atajosDano } from './atajosDano';
+import { deIdHabilidadObjeto, habilidadesDeObjetos, usarHabilidadObjeto } from './habilidadesObjeto';
 import { respuestaDeRasgo, type RespuestaAutomatica } from './respuestasRasgo';
 import { heroicaDe, textoHeroica } from './inspiracionHeroica';
 import { familiarDe } from './companeros';
@@ -38,7 +39,7 @@ import { aplicarEfecto, quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar' | 'medalla' | 'giro';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -301,7 +302,9 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
     }
   }
   // Las razas, dotes y opciones que cambian una tirada (respuestasRasgo.ts)
-  for (const h of habs) {
+  // y los poderes de los objetos mágicos que lleva puestos (un Ring of Evasion)
+  const deObjetos = habilidadesDeObjetos(e, p);
+  for (const h of [...habs, ...deObjetos]) {
     if (h.mecanicas?.some((m) => m.tipo === 'respuesta')) continue;
     const x = respuestaDeRasgo(e, p, h, c);
     const a = x && atajoCasero(e, p, h, { tipo: 'respuesta', ...x.m }, c, { mia, contraMi, deCriatura, d20, salv, falla, reaccion }, x);
@@ -309,7 +312,7 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   }
   r.push(...atajosDano(e, p, c));
   // P4: los rasgos caseros (o cualquiera) con su respuesta escrita en la ficha
-  for (const h of habs) {
+  for (const h of [...habs, ...deObjetos]) {
     for (const m of h.mecanicas ?? []) {
       if (m.tipo !== 'respuesta') continue;
       const a = atajoCasero(e, p, h, m, c, { mia, contraMi, deCriatura, d20, salv, falla, reaccion });
@@ -383,6 +386,17 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   // Desvío arcano (Magia de guerra): +2 a la CA
   if (contraMi && habs.some(es(/^(arcane deflection|desvio arcano)$/))) {
     r.push({ id: 'desvio', nombre: 'Desvío arcano', etiqueta: 'Desvío arcano +2 CA', titulo: 'Reacción: +2 a la CA contra este ataque (hasta tu próximo turno, solo trucos)', ajuste: () => sumar(-2), uso: uso([], true) });
+  }
+  // Objetos mágicos: +5 a la CA. El medallón, hasta su próximo turno y una sola vez; el bastón, contra este ataque
+  for (const h of contraMi ? deObjetos : []) {
+    const n = normalizar(h.nombre), medalla = n === 'medal of the horizonback';
+    if ((!medalla && !n.startsWith('attack deflection')) || quedan(h, 1) <= 0) continue;
+    r.push({
+      id: medalla ? 'medalla' : 'giro', nombre: h.nombre, etiqueta: `${medalla ? 'Medalla' : 'Bastón'} +5 CA`,
+      titulo: medalla ? 'Reacción: +5 a tu CA hasta tu próximo turno, también contra este ataque. Una sola vez: la medalla deja de ser mágica' : 'Reacción (una por descanso, en forma de bastón): +5 a tu CA contra este ataque',
+      ajuste: () => sumar(-5),
+      uso: { ...uso([{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? 1 }], true), ...(medalla ? { deja: { id: p.id, efecto: { id: `ef-medalla-${c.t.id}`, nombre: h.nombre, duracion: hastaTurno('inicio', p.id), modificadores: [{ objetivo: 'ca' as const, valor: 5 }] } } } : {}) },
+    });
   }
   // Maniobra protectora (Caballero, CON veces): +1d8 a la CA, a ti o a un aliado a 5 pies
   const maniobra = conUsos(p, /^(warding maneuver|maniobra protectora|maniobra defensiva)$/, Math.max(1, mod(e, p, 'con')));
@@ -540,6 +554,11 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
     }
     if (g.tipo === 'agotamiento') { r = cambiarCondiciones(r, id, { agotamiento: (p.agotamiento ?? 0) + 1 }); continue; }
     if (g.tipo === 'golpe') { r = gastarDadoGolpe(r, id, g.caras, 1); continue; }
+    // Los usos o las cargas de un objeto mágico
+    if (g.tipo === 'usos' && deIdHabilidadObjeto(g.habilidadId)) {
+      for (let k = 0; k < (g.n ?? 1); k++) r = usarHabilidadObjeto(r, id, g.habilidadId, -1);
+      continue;
+    }
     const h = (p.habilidades ?? []).find((x) => x.id === g.habilidadId);
     if (!h) throw new Error('Ese rasgo ya no está');
     if (g.tipo === 'dado') {

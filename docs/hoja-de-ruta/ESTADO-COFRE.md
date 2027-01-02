@@ -48,6 +48,16 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 126 del repaso: reacciones de los objetos mágicos
+
+- **Al recibir un golpe** (`proteger.ts`, `objeto: true`): Gloves of Missile Snaring (2014 y 2024, solo arma a distancia), los 8 Orb of Shielding, los 10 Absorbing Tattoo
+  (`hace: 'inmune'` y `cura`), Guardian Emblem, Shadowfell Brand Tattoo, Jester's Mask, Pariah's Shield y Ruidium Shield. Gastan usos o cargas del objeto (`gastarAtajo`).
+- **+5 a la CA** (`atajosTirada.ts`): Medal of the Horizonback (hasta su turno) y Quarterstaff of the Acrobat.
+- **Salvaciones y tiradas** (`respuestasRasgo.ts`): Ring of Evasion, Scarab of Protection, Staff of Charming, Jewel of Three Prayers, Astromancy Archive y Wheel of Stars.
+- `DetalleGolpe.ataque.conjuro`: el ataque es de conjuro, no de arma. `e2e/artifice.e2e.ts`: infundir y crear objetos con dos personas conectadas.
+- A mano: el salto de Jester's Mask, a quién va el daño de Ruidium Shield, Ascendant Scaled Ornament (no se sabe el tipo del dragón), que el escarabajo se deshaga sin cargas, y
+  Mind Sharpener y Scholar's Anchoring Bangle (la concentración se pierde al momento de fallar). Sin hacer: los objetos que devuelven el golpe (Sword of Answering, Rod of Retribution…).
+
 ### 2027-01-03 · Ronda 125 del repaso: el artífice crea los objetos de sus planos
 
 - **Replicate Magic Item, 2014 y 2024:** cada plano de la ficha hace su objeto del compendio y lo deja en el inventario (`planoDe` y
