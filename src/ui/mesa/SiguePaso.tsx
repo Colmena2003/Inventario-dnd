@@ -3,7 +3,7 @@
 // que los botones de su tarjeta allí (Chat.tsx), así que da igual dónde se pulse. La × solo lo quita de aquí.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { actorDe } from '../../domain/actor';
+import { actorDe, plantillaDe } from '../../domain/actor';
 import { avisoReaccion, type Aplicacion } from '../../domain/aplicar';
 import { danoConResta, tiradaDano } from '../../domain/ataques';
 import { estiloDe, formula, QUIEN_DM, total } from '../../domain/dados';
@@ -13,7 +13,8 @@ import { conMarcas } from '../../domain/marcas';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, VIGENCIA_PASO, type Paso } from '../../domain/siguePaso';
 import { divisionesPendientes, type DivisionPendiente } from '../../domain/divide';
-import { golpesParaReaccionar, lemaReaccion, type GolpeParaReaccionar } from '../../domain/reacciones';
+import { replicasDe, replicasPendientes, type Replica, type ReplicaPendiente } from '../../domain/replica';
+import { golpesParaReaccionar, lemaReaccion, sumaCaDe, type GolpeParaReaccionar } from '../../domain/reacciones';
 import type { AtaqueArma } from '../../domain/hoja';
 import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
 import { useCofre } from '../../store/cofre';
@@ -42,15 +43,20 @@ export function useSiguePaso(esDm: boolean) {
   const pasos = propio || esDm ? pasosPendientes(estado, mio, Date.now()).filter((x) => !quitados.includes(`${x.id}:${x.paso}`)) : [];
   const propuestas = esDm ? propuestasPendientes(estado).filter((x) => !quitados.includes(x.id)) : [];
   const oportunidades = propio || esDm ? oportunidadesPendientes(estado, { esDm, personajes: propio ? [propio] : [] }, Date.now()).filter((x) => !quitados.includes(x.id)) : [];
-  const reacciones = esDm ? golpesParaReaccionar(estado, Date.now(), VIGENCIA_PASO).filter((x) => !quitados.includes(`${x.ataqueId}:reaccion:${x.instanciaId}`)) : [];
+  const reacciones = esDm ? golpesParaReaccionar(estado, Date.now(), VIGENCIA_PASO).map((x) => {
+    // Las que devuelven el golpe tienen su propia tarjeta, que además lo da
+    const i = estado.instancias?.find((y) => y.id === x.instanciaId), c = i && plantillaDe(estado, i);
+    return { ...x, habilidades: x.habilidades.filter((h) => sumaCaDe(h) || !c || !replicasDe(c, h).length) };
+  }).filter((x) => x.habilidades.length && !quitados.includes(`${x.ataqueId}:reaccion:${x.instanciaId}`)) : [];
+  const replicas = esDm ? replicasPendientes(estado, Date.now(), VIGENCIA_PASO).filter((x) => !quitados.includes(`${x.entradaId}:replica:${x.instanciaId}`)) : [];
   const divisiones = esDm ? divisionesPendientes(estado, Date.now(), VIGENCIA_PASO).filter((x) => !quitados.includes(`${x.entradaId}:se-parte:${x.instanciaId}`)) : [];
-  const hay = pasos.length > 0 || oportunidades.length > 0 || reacciones.length > 0 || divisiones.length > 0;
+  const hay = pasos.length > 0 || oportunidades.length > 0 || reacciones.length > 0 || divisiones.length > 0 || replicas.length > 0;
   useEffect(() => {
     if (!hay) return;
     const t = setInterval(() => repasar((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, [hay]);
-  return { pasos, propuestas, oportunidades, reacciones, divisiones, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
+  return { pasos, propuestas, oportunidades, reacciones, divisiones, replicas, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
 }
 
 function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: ReactNode; onQuitar: () => void; children: ReactNode }) {
@@ -224,6 +230,32 @@ export function TarjetaReaccion({ x, onQuitar }: { x: GolpeParaReaccionar; onQui
       {x.habilidades.slice(0, 2).map((h) => (
         <button key={h.id} type="button" className="btn sec peq" title={h.descripcion} onClick={() => reaccionCriatura(x.instanciaId, h.id, x.ataqueId)}>{h.nombre}{lemaReaccion(h)}</button>
       ))}
+      <button type="button" className="btn sec peq" onClick={quitar}>Nada</button>
+    </Tarjeta>
+  );
+}
+
+/** Al Máster: una criatura a la que acaban de herir devuelve el golpe (Hellish Rebuke, Unbridled Fury, el ataque que regala Riposte). Lo tira todo. */
+export function TarjetaReplica({ x, onQuitar }: { x: ReplicaPendiente; onQuitar: (clave: string) => void }) {
+  const { estado } = useCofre();
+  const avisar = useAvisar();
+  const acc = useAccionesCriatura();
+  const quitar = () => onQuitar(`${x.entradaId}:replica:${x.instanciaId}`);
+  const quien = nombres(estado, [x.instanciaId]), libre = !!x.replicas[0].libre;
+  const dar = (y: Replica) => {
+    const r = acc.usar({
+      instanciaId: x.instanciaId, habilidadId: y.habilidad.id, objetivos: [x.contra[Math.floor(Math.random() * x.contra.length)]],
+      ...(y.reaccion ? { reaccion: true } : {}), ...(y.libre ? { libre: true as const } : {}), ...(y.modo ? { modo: y.modo } : {}),
+    });
+    if (!r.ok) { avisar(r.motivo, true); return; }
+    quitar();
+    avisar(r.texto);
+    r.tras.catch((e: unknown) => avisar((e as Error).message, true));
+  };
+  return (
+    <Tarjeta titulo={`${quien} puede devolver el golpe`} onQuitar={quitar}
+      que={`${x.reaccion.nombre} · contra ${x.replicas[0].alAzar ? `uno al azar a ${x.replicas[0].alAzar} pies` : nombres(estado, x.contra)} · ${libre ? 'sin gastar nada más' : 'gasta su reacción'}`}>
+      {x.replicas.slice(0, 3).map((y) => <button key={y.habilidad.id} type="button" className="btn sec peq" title={x.reaccion.descripcion} onClick={() => dar(y)}>{y.habilidad.nombre}</button>)}
       <button type="button" className="btn sec peq" onClick={quitar}>Nada</button>
     </Tarjeta>
   );

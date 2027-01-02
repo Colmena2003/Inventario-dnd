@@ -286,6 +286,8 @@ export interface EleccionAtaqueCriatura {
   modo?: 'ventaja' | 'desventaja' | null;
   /** Es un ataque de oportunidad: gasta su reacción en vez de la acción. */
   reaccion?: boolean;
+  /** Ya la ha pagado otra cosa: el ataque que da una reacción que le ha subido la CA (replica.ts). */
+  libre?: true;
   /** Un rasgo que sale solo, al morir o al cambiar el turno (rafagas.ts): no gasta nada ni pide poder actuar. */
   rafaga?: true;
   /** Una legendaria que usa otra acción de su ficha («makes one Claw or Tail attack»): cuál (accionLegendaria.ts). */
@@ -315,6 +317,8 @@ export interface PlanAtaqueCriatura {
   privada: boolean;
   /** Gasta la reacción (un ataque de oportunidad). */
   reaccion?: boolean;
+  /** No gasta nada: ya va pagada. */
+  libre?: true;
   /** Un rasgo que sale solo (rafagas.ts). */
   rafaga?: true;
   /** La otra acción de su ficha que hace esta legendaria. */
@@ -340,11 +344,11 @@ export function conOtra(h: HabilidadCriatura, otra: HabilidadCriatura): Habilida
 }
 
 /** La acción de ese plan; como ataque de oportunidad, gasta la reacción en vez de lo suyo. */
-const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean; con?: string; rafaga?: true }): HabilidadCriatura | undefined => {
+const habilidadDePlan = (c: Criatura | undefined | null, p: { habilidadId: string; reaccion?: boolean; libre?: true; con?: string; rafaga?: true }): HabilidadCriatura | undefined => {
   if (p.rafaga) { const x = c?.habilidades.find((y) => y.id === p.habilidadId), r = x && leerRafaga(x); return r ? comoAccion(x, r) : undefined; }
   const suya = c?.habilidades.find((x) => x.id === p.habilidadId), otra = p.con ? c?.habilidades.find((x) => x.id === p.con) : undefined;
   const h = suya && otra ? conOtra(suya, otra) : suya;
-  return h && p.reaccion ? { ...h, gasto: 'reaccion' } : h;
+  return h && (p.reaccion || p.libre) ? { ...h, gasto: p.libre ? 'libre' : 'reaccion' } : h;
 };
 
 /**
@@ -419,7 +423,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const nombre = h.nombre || 'Ataque';
   const plan: PlanAtaqueCriatura = {
     id: `ac-${crypto.randomUUID().slice(0, 12)}`, instanciaId: i.id, habilidadId: h.id, nombre,
-    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}), ...(el.con ? { con: el.con } : {}), ...(el.rafaga ? { rafaga: true as const } : {}),
+    dados: [], danos: [], estados: [], curas: [], detalle: [], texto: '', privada: !!i.oculta, ...(el.reaccion ? { reaccion: true } : {}), ...(el.libre ? { libre: true as const } : {}), ...(el.con ? { con: el.con } : {}), ...(el.rafaga ? { rafaga: true as const } : {}),
     tarjeta: {
       rasgo: true, criatura: i.id, habilidadId: h.id, nombre, tipo: 'dano', nivel: 0, nivelEspacio: 0, tiradas: [], objetivos: [],
       ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}),

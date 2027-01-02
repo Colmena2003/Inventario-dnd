@@ -58,6 +58,7 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 155 del repaso general: las criaturas devuelven el golpe.** `src/domain/replica.ts` lee del texto las trece reacciones que contestan a quien hiere o acierta a la criatura: con salvación (Magical Backlash, Price of Defiance, Hellish Rebuke del Oread), con uno de sus ataques (Unbridled Fury, Berserk Lashing, Vicious Reprisal, Fanged Rebuke, Reflexive Antennae; al azar entre las que tenga cerca si lo dice) y el ataque gratis de Riposte y Counterattack cuando hacen fallar el golpe (`libre` en la elección). Le salen al Máster en `TarjetaReplica` (`SiguePaso.tsx`). Siguen a mano las que son un área (Fiendish Blood, Explosive Retribution) y las que hacen fallar el ataque con una salvación (Jinx, Warding Charm). Hueco visto: el Warrior Commander tiene «Greatsword: Sap» y «Greatsword: Maneuver» sin el ataque, así que su Counterattack solo ofrece el Longbow.
 - **2027-01-03 · Ronda 154 del repaso general: las que se parten en dos.** Split del Ochre Jelly y del Black Pudding (`divide.ts`), en las dos
   ediciones: con daño cortante o de relámpago, aunque sean inmunes, o al quedar a la mitad en 2024, al Máster le sale el aviso encima de la
   barra. La segunda sale a su lado, en su iniciativa, las dos con la mitad de los PV y un tamaño menos (`Instancia.dividida`). Las
