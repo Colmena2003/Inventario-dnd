@@ -5,7 +5,7 @@
 import { pacto } from './conjuros';
 import { conjurosPuestos } from './conjurosPuestos';
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
-import { FISICO } from './pasivasNivel';
+import { BALUARTE_MORTAL, FISICO } from './pasivasNivel';
 import { alMenos1, conSuma, dado, efecto, ESTE_TURNO, estado, hastaTurno, marca, nota, primero, tiempo, ventaja } from './piezasRasgo';
 import { enTurnoDeCombate } from './economia';
 import { FURIA } from './reglas';
@@ -180,6 +180,14 @@ export const REGLAS_NIVEL: Regla[] = [
     nombre: /^avenging angel$/,
     pon: (x) => estado('Ángel vengador', `Vuelas a 60 pies y asustas a los enemigos cercanos, ${x.ed === '2024' ? '10 minutos' : '1 hora'}`, tiempo(x.ed === '2024' ? 10 * MINUTO : HORA), [
       vuela(60), nota(`Un enemigo que empiece su turno en tu ${x.ed === '2024' ? 'Aura de protección' : 'aura (30 pies)'} salva SAB (CD ${cdConjuros(x)}) o queda asustado 1 minuto o hasta que reciba daño; se le ataca con ventaja`),
+    ]),
+  },
+  {
+    // Su ventaja en los ataques la pone apuntar.ts, según el tipo del objetivo
+    nombre: /^mortal bulwark$/,
+    pon: (x) => estado(BALUARTE_MORTAL, 'Visión verdadera a 120 pies y ventaja contra seres de otros planos, 1 minuto', tiempo(MINUTO), [
+      { objetivo: 'sentido:verdadera', valor: 120, fijar: true }, nota('Ventaja al atacar a aberraciones, celestiales, elementales, feéricos e infernales'),
+      nota(`Al impactar y hacer daño, puedes obligarle a salvar CAR (CD ${cdConjuros(x)}) o queda desterrado a su plano de origen`),
     ]),
   },
   { nombre: /^writhing tide$/, pon: () => estado('Marea retorcida', 'Vuelas a 10 pies durante 1 minuto', tiempo(MINUTO), [vuela(10), nota('Puedes quedarte quieto en el aire'), INCAPAZ]) },

@@ -193,9 +193,13 @@ const REGLAS: Regla[] = [
   { nombre: /^elemental gift$/, pon: () => estado('Don elemental', 'Vuelas a 30 pies durante 10 minutos', tiempo(10 * MINUTO), [{ objetivo: 'vel:volar', valor: 30, fijar: true }, nota('Puedes quedarte quieto en el aire')]) },
   {
     nombre: /^steady aim$/,
-    pon: () => estado('Puntería firme', 'Ventaja en tu próximo ataque de este turno; velocidad 0', ESTE_TURNO, [
-      ventaja('tu próximo ataque de este turno', 'ataque'), nota('Velocidad 0 hasta el final del turno; solo si no te has movido'),
-    ], { acabaAl: 'atacar' }),
+    // [2024] Infiltration Expertise (asesino 9): «Your Speed isn't reduced to 0 by using Steady Aim»
+    pon: ({ p, ed }) => {
+      const anda = ed === '2024' && !!p.habilidades?.some((h) => !h.conjuro && norm(h.nombre) === 'infiltration expertise');
+      return estado('Puntería firme', `Ventaja en tu próximo ataque de este turno${anda ? '' : '; velocidad 0'}`, ESTE_TURNO, [
+        ventaja('tu próximo ataque de este turno', 'ataque'), nota(anda ? 'Solo si no te has movido; después puedes moverte' : 'Velocidad 0 hasta el final del turno; solo si no te has movido'),
+      ], { acabaAl: 'atacar' });
+    },
   },
   {
     // 2014: del patrón; el de 2024 lanza Paso brumoso y va con sus Steps of the Fey

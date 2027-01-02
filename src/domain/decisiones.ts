@@ -259,6 +259,12 @@ const daResistencia = (nombre: string, dano: string, color: string, cuando = '')
 
 const TOTEM = ['Bear', 'Eagle', 'Elk', 'Tiger', 'Wolf'];
 const STORM = ['Desert', 'Sea', 'Tundra'];
+// Hechicería lunar 14: lo que da la fase elegida en Lunar Embodiment
+const PODER_LUNAR: OpcionFija[] = [
+  { nombre: 'Full Moon', color: '#e6dcb8', descripcion: 'Con una acción adicional das luz brillante en 10 pies y tenue en 10 más, o la apagas. En la brillante, tú y quienes elijas tenéis ventaja en Investigación y Percepción.', modificadores: [{ objetivo: 'nota', texto: 'Acción adicional: luz brillante en 10 pies; dentro, tú y quienes elijas tenéis ventaja en Investigación y Percepción' }] },
+  { nombre: 'New Moon', color: '#4a4660', descripcion: 'Tienes ventaja en Sigilo y, mientras estés del todo a oscuras, se te ataca con desventaja.', modificadores: [{ objetivo: 'ventaja', texto: 'pruebas de Sigilo', aplicaA: ['hab:sigilo'] }, { objetivo: 'nota', texto: 'Del todo a oscuras, se le ataca con desventaja' }] },
+  { nombre: 'Crescent Moon', color: '#9fb0cc', descripcion: 'Tienes resistencia al daño necrótico y radiante.', modificadores: ['necrótico', 'radiante'].map((texto) => ({ objetivo: 'resistencia', texto })) },
+];
 const STORM_ID = 'subclase:barbarian-storm-herald-xge';
 
 export const REGLAS_TEXTO: ReglaTexto[] = [
@@ -321,6 +327,7 @@ export const REGLAS_TEXTO: ReglaTexto[] = [
     TIERRAS_2024.map(([n, , dano, color]) => daResistencia(n, dano, color, ' mientras esta sea la tierra elegida'))),
   conFijas({ version: '2014', sub: 'subclase:sorcerer-lunar-dsotdq', rasgo: 'Lunar Embodiment', nivel: 1, titulo: 'Fase lunar', enConjuros: true, cambia: 'descanso-largo' },
     deConjuros(FASES, (es) => `Manifiestas la ${es}. Sabes los conjuros de las tres fases; de esta, puedes lanzar el de nivel 1 una vez sin gastar espacio hasta tu próximo descanso largo, y entonces puedes elegir otra fase.`)),
+  conFijas({ version: '2014', sub: 'subclase:sorcerer-lunar-dsotdq', rasgo: 'Lunar Empowerment', nivel: 14, titulo: 'Poder de la fase lunar', sigue: { rasgo: 'Lunar Embodiment', nivel: 1 } }, PODER_LUNAR),
   // Superior Modifications (15): una tercera, de las mismas cinco
   conFijas({ version: '2024', sub: REANIMADOR, rasgo: 'Refined Reanimation', nivel: 15, titulo: 'Tercera modificación del compañero' }, [CONDUCTO, FEROCIDAD, HINCHADO, DESCARNADO, HUMEDO]),
   conFijas({ version: '2014', sub: 'clase:ranger', rasgo: 'Favored Enemy', nivel: 1, titulo: 'Enemigo predilecto' }, ENEMIGO_O_FOE),

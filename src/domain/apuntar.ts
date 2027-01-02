@@ -26,7 +26,7 @@ import { distanciaEntre, hostiles } from './movimiento';
 import { corte, pasoDe, type Abiertas, type Muro } from './muros';
 import { primerNombre } from './reglas';
 import { incapaz } from './pruebasActor';
-import { PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
+import { BALUARTE_MORTAL, DE_OTRO_PLANO, PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
 import { activosDe } from './efectos';
 import { esDesplazamiento, idApagada } from './pasivasObjeto';
@@ -258,6 +258,8 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
     // [2024] Treacherous Allure: «Advantage on attack rolls against creatures with the Charmed condition»
     const traicion = caza && ids.has('hechizado') ? doteDe(caza, /^treacherous allure$/) : undefined;
     if (traicion) r.vent.push(traicion.nombre);
+    // [2014] Mortal Bulwark: «advantage on attack rolls against aberrations, celestials, elementals, fey, and fiends»
+    if (caza?.efectos?.some((x) => x.nombre === BALUARTE_MORTAL) && DE_OTRO_PLANO.has(tipoDeActor(e, objetivoId) ?? '')) r.vent.push(BALUARTE_MORTAL);
     // El lobo, el oso y el león de los bárbaros en Furia que estén al lado
     const furia = porLaFuria(e, yo.id, objetivoId, { cac: o.cac, ...(o.escenaId ? { escenaId: o.escenaId } : {}) });
     r.vent.push(...furia.vent);

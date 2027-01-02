@@ -99,6 +99,15 @@ const PIEDRA = 'Va a quien lleve la piedra: si se la das a otro, elige «Ninguna
 const OSCURIDAD_60 = (fijar: boolean) => ({ nombre: 'visión en la oscuridad 60 pies', mods: [{ objetivo: 'sentido:oscuridad' as const, valor: 60, ...(fijar ? { fijar: true } : {}) }] });
 
 export const RESISTENCIAS_RASGOS: Record<string, ResistenciaVariable> = {
+  // Camino de la Bestia 6: una de las tres hasta el próximo descanso; ninguna es una resistencia
+  'subclase:barbarian-beast-tce|Bestial Soul': {
+    de: [], cambia: 'descanso',
+    beneficios: [
+      { nombre: 'nadar a tu velocidad', mods: [{ objetivo: 'vel:nadar', texto: 'caminar' }, { objetivo: 'nota', texto: 'Respira bajo el agua' }] },
+      { nombre: 'trepar a tu velocidad', mods: [{ objetivo: 'vel:trepar', texto: 'caminar' }, { objetivo: 'nota', texto: 'Trepa por techos y superficies difíciles sin pruebas' }] },
+      { nombre: 'saltos más largos', mods: [{ objetivo: 'nota', texto: 'Al saltar, una vez por turno: prueba de Atletismo y suma su total en pies al salto' }] },
+    ],
+  },
   // 2014: cualquier tipo; el daño de armas mágicas o de plata la ignora
   'subclase:warlock-fiend|Fiendish Resilience': { de: TODOS, cambia: 'descanso', nota: 'El daño de armas mágicas o de plata la ignora' },
   // 2024: cualquiera menos fuerza

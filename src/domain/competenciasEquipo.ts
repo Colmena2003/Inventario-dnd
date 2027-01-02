@@ -177,6 +177,8 @@ const SUBCLASES_EQUIPO: { clase: RegExp; re: RegExp; texto: string }[] = [
 /** Las frases de un rasgo que dan competencias fijas: «you gain proficiency with heavy armor and smith's tools». */
 export function frasesDeRasgo(texto: string): string[] {
   const r: string[] = [];
+  // «You gain a Disguise Kit and a Poisoner's Kit, and you have proficiency with them» · «You gain a Gaming Set (playing cards). You have proficiency with this Gaming Set»
+  for (const m of texto.matchAll(/\bYou gain an? ([^.]*?)(?:, and|\.) you have proficiency with (?:them|this)\b/gi)) r.push(m[1].replace(/gaming set \(playing cards\)/i, 'Playing Card Set'));
   const re = /\b(?:gain|have) (?:proficiency|training) with ([^.]*?)(?=\.|$| if you| when you| while you)/gi;
   for (const m of texto.matchAll(re)) {
     // «…proficiency in the Insight and Medicine skills, and you gain proficiency with the herbalism kit»

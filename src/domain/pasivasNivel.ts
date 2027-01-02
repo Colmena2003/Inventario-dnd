@@ -36,6 +36,10 @@ const inmuneA = (...condiciones: string[]): Modificador[] => condiciones.map((te
 export const FISICO = ['contundente', 'perforante', 'cortante'];
 const FISICO_NO_MAGICO = FISICO.map((t) => `${t} (no mágico)`);
 
+/** Mortal Bulwark (Juramento de los Vigilantes 20): su efecto, y a quién ataca con ventaja mientras dura. */
+export const BALUARTE_MORTAL = 'Baluarte mortal';
+export const DE_OTRO_PLANO = new Set<string>(['aberracion', 'celestial', 'elemental', 'feerico', 'infernal']);
+
 /** Purity of Spirit (2014), con las palabras que entiende apuntar.ts. */
 export const PUREZA = 'Te atacan con desventaja aberraciones, celestiales, elementales, feéricos, infernales y muertos vivientes; no pueden hechizarle, asustarle ni poseerle';
 
@@ -69,6 +73,19 @@ const PASIVAS: Pasiva[] = [
   { nombre: /^foe slayer$/, ed: '2014', mods: ({ mod }) => (mod('sab') > 0 ? [{ objetivo: 'danoExtra', texto: String(mod('sab')), condicion: 'una vez por turno, contra un enemigo predilecto' }] : []) },
   // Trepar y nadar a su velocidad, en las dos ediciones (lo que suma a caminar, en pasivasClase.ts)
   { nombre: /^roving$/, mods: () => (['vel:trepar', 'vel:nadar'] as const).map((objetivo) => ({ objetivo, texto: 'caminar' })) },
+  // [2014] «You gain a swimming speed of 40 feet, and you can breathe underwater»
+  { nombre: /^gift of the sea$/, mods: () => [{ objetivo: 'vel:nadar', valor: 40, fijar: true }, nota('Respira bajo el agua')] },
+  // [2024] «you gain a Swim Speed equal to your Speed»
+  { nombre: /^aquatic affinity$/, mods: () => [{ objetivo: 'vel:nadar', texto: 'caminar' }] },
+  // [2014] «climbing no longer costs you extra movement»; [2024] «a Climb Speed equal to your Speed»
+  { nombre: /^second-story work$/, ed: '2014', mods: ({ mod }) => [{ objetivo: 'vel:trepar', texto: 'caminar' }, ...(mod('des') > 0 ? [nota(`Salta ${mod('des')} pies más de largo con carrerilla`)] : [])] },
+  { nombre: /^second-story work$/, ed: '2024', mods: () => [{ objetivo: 'vel:trepar', texto: 'caminar' }, nota('Salta con su Destreza en vez de con su Fuerza')] },
+  { nombre: /^psychic defenses$/, mods: () => [...resiste('psíquico'), ventaja('salvaciones contra Hechizado y Asustado')] },
+  { nombre: /^necromancy spellbook$/, mods: () => resiste('necrótico') },
+  { nombre: /^dance virtuoso$/, mods: () => [ventaja('pruebas de Interpretación en las que baile')] },
+  { nombre: /^land's stride$/, mods: () => [ventaja('salvaciones contra plantas mágicas que estorban el paso, como Entangle')] },
+  // [2024] «You gain proficiency in the Arcana and Nature skills»
+  { nombre: /^arcane archer lore$/, ed: '2024', mods: () => ['arcanos', 'naturaleza'].map((texto) => ({ objetivo: 'compHab', texto })) },
   // 2014: siempre bajo Protection from Evil and Good
   { nombre: /^purity of spirit$/, mods: () => [nota(PUREZA)] },
   // Lo que da mientras tiene otro rasgo activo

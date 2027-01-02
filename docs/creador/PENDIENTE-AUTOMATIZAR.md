@@ -8,7 +8,7 @@
 
 ## Después: lo demás (0)
 
-## Aparte: se eligen en la mesa al usarlos (119)
+## Aparte: se eligen en la mesa al usarlos (117)
 
 > No cuentan como huecos (decidido el 2026-11-30 y el 2026-12-02): el rasgo pide elegir a quién afecta o qué opción usar en el momento (o al descansar), y eso se decide en la mesa (A2.8; ELIGE_AL_USAR en auditoriaCompendio.ts).
 
@@ -21,8 +21,7 @@
 - **Cunning Action 2 (Pícaro)** [2024] — On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.
 - **Arcane Jolt 9 (subclase:artificer-battle-smith-2024-efa)** [2024] — When either you hit a target with an attack roll using a magic weapon or your Steel Defender hits a target, you can channel magical energy through the strike to create one of the following effects: • Destructive Energy. The target takes an extra 2d6 Force damage. • Restorative Energy. Choose one creature or
 - **Arcane Jolt 9 (subclase:artificer-battle-smith-tce)** [2014] — When either you hit a target with a magic weapon attack or your steel defender hits a target, you can channel magical energy through the strike to create one of the following effects: • The target takes an extra 2d6 force damage. • Choose one creature or object you can see within 30 feet of th
-- **Ingenious Movement 9 (subclase:artificer-cartographer-2024-efa)** [2024] — When you use your EFA, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that sam
-- **Bestial Soul 6 (subclase:barbarian-beast-tce)** [2014] — When you finish a short or long rest, choose one of the following benefits, which lasts until you finish your next short or long rest: • You gain a swimming speed equal to your w
+- **Ingenious Movement 9 (subclase:artificer-cartographer-2024-efa)** [2024] — When you use your Flash of Genius, you or a willing creature of your choice that you can see within 30 feet of yourself can teleport up to 30 feet to an unoccupied space you can see as part of that sam
 - **Intimidating Presence 14 (subclase:barbarian-berserker-2024)** [2024] — When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency
 - **Intimidating Presence 10 (subclase:barbarian-berserker)** [2014] — When you do so, choose one creature that you can see within 30 feet of you. If the creature can see or hear you, it must succeed on a Wisdom saving throw (D
 - **Mighty Impel 10 (subclase:barbarian-giant-bgg)** [2014] — As a bonus action while raging, you can choose one Medium or smaller creature within your reach and move it to an unoccupied space you can see within 30 feet of yourself. An unwill
@@ -78,7 +77,7 @@
 - **Turn the Tide 3 (subclase:paladin-crown-scag)** [2014] — Each creature of your choice that can hear you within 30 feet of you regains hit points equal to 1d6 + your Charisma modifier (minimum of 1) if it has no
 - **Inspiring Smite 3 (subclase:paladin-glory-2024)** [2024] — Immediately after you cast Divine Smite, you can expend one use of your Channel Divinity and distribute Temporary Hit Points to creatures of your choice within 30 feet of yourself, which can include you. The total number of Temporary Hit Points equals 2d8 plus your Paladin leve
 - **Inspiring Smite 3 (subclase:paladin-glory-tce)** [2014] — Immediately after you deal damage to a creature with your Divine Smite feature, you can use your Channel Divinity as a bonus action and distribute temporary hit points to creatures of your choice within 30 feet of you, which can include you. The total number of temporary hit points equals 2d8 + your level in this class,
-- **Elemental Smite 3 (subclase:paladin-noble-genies-2024-frhof)** [2024] — Immediately after you cast Divine Smite, you can expend one use of your XPHB and invoke one of the following effects.
+- **Elemental Smite 3 (subclase:paladin-noble-genies-2024-frhof)** [2024] — Immediately after you cast Divine Smite, you can expend one use of your Channel Divinity and invoke one of the following effects.
 - **Marid's Surge 3 (subclase:paladin-noble-genies-2024-frhof)** [2024] — The target of your Divine Smite and each creature of your choice in a 10-foot Emanation originating from you make a Strength saving throw against your spell save DC. On a failed save, a crea
 - **Abjure Enemy 3 (subclase:paladin-vengeance)** [2014] — Choose one creature within 60 feet of you that you can see. That creature must make a Wisdom saving throw, unless it is immune to being frig
 - **Aura of the Sentinel 7 (subclase:paladin-watchers-tce)** [2014] — When you and any creatures of your choice within 10 feet of you roll initiative, you all gain a bonus to initiative equal to your proficiency bonus. At 18th level, the
@@ -92,7 +91,7 @@
 - **Insightful Manipulator 9 (subclase:rogue-mastermind-xge)** [2014] — The DM tells you if the creature is your equal, superior, or inferior in regard to two of the following characteristics of your choice: • Intelligence score • Wisdom score • Charisma score • Class levels (if any) At the DM's option, you might also realize you
 - **Whispers of the Dead 3 (subclase:rogue-phantom-2024-rhw)** [2024] — Whenever you finish a Short or Long Rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you. You lose this proficien
 - **Whispers of the Dead 3 (subclase:rogue-phantom-tce)** [2014] — Whenever you finish a short or long rest, you can choose one skill or tool proficiency that you lack and gain it, as a ghostly presence shares its knowledge with you. You lose this proficien
-- **Aura of Malevolence 13 (subclase:rogue-scion-of-the-three-2024-frhof)** [2024] — When you use FRHoF and teleport, each creature of your choice within 10 feet of either the space you left or your destination space (your choice) takes damage equal to your Intelligence m
+- **Aura of Malevolence 13 (subclase:rogue-scion-of-the-three-2024-frhof)** [2024] — When you use Bloodthirst and teleport, each creature of your choice within 10 feet of either the space you left or your destination space (your choice) takes damage equal to your Intelligence m
 - **Psychic Whispers 3 (subclase:rogue-soulknife-2024)** [2024] — As a Magic action, choose one or more creatures you can see, up to a number of creatures equal to your Proficiency Bonus, and then roll one Psionic Energy Die.
 - **Psionic Power 3 (subclase:rogue-soulknife-tce)** [2014] — As an action, choose one or more creatures you can see, up to a number of creatures equal to your proficiency bonus, and then roll one Psionic Energy die.
 - **Fast Hands 3 (subclase:rogue-thief-2024)** [2024] — As a Bonus Action, you can do one of the following. Sleight of Hand. Make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves' Tools or to pi
@@ -102,7 +101,6 @@
 - **Revelation in Flesh 14 (subclase:sorcerer-aberrant-mind-tce)** [2014] — For each sorcery point you spend, you can gain one of the following benefits of your choice, the effects of which last until the transformation ends: • You can see any invisible creature
 - **Clockwork Cavalcade 18 (subclase:sorcerer-clockwork-2024)** [2024] — The spirits look like modrons or other Constructs of your choice. The spirits are intangible and invulnerable, and they create the effects below within the Cube before vanishing. Once you us
 - **Clockwork Cavalcade 18 (subclase:sorcerer-clockwork-soul-tce)** [2014] — The spirits look like modrons or other constructs of your choice. The spirits are intangible and invulnerable, and they create the following effects within the cube before vanishing: • The s
-- **Lunar Empowerment 14 (subclase:sorcerer-lunar-dsotdq)** [2014] — In addition, you and creatures of your choice have advantage on Intelligence (Investigation) and Wisdom (Perception) checks while within the bright light you shed. • New M
 - **Hound of Ill Omen 6 (subclase:sorcerer-shadow-xge)** [2014] — The hound appears in an unoccupied space of your choice within 30 feet of the target. Roll initiative for the hound. On its turn, it can move only toward its target by the most dire
 - **Spellfire Burst 3 (subclase:sorcerer-spellfire-2024-frhof)** [2024] — When you spend at least 1 Sorcery Point as part of the Magic action or a Bonus Action on your turn, you can unleash one of the following magical effects of your choice. You can do so only once per turn.
 - **Tamed Surge 18 (subclase:sorcerer-wild-magic-2024)** [2024] — Immediately after you cast a Sorcerer spell with a spell slot, you can create an effect of your choice from the Wild Magic Surge table instead of rolling on that table. You can choose any effect in the table except for the final

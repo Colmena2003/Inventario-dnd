@@ -35,6 +35,7 @@ const AREA_SUELTA: Record<string, Alcance | { 2014: Alcance; 2024?: Alcance }> =
   'dark star': { tipo: 'distancia', pies: 150, area: { forma: 'esfera', pies: 40 } },
   'earth tremor': { tipo: 'personal', area: { forma: 'radio', pies: 10 } },
   earthquake: { tipo: 'distancia', pies: 500, area: { forma: 'radio', pies: 100 } },
+  'gust of wind': { tipo: 'personal', area: { forma: 'linea', pies: 60, ancho: 10 } },
   'reverse gravity': { tipo: 'distancia', pies: 100, area: { forma: 'cilindro', pies: 50, alto: 100 } },
   sleep: { 2014: { tipo: 'distancia', pies: 90, area: { forma: 'esfera', pies: 20 } } },
   'storm of vengeance': { 2014: { tipo: 'vista', area: { forma: 'radio', pies: 360 } }, 2024: { tipo: 'distancia', pies: 5280, area: { forma: 'radio', pies: 300 } } },

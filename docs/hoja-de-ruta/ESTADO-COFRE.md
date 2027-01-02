@@ -48,6 +48,18 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 121 del repaso: rasgos de subclase que solo estaban escritos
+
+Cotejadas las pasivas de dotes, opciones y rasgos de clase y subclase (nivel 20, las dos ediciones) con su texto, y el área de los conjuros.
+
+- **Siempre puesto** (`pasivasNivel.ts`): Gift of the Sea (nadar 40), Aquatic Affinity, Second-Story Work (trepar), Psychic Defenses (ventaja), Necromancy Spellbook (resistencia), Dance Virtuoso, Land's Stride (ventaja contra plantas) y las dos habilidades de Arcane Archer Lore 2024.
+- **Se elige**: Bestial Soul tras cada descanso (`RESISTENCIAS_RASGOS`, como la piedra del transmutador) y Lunar Empowerment, que sigue a la fase lunar (`decisiones.ts`).
+- **Se enciende**: Mortal Bulwark da visión verdadera y ventaja contra seres de otros planos (`apuntar.ts`); el destierro al impactar queda en nota. Steady Aim ya no dice «velocidad 0» al asesino de 2024 de nivel 9.
+- **Competencias**: «You gain a X and a Y, and you have proficiency with them» (Assassin's Tools, Channeler).
+- Gust of Wind mide 10 pies de ancho, no 5.
+
+A mano: Control Water sigue sin área (su cubo de 100 pies pediría la salvación del remolino a todos); la luz de la luna llena de Lunar Empowerment; Mantle of Whispers, Accursed Specter y las ventajas de Wondrous Alteration.
+
 ### 2027-01-02 · Ronda 120 del repaso: lo que dejan los conjuros de control
 - Cotejo de las condiciones y de las salvaciones repetidas que nombra cada texto con su regla. Lo que faltaba: Command (cinco órdenes, y «Otra» en 2014), Imprisonment (cinco prisiones), Symbol (ocho glifos en 2014, seis en 2024) y Antipathy/Sympathy.
 - Symbol y Antipathy/Sympathy pedían la salvación al lanzarlos. Ahora dejan un botón (`accionesActivas.ts`, `modo`: solo el de la forma elegida) para cuando alguien los active.
