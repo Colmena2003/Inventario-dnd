@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 135 del repaso: inspiración mágica del bardo y reacciones en el móvil
+- **Magical Inspiration** [TCE, 2014, bardo 2] no hacía nada: el dado solo salía en las tiradas de d20. Ahora `inspiracionMagica.ts` lo apunta en el
+  efecto de quien lo recibe. Al lanzar, `LanzarConjuro` enseña «Inspiración +1dN» en curas y daño sin ataque: el dado va a un solo objetivo (en
+  un área, al primer enemigo, con `soloPartes`) y se gasta. En el daño de un conjuro de ataque sale como atajo. Una inspiración dada antes de este
+  cambio no lleva la nota: vale como hasta ahora.
+- La reacción a un ataque (Escudo), con pantalla táctil emulada a 390 y 820 px: se ve, se pulsa, y gasta reacción y espacio. Sin cambios.
+- **A mano:** en un área, elegir a qué objetivo va el dado si no es el primero.
+
 ### 2027-01-03 · Ronda 130 del repaso: rasgos que cobraban y no hacían nada
 - Los barridos de las rondas 122 y 123 miraban `soloTexto`; un rasgo que gasta puntos de otro («Gasta 1 punto de ki») no lo lleva y se
   escapaba. Ahora `soloCobran.test.ts` tiene un trinquete con ellos: los 13 que quedan hacen lo suyo en la tirada que mejoran.

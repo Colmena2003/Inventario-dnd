@@ -14,6 +14,7 @@
 // saber si impacta y la nota lo dice («Duelista defensivo: −3»).
 
 import { temporalesGanados } from './pasivasDote';
+import { inspiracionMagica } from './inspiracionMagica';
 import { estallaMota, leerMota } from './mota';
 import { DUENO } from './usoTexto';
 import { normalizar } from './actor';
@@ -170,6 +171,17 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
       ...(mota && salv ? { tras: (n) => ({ temporales: Math.max(1, n + mota.car) }) } : {}),
       ...(mota && ataque ? { ajuste: (n) => sumar(n, `1d${caras}; ${estallaMota(mota.cd, n)}`) } : {}),
       ...(mota && !salv && !ataque ? { seleccion: { [`d${caras}`]: 2 } as Seleccion, ajuste: (n, dados) => sumar(dados?.length ? Math.max(...dados) : n, `1d${caras}, el mejor de dos`) } : {}),
+    });
+  }
+
+  // Magical Inspiration: el mismo dado, en la cura o el daño de un conjuro suyo
+  const magica = mia && !d20 && c.t.dados.length ? inspiracionMagica(p) : null;
+  const [fuente, que] = (c.t.motivo ?? '').split(' · ');
+  if (magica && /^(?:da[nñ]o|curaci[oó]n)/i.test(que ?? '') && habs.some((h) => h.conjuro && normalizar(h.nombre) === normalizar(fuente))) {
+    const dado = `1d${magica.caras}`;
+    r.push({
+      id: 'inspiracion', nombre: 'Inspiración mágica', etiqueta: `Inspiración +${dado}`, titulo: `Gasta tu inspiración bárdica: suma ${dado} a uno de los objetivos del conjuro`,
+      seleccion: sel(magica.caras), ajuste: (n) => sumar(n, dado), uso: uso([{ tipo: 'efecto', efectoId: magica.efectoId }]),
     });
   }
 
