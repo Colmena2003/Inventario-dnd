@@ -34,6 +34,8 @@ interface Accion {
   salvacion?: SalvacionHab | null;
   objetivos?: ObjetivosConjuro;
   alcance?: Alcance;
+  /** Solo si se lanzó con esa forma (modosConjuro.ts): el efecto del glifo de Symbol. */
+  modo?: string;
   /** Cuántas veces en total. */
   usos?: (nivel: number) => number;
   /** Qué deja al fallar o al impactar: el nombre de su regla (efectosConjuro.ts), si no es la del conjuro. */
@@ -77,6 +79,12 @@ const contraElMal = (ed: Edicion): Acciones => ({
     },
   ],
 });
+/** El glifo ya puesto: al activarse afecta a la esfera de 60 pies, y a quien entre o acabe allí su turno (Symbol). */
+const glifo = (modo: string, car: SalvacionHab['car'], tiradas: TiradaHab[] = []): Accion => ({
+  nombre: modo, modo, coste: '', texto: 'El glifo se activa: a todos los de la esfera de 60 pies, y luego a quien entre o acabe allí su turno (brilla 10 minutos)',
+  tiradas, salvacion: salva(car, tiradas.length ? 'mitad de daño' : 'no le afecta'), objetivos: ZONA, alcance: { tipo: 'distancia', pies: 1000, area: { forma: 'esfera', pies: 60 } }, regla: `glifo: ${modo}`,
+});
+const aura = (modo: string, pies: number): Accion => ({ nombre: modo, modo, coste: '', texto: `A una criatura del tipo elegido que se acerque a ${pies} pies del objetivo`, tiradas: [], salvacion: salva('sab', 'inmune 1 minuto'), objetivos: ENEMIGO, alcance: a(1000), regla: `aura: ${modo}` });
 const MARCA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: ENEMIGO, alcance: a(90), regla: '', mueve: true };
 const BAYA: Partial<Accion> = { tiradas: [], porNivel: null, salvacion: null, objetivos: { tipo: 'aliado', base: 1 }, alcance: TOQUE, usos: () => 10, regla: '', conjuro: { tipo: 'curacion', curaFija: { base: 1 } } };
 
@@ -212,6 +220,12 @@ const TABLA: Record<string, Entrada> = {
     2014: igual('Mantener el arco', A, '1d12 al mismo objetivo, sin tirar ataque; acaba si haces otra cosa con tu acción', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
     2024: igual('Mantener el arco', BA, '1d12 al mismo objetivo, sin tirar ataque', { tiradas: [dano('1d12', 'relámpago')], porNivel: null }),
   },
+  // «choose one of the options below for its effect»: se elige al inscribirlo y se usa cuando alguien lo activa
+  symbol: {
+    2014: { acciones: [glifo('Muerte', 'con', [dano('10d10', 'necrótico')]), glifo('Discordia', 'con'), glifo('Miedo', 'sab'), glifo('Desesperanza', 'car'), glifo('Locura', 'int'), glifo('Dolor', 'con'), glifo('Sueño', 'sab'), glifo('Aturdimiento', 'sab')] },
+    2024: { acciones: [glifo('Muerte', 'con', [dano('10d10', 'necrótico')]), glifo('Discordia', 'sab'), glifo('Miedo', 'sab'), glifo('Dolor', 'con'), glifo('Sueño', 'sab'), glifo('Aturdimiento', 'sab')] },
+  },
+  'antipathy/sympathy': { 2014: { acciones: [aura('Antipatía', 60), aura('Simpatía', 60)] }, 2024: { acciones: [aura('Antipatía', 120), aura('Simpatía', 120)] } },
   // «use a bonus action to make two attacks with a weapon that uses ammunition from the quiver»
   'swift quiver': igual('Dos disparos', BA, 'Dos ataques con un arma que use la munición del carcaj, que no se gasta', { tiradas: [], salvacion: null, objetivos: { tipo: 'yo', base: 1 }, regla: '', conjuro: { tipo: 'utilidad', daAtaques: 2 } }),
   'wrath of nature': igual('Piedra', BA, 'A una criatura del cubo; si la piedra da, salva FUE o cae', { tiradas: [ATAQUE, dano('3d8', 'contundente')], salvacion: null, objetivos: ENEMIGO, alcance: a(120), regla: 'piedra de la naturaleza' }),
@@ -236,11 +250,11 @@ export const esAccionActiva = (h: { id: string }) => h.id.startsWith(PREFIJO);
  * Los botones de un conjuro recién lanzado: conjuros innatos con sus dados ya subidos al nivel del espacio. `fijos`: la CD y
  * el ataque de quien lo lanzó, si lo va a usar otro.
  */
-export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: string; nivel: number; nivelPj: number; elegido?: string; cd?: number }): HabilidadPj[] {
+export function montarAcciones(h: HabilidadPj, ed: Edicion, x: { efectoId: string; nivel: number; nivelPj: number; elegido?: string; modo?: string; cd?: number }): HabilidadPj[] {
   const lista = accionesDe(h.nombre, ed);
   const c = h.conjuro;
   if (!lista || !c) return [];
-  return lista.acciones.map((q, i) => {
+  return lista.acciones.filter((q) => !q.modo || q.modo === x.modo).map((q, i) => {
     const { concentracion: _c, duracion: _d, porNivel: _p, porNivelCada: _pc, escalaTruco: _t, pendiente: _q, efecto: _e, ritual: _r, elige: _el, curaFija: _cf, alcance: _a, componentes: _co, ...resto } = c;
     const escala = { conjuro: q.porNivel === null ? { ...c, porNivel: undefined } : q.porNivel ? { ...c, porNivel: q.porNivel, porNivelCada: undefined } : c };
     const tiradas = (q.tiradas ?? h.tiradas ?? []).map((t) => ({

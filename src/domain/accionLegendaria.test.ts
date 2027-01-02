@@ -69,7 +69,7 @@ describe('lo que hace una acción legendaria que remite a otra cosa de su ficha'
     const x = queHaceLegendaria(c, h)[0];
     if (x.que !== 'conjuro') throw new Error('debería ser un conjuro');
     const pj = e.personajes[0].id;
-    const r = prepararConjuroCriatura(e, { lanzadorId: 'i1', hechizo: x.conjuro, nivel: 2, objetivos: [], criaturas: [pj] }, () => 1, h.id);
+    const r = prepararConjuroCriatura(e, { lanzadorId: 'i1', hechizo: x.conjuro, nivel: 2, objetivos: [], criaturas: [pj], modo: 'Quieto' }, () => 1, h.id);
     if (!r.ok) throw new Error(r.motivo);
     const tras = aplicarConjuroCriatura(e, r.plan);
     expect(primera(tras).legendarias).toEqual({ usadas: 1, hechas: [h.id] });

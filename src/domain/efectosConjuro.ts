@@ -208,6 +208,11 @@ const RAYOS: Rayo[] = [
 const travesura = (car: Caracteristica, deja: Deja): ReglaConjuro => ({ salva: { car, exito: 'no le afecta' }, falla: { ...deja, dura: 'inicio-tuyo' } });
 const cabe = (o: Actor, max: number) => !o.tamano || TAMANOS.indexOf(o.tamano) <= max;
 const pilar = (deja: Deja) => ({ objetivo }: ContextoDeja): Deja => (cabe(objetivo, 2) ? { dura: 'siempre', altura: 30, ...deja } : { dura: 'siempre', nota: 'Es demasiado grande para el pilar' });
+const orden = (nota: string): Deja => ({ dura: 'fin-suyo', nota: `En su turno ${nota}` });
+const ORDENES: Record<string, Deja> = {
+  Acércate: orden('va hacia quien lo lanzó por el camino más corto, y lo acaba si llega a 5 pies'), Suelta: orden('suelta lo que lleve en las manos y lo acaba'), Huye: orden('se aleja por el medio más rápido'),
+  'De rodillas': orden('cae derribado y lo acaba'), Quieto: orden('no se mueve ni hace nada'),
+};
 const SOLO_DIFICIL: ReglaConjuro = { dificil: 'todos', queda: null };
 
 /** «El castigo ya ha dado»: los de 2024 se lanzan tras impactar y solo falta la salvación del objetivo. */
@@ -417,7 +422,16 @@ const TABLA: Record<string, Entrada> = {
     2024: { impacta: [{ mods: [SIN_CURA], dura: 'fin-tuyo' }], queda: null },
   },
   'color spray': { 2014: { pozo: { deja: { condiciones: ['Cegado'], dura: 'fin-tuyo' } }, queda: null }, 2024: { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' }, queda: null } },
-  command: { falla: { dura: 'fin-suyo', nota: 'En su turno cumple la orden: acércate, suelta, huye, de rodillas o quieto' }, queda: 'Di la orden de una palabra' },
+  command: { 2014: { modos: { ...ORDENES, Otra: orden('cumple la orden como diga el Máster') }, queda: null }, 2024: { modos: ORDENES, queda: null } },
+  imprisonment: {
+    modos: {
+      Entierro: { fuera: true, nota: 'Encerrado bajo tierra en una esfera de fuerza' }, Cadenas: { condiciones: ['Apresado'], mods: [PARADO], nota: 'Encadenado al suelo: nada lo mueve' }, 'Prisión oculta': { fuera: true, nota: 'Encerrado en un semiplano' },
+      Gema: { fuera: true, nota: 'Mide 1 pulgada y está dentro de una gema indestructible' }, Sueño: { condiciones: ['Inconsciente'], nota: 'Nada lo despierta' },
+    },
+    queda: 'Di qué lo liberará: el Máster tiene que aceptarlo. También lo acaba Dispel Magic con un espacio de nivel 9',
+  },
+  symbol: { tiradas: [], salva: null, conjuro: { tipo: 'utilidad', objetivos: { tipo: 'yo', base: 1 }, duracion: { tipo: 'indefinida' } }, queda: 'Di qué lo activa. Cuando pase, usa su botón; al acabar, quita el efecto' },
+  'antipathy/sympathy': { tiradas: [], salva: null, conjuro: { tipo: 'utilidad', objetivos: { tipo: 'yo', base: 1 } }, queda: 'Di a qué o a quién va y a qué tipo de criatura afecta; cuando una se acerque, usa su botón' },
   'compelled duel': { falla: { contra: { desventajaOtros: true }, nota: 'Desventaja al atacar a otros; no se aleja más de 30 pies de quien le retó' }, queda: 'Acaba si atacas a otro o si un aliado tuyo le daña' },
   compulsion: {
     2014: { falla: { repite: FIN, nota: 'En su turno se mueve en la dirección que digas' }, queda: 'Con tu acción adicional eliges hacia dónde se mueven' },
@@ -746,7 +760,7 @@ TABLA['summon lesser demons'] = trae('Son hostiles a todos, también a ti');
 TABLA['infernal calling'] = trae('Si no quiere cumplir una orden: tu Carisma (Engaño, Intimidación o Persuasión) contra su Perspicacia');
 
 /** Las de lo que deja hacer un conjuro ya lanzado, cuando no es lo del propio conjuro (accionesActivas.ts, `regla`). */
-const DE_ACCIONES: Record<string, ReglaConjuro> = {
+const DE_ACCIONES: Record<string, Entrada> = {
   // El golpe del tentáculo (companeros.ts), no un conjuro
   'Tentacle of the Deeps': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },
   'mordisco de la víbora': { impacta: [{ condiciones: ['Envenenado', 'Incapacitado'], dura: 'inicio-tuyo' }] },
@@ -756,6 +770,20 @@ const DE_ACCIONES: Record<string, ReglaConjuro> = {
   'ceguera de luna': { falla: { condiciones: ['Cegado'], dura: 'fin-tuyo' } },
   'destello del aura': { falla: { condiciones: ['Cegado'] } },
   'destello breve del aura': { falla: { condiciones: ['Cegado'], dura: 'fin-suyo' } },
+  // Symbol: lo que hace el glifo al activarse
+  'glifo: Muerte': {},
+  'glifo: Discordia': { falla: { mods: [DESV_ATAQUE, DESV_PRUEBAS], dura: 60, nota: 'Discute con todos: no puede comunicarse' } },
+  'glifo: Miedo': { falla: { condiciones: ['Asustado'], dura: 60, nota: 'En cada turno se aleja al menos 30 pies del glifo' } },
+  'glifo: Desesperanza': { falla: { dura: 60, nota: 'No puede atacar ni dañar a nadie con conjuros o rasgos' } },
+  'glifo: Locura': { falla: { dura: 60, nota: 'No puede usar acciones ni entender a nadie; el Máster mueve su ficha' } },
+  'glifo: Dolor': { falla: { condiciones: ['Incapacitado'], dura: 60 } },
+  'glifo: Sueño': { falla: { condiciones: ['Inconsciente'], dura: 600, alDano: 'acaba', nota: 'Otro puede gastar su acción en despertarle' } },
+  'glifo: Aturdimiento': { falla: { condiciones: ['Aturdido'], dura: 60 } },
+  'aura: Antipatía': { falla: { condiciones: ['Asustado'], nota: 'Se aleja del objetivo todo lo que pueda; lejos de él, repite la salvación al final de su turno' } },
+  'aura: Simpatía': {
+    2014: { falla: { nota: 'Va hacia el objetivo y no se aleja; lejos de él, repite la salvación al final de su turno' } },
+    2024: { falla: { condiciones: ['Hechizado'], nota: 'Va hacia el objetivo y no se aleja; lejos de él, repite la salvación al final de su turno' } },
+  },
   'agarre de bigby': { falla: { ...cond('Agarrado'), escape: true } },
   'empujon de bigby': { empuje: { pies: 25 } },
   'estallido de arma sagrada': { falla: { condiciones: ['Cegado'], dura: 60, repite: FIN } },
