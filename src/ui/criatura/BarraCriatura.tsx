@@ -9,6 +9,7 @@ import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'reac
 import type { Actor } from '../../domain/actor';
 import { actorDe } from '../../domain/actor';
 import { alrededorDe, areaDeAccion, type AreaAccion } from '../../domain/areaCriatura';
+import { comunesDeCriatura } from '../../domain/accionesComunes';
 import { queHaceLegendaria, type HaceLegendaria } from '../../domain/accionLegendaria';
 import { accionResoluble, conOtra, datosAccionCriatura, motivoNoPuede, type HabilidadConOtra } from '../../domain/ataqueCriatura';
 import type { DisposicionBarra } from '../../domain/barraMano';
@@ -76,6 +77,7 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
   const { estado } = useCofre();
   const avisar = useAvisar();
   const acc = useAccionesCriatura();
+  const comunes = useAccionesComunes(a);
   const menu = useMenuContextual();
   const objetivo = useObjetivo();
   const [eligiendo, setEligiendo] = useState<HabilidadCriatura | null>(null);
@@ -109,8 +111,8 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
     if (motivo) { avisar(motivo, true); return; }
     const d = datosAccionCriatura(c, h);
     if (!accionResoluble(d)) { usar(h, []); return; }
-    // Con un objetivo marcado en el tablero y una acción de un solo objetivo, va directa
-    if (d.objetivos === 1 && objetivo && objetivo !== i.id && actorDe(estado, objetivo)) { usar(h, [objetivo], modo); return; }
+    // Con un objetivo marcado en el tablero y una acción de un solo objetivo, va directa (lo que cura, no: el marcado suele ser un enemigo)
+    if (d.objetivos === 1 && !d.ayuda && objetivo && objetivo !== i.id && actorDe(estado, objetivo)) { usar(h, [objetivo], modo); return; }
     // Sin objetivo marcado: se elige en el mapa, como con las armas de un personaje. No queda marcado: la criatura
     // siguiente puede ir a por otro. Con varios objetivos (o sin ficha en el mapa), la lista de siempre
     const escenaId = estado.mesa?.activa;
@@ -120,7 +122,7 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
       const unico = d.ataque !== undefined && alc ? unicoEnemigoAlAlcance(estado, escenaId, i.id, alc, () => true) : null;
       if (unico) { usar(h, [unico], modo); return; }
       pedirObjetivo({
-        atacanteId: i.id, escenaId, texto: `${a.nombre} · ${h.nombre}: ¿a quién?`, elegir: (id) => usarVivo.current(h, [id], modo),
+        atacanteId: i.id, escenaId, texto: `${a.nombre} · ${h.nombre}: ¿a quién?`, elegir: (id) => usarVivo.current(h, [id], modo), ...(d.ayuda?.conmigo ? { conmigo: true } : {}),
         // Solo colorea a quién llega: el Máster puede elegir a cualquiera
         ...(alc ? { llega: (id: string) => !apuntarArma(estado, escenaId, i.id, id, alc)?.motivoNo } : {}),
       });
@@ -133,6 +135,16 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
   };
   /** Una casilla de su rejilla: la legendaria que remite a un conjuro, a otra acción o a una prueba hace eso; si hay varias, se elige. */
   const pulsarCasilla = (h: HabilidadCriatura, e?: MouseEvent) => {
+    // «The goblin takes the Disengage or Hide action» (2024): hace esa acción común, como adicional
+    const suyas = h.tipo === 'accion' ? comunesDeCriatura(h).flatMap((id) => comunes.find((x) => x.c.id === id) ?? []) : [];
+    if (i && suyas.length) {
+      const motivo = motivoNoPuede(estado, i, h);
+      if (motivo) { avisar(motivo, true); return; }
+      const comun = (x: ComunBarra) => { if (x.conAdicional) x.hacer(true); else avisar('Con luz brillante no puede esconderse así', true); };
+      if (suyas.length === 1 || !e) comun(suyas[0]);
+      else menu(e, [{ titulo: h.nombre ?? '' }, ...suyas.map((x) => ({ texto: x.c.nombre, onClick: () => comun(x) }))]);
+      return;
+    }
     const hace = c ? queHaceLegendaria(c, h) : [];
     if (!i || !hace.length) { pulsar(h); return; }
     const motivo = motivoNoPuede(estado, i, h);
@@ -167,7 +179,7 @@ function useUsoCriatura(a: Actor, alLanzar?: (h: HabilidadPj, conAccion: string)
       { texto: 'Elegir de la lista…', onClick: () => setEligiendo(h) },
     ]);
   };
-  return { i, c, pulsar, pulsarCasilla, opciones, dialogo, acc, avisar };
+  return { i, c, pulsar, pulsarCasilla, opciones, dialogo, acc, avisar, comunes };
 }
 
 /** La casilla de una acción de su ficha: si no puede, por qué; sus usos y, en una legendaria, lo que cuesta. */
@@ -194,9 +206,8 @@ function celdaAccion(estado: Estado, c: Criatura, i: Instancia, h: HabilidadCria
 export function ArmasCriatura({ a }: { a: Actor }) {
   const { estado } = useCofre();
   const info = useInfoHud();
-  const { i, c, pulsar, opciones, dialogo, avisar } = useUsoCriatura(a);
+  const { i, c, pulsar, opciones, dialogo, avisar, comunes } = useUsoCriatura(a);
   const [serie, setSerie] = useState(false);
-  const comunes = useAccionesComunes(a);
   if (!i || !c) return null;
   const { ataques, multi, huecos, enArmas } = repartoCriatura(c, comunes);
   const total = ataquesDeFicha(c), quedan = serieMultiataque(estado, i, hechosEnTurno(estado, i.id));
@@ -257,8 +268,7 @@ export function CentroCriatura({ a, d, onD }: { a: Actor; d: DisposicionBarra; o
   const { estado, anunciarConjuro } = useCofre();
   const menu = useMenuContextual();
   const [lanzando, setLanzando] = useState<{ h: HabilidadPj; conAccion?: string } | null>(null);
-  const { i, c, pulsarCasilla, opciones, dialogo, acc, avisar } = useUsoCriatura(a, (h, conAccion) => setLanzando({ h, conAccion }));
-  const comunes = useAccionesComunes(a);
+  const { i, c, pulsarCasilla, opciones, dialogo, acc, avisar, comunes } = useUsoCriatura(a, (h, conAccion) => setLanzando({ h, conAccion }));
   const [leyendo, setLeyendo] = useState<HabilidadPj | null>(null);
   const [taller, setTaller] = useState(false);
   const sombra = useMemo(() => (i && c?.lanzador ? conSombra(estado, i.id) : null), [estado, i, c?.lanzador]);
