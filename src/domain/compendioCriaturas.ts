@@ -10,7 +10,7 @@ import { conjurosNombrados, unaVezPorRonda } from './fichaCriatura';
 import type { Edicion } from './ediciones';
 import { velocidadesDeTexto } from './actor';
 import { norm } from './texto';
-import type { Caracteristica, Criatura, HabilidadPj } from './tipos';
+import type { Caracteristica, Criatura, HabilidadCriatura, HabilidadPj } from './tipos';
 import { rasgoDeEntrada, type EntradaConjuro } from './compendio';
 import { DESCRIPCION_MAX } from './registro';
 import { aplicarModificaciones, CLAVE_COMPANERO_REANIMADO } from './companeroReanimado';
@@ -252,6 +252,36 @@ export const claveEnBestiario = (e: Pick<EntradaCriatura, 'clave'>, l?: DatosLan
 export function fichaParaBestiario(e: EntradaCriatura, l?: DatosLanzamiento): FichaCompendio {
   const f = e.invocacion && l ? fichaInvocada(e, l) : structuredClone(e.ficha);
   return { ...f, libro: 'dm', acceso: 'ninguno', compendio: claveEnBestiario(e, e.invocacion ? l : undefined) };
+}
+
+// ── Poner al día la que ya está en el bestiario ─────────────────────
+// La del bestiario es una copia: si el compendio corrige un ataque, no le llega. Se compara acción por acción, por su nombre, y se
+// trae lo que falta o ha cambiado; lo demás (PV, CA, nombre, imagen, notas, botín y lo que le haya añadido el Máster) no se toca.
+
+const llano = (x: unknown): unknown => (Array.isArray(x) ? x.map(llano) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, llano(v)])) : x);
+const reglas = (h: HabilidadCriatura) => JSON.stringify(llano([h.descripcion ?? '', h.ataque, h.gasto, h.usosMax, h.recarga, h.gastoLegendario]));
+const parejaDe = (l: readonly HabilidadCriatura[], h: HabilidadCriatura) => l.find((x) => x.nombre === h.nombre && x.tipo === h.tipo);
+
+/** Las acciones y rasgos que el compendio tiene y ella no, y los que tiene distintos. Null si está al día. */
+export function atrasoDe(c: Pick<Criatura, 'habilidades'>, f: Pick<FichaCompendio, 'habilidades'>): { nuevas: string[]; cambian: string[] } | null {
+  const de = (h: HabilidadCriatura) => h.nombre ?? 'Sin nombre';
+  const nuevas = f.habilidades.filter((h) => !parejaDe(c.habilidades, h)).map(de), cambian = f.habilidades.filter((h) => { const ya = parejaDe(c.habilidades, h); return ya && reglas(ya) !== reglas(h); }).map(de);
+  return nuevas.length || cambian.length ? { nuevas, cambian } : null;
+}
+
+/** Su ficha con esas acciones del compendio. Las suyas conservan su id, su icono y su sitio; las nuevas van tras la que llevan delante en el libro. */
+export function puestaAlDia(c: Criatura, f: FichaCompendio): Criatura {
+  const l = c.habilidades.map((h) => { const suya = parejaDe(f.habilidades, h); return suya && reglas(suya) !== reglas(h) ? { ...suya, id: h.id, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}) } : h; });
+  const ids = new Set(l.map((h) => h.id));
+  f.habilidades.forEach((h, k) => {
+    if (parejaDe(l, h)) return;
+    const delante = f.habilidades.slice(0, k).reverse().map((x) => l.findIndex((y) => y.nombre === x.nombre && y.tipo === x.tipo)).find((x) => x >= 0) ?? -1;
+    let id = h.id;
+    for (let n = 2; ids.has(id); n++) id = `${h.id}-${n}`;
+    ids.add(id);
+    l.splice(delante + 1, 0, { ...h, id });
+  });
+  return { ...c, habilidades: l, ...(f.ataquesPorAccion ? { ataquesPorAccion: f.ataquesPorAccion } : {}), ...(f.multiataque ? { multiataque: f.multiataque } : {}) };
 }
 
 // ── Invocaciones ────────────────────────────────────────────────────

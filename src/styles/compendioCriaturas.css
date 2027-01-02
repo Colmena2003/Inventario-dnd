@@ -34,6 +34,9 @@
 .comp-cr-num b { font: 600 16px 'Alegreya', Georgia, serif; color: var(--t-f1dfb0); }
 .comp-cr-auto { color: var(--texto-3); font: 13px var(--f-datos); text-align: right; }
 .comp-cr-ya { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font: 14px var(--f-datos); padding: 0 8px; }
+.comp-cr-atraso { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid rgba(201, 162, 75, .45); background: rgba(201, 162, 75, .08); font: 15px var(--f-datos); }
+.comp-cr-atraso p { margin: 0; }
+.comp-cr-atraso .btn { flex: none; }
 .comp-cr-mas { width: 100%; justify-content: center; margin-top: 6px; }
 
 .comp-cr-ficha { min-height: 0; display: flex; flex-direction: column; gap: 10px; }

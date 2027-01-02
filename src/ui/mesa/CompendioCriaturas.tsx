@@ -6,8 +6,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { valorDesafio } from '../../domain/bestiario';
 import {
-  cargarCompendioCriaturas, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, yaEnBestiario,
-  type DatosLanzamiento, type EntradaCriatura, type FiltroCompendio,
+  atrasoDe, cargarCompendioCriaturas, fichaInvocada, filtrarCompendio, fichaParaBestiario, limiteForma, nivelesInvocacion, puestaAlDia, yaEnBestiario,
+  type DatosLanzamiento, type EntradaCriatura, type FichaCompendio, type FiltroCompendio,
 } from '../../domain/compendioCriaturas';
 import { CLAVE_COMPANERO_REANIMADO, modificacionesDe } from '../../domain/companeroReanimado';
 import { hoja } from '../../domain/hoja';
@@ -65,7 +65,12 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
     ...(etiqueta ? { etiqueta } : {}), ...(forma ? { forma: { edicion: edForma, nivel: forma.nivel, luna: forma.luna } } : {}),
   };
   const clave = JSON.stringify(filtro);
-  const visibles = useMemo(() => (lista ? filtrarCompendio(lista, filtro) : []), [lista, clave]); // `clave` resume el filtro entero
+  // Las del bestiario que se guardaron antes de un arreglo del compendio
+  const atrasadas = useMemo(() => (lista ?? []).filter((e) => { const c = e.invocacion ? undefined : yaEnBestiario(estado.bestiario, e); return !!c && !!atrasoDe(c, e.ficha); }), [lista, estado.bestiario]);
+  const [soloAtrasadas, setSoloAtrasadas] = useState(false);
+  const verAtrasadas = soloAtrasadas && atrasadas.length > 0;
+  const filtradas = useMemo(() => (lista ? filtrarCompendio(lista, filtro) : []), [lista, clave]); // `clave` resume el filtro entero
+  const visibles = verAtrasadas ? atrasadas : filtradas;
   useEffect(() => setCuantas(TANDA), [clave]);
   const origenes = useMemo(() => [...new Set((lista ?? []).flatMap((e) => e.etiquetas ?? []).filter((t) => !OCULTAS.has(t)))]
     .sort((a, b) => (NOMBRE_ORIGEN[a] ?? a).localeCompare(NOMBRE_ORIGEN[b] ?? b, 'en')), [lista]);
@@ -79,6 +84,11 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
     const r = guardarCriatura(f);
     if (!r.ok) { avisar(r.motivo, true); return; }
     avisar(`${f.nombre} (${e.edicion}) añadida a tu bestiario: arrástrala al tablero desde la pestaña Criaturas`);
+  };
+
+  const ponerAlDia = (c: Criatura, f: FichaCompendio) => {
+    const r = guardarCriatura(puestaAlDia(c, f), c.id);
+    avisar(r.ok ? `${c.nombre} está al día con el compendio` : r.motivo, !r.ok);
   };
 
   return (
@@ -126,6 +136,12 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
         </div>
       </header>
 
+      {atrasadas.length > 0 && (
+        <div className="comp-cr-atraso" role="status">
+          <p>{atrasadas.length === 1 ? <><b>{atrasadas[0].ficha.nombre}</b>, de tu bestiario, no coincide</> : <><b>{atrasadas.length}</b> criaturas de tu bestiario no coinciden</>} con el compendio: se {atrasadas.length === 1 ? 'guardó' : 'guardaron'} antes de un arreglo o {atrasadas.length === 1 ? 'la' : 'las'} cambiaste tú.</p>
+          <button type="button" className="btn sec peq" aria-pressed={verAtrasadas} onClick={() => { setSoloAtrasadas(!verAtrasadas); if (!verAtrasadas) setVer(atrasadas[0].clave); }}>{verAtrasadas ? 'Ver todas' : atrasadas.length === 1 ? 'Verla' : 'Ver cuáles'}</button>
+        </div>
+      )}
       <div className="comp-cr-cuerpo">
         {error ? <div className="bib-vacia"><h2>{error}</h2><p>Comprueba la conexión.</p><button type="button" className="btn sec" onClick={pedir}>Reintentar</button></div>
           : !lista ? <div className="bib-vacia"><h2>Abriendo el compendio…</h2></div>
@@ -143,7 +159,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
                 </ul>
               )}
         <aside className="comp-cr-ficha" aria-label="Ficha">
-          {viendo ? <PanelFicha key={viendo.clave} e={viendo} onAnadir={anadir} />
+          {viendo ? <PanelFicha key={viendo.clave} e={viendo} onAnadir={anadir} onPonerAlDia={ponerAlDia} />
             : <div className="bib-vacia"><h2>Elige una criatura</h2><p>Verás su ficha con todo lo que hará sola en la mesa: ataques, salvaciones, defensas y pasivas.</p></div>}
         </aside>
       </div>
@@ -155,7 +171,7 @@ export function CompendioCriaturas({ busqueda }: { busqueda: string }) {
  * La ficha a la derecha, con «Añadir». Una invocación pide antes quién la trae (sus números salen de su hoja: ataque y
  * CD de conjuros, competencia, el modificador que suma y su nivel de clase) y, si es de un conjuro, a qué nivel.
  */
-function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: EntradaCriatura, l?: DatosLanzamiento) => void }) {
+function PanelFicha({ e, onAnadir, onPonerAlDia }: { e: EntradaCriatura; onAnadir: (e: EntradaCriatura, l?: DatosLanzamiento) => void; onPonerAlDia: (c: Criatura, f: FichaCompendio) => void }) {
   const { estado } = useCofre();
   const inv = e.invocacion;
   // Quien puede traerla: los personajes con magia (las de conjuro) o con esa clase (las de clase), con sus números
@@ -179,6 +195,7 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
     : undefined;
   const ficha = inv && lanz ? fichaInvocada(e, lanz) : e.ficha;
   const ya = yaEnBestiario(estado.bestiario, e, lanz);
+  const atraso = ya ? atrasoDe(ya, ficha) : null;
   const numero = (k: keyof typeof mano, etiqueta: string, min: number, max: number) => (
     <label>{etiqueta}<EntradaNumero min={min} max={max} value={mano[k]} onChange={(ev) => setMano({ ...mano, [k]: Math.max(min, Math.min(max, Number(ev.target.value) || min)) })} /></label>
   );
@@ -191,6 +208,12 @@ function PanelFicha({ e, onAnadir }: { e: EntradaCriatura; onAnadir: (e: Entrada
           ? <span className="comp-cr-ya"><Icono d={UI.check} size={16} />Ya está en tu bestiario</span>
           : <button type="button" className="btn pri" onClick={() => onAnadir(e, lanz)}><Icono d={UI.mas} size={18} />Añadir a mi bestiario</button>}
       </div>
+      {ya && atraso && (
+        <div className="comp-cr-atraso" role="status">
+          <p>La tuya no coincide con el compendio: se guardó antes de un arreglo o la cambiaste tú.{atraso.nuevas.length > 0 && <> Le falta: <b>{atraso.nuevas.join(', ')}</b>.</>}{atraso.cambian.length > 0 && <> Ha cambiado: <b>{atraso.cambian.join(', ')}</b>.</>}</p>
+          <button type="button" className="btn sec peq" title="Trae esas acciones del compendio. No toca sus PV, su CA, su nombre, su imagen, tus notas ni lo que le hayas añadido" onClick={() => onPonerAlDia(ya, ficha)}>Poner al día</button>
+        </div>
+      )}
       {inv && (
         <div className="comp-cr-invoca" aria-label="Quién la trae">
           <span className="comp-cr-invoca-t">{inv.conjuro ? `${inv.conjuro}: sus números dependen del conjuro y de quien lo lanza` : `Compañero de ${inv.clase}: sus números dependen de su nivel y de su ficha`}</span>
