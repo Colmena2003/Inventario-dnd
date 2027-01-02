@@ -38,6 +38,7 @@ export function describirMod(m: Modificador): string {
     const n = Math.abs(v);
     return `${n === 1 ? 'Una' : n} ${n === 1 ? que[0] : que[1]} ${v >= 0 ? 'más' : 'menos'} por turno`;
   }
+  if (m.objetivo === 'minimoD20') return m.texto?.trim() || `El d20 no baja de ${v}`;
   if (m.fijar) return `${nombre} ${v}${u}`;
   const sin = [m.sinArmadura ? 'armadura' : '', m.sinEscudo ? 'escudo' : ''].filter(Boolean).join(' ni ');
   return `${conSigno(v)}${u} ${nombre}${sin ? ` (sin ${sin})` : ''}`;

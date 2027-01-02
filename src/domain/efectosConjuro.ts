@@ -151,6 +151,10 @@ const uno = (objetivo: ObjetivoMod): Modificador => ({ objetivo, valor: 1 });
 const n = (objetivo: ObjetivoMod, valor: number): Modificador => ({ objetivo, valor });
 const menosDado = (objetivo: ObjetivoMod, dado: string): Modificador => ({ objetivo, dado: `-${dado}` });
 
+/** «It also subtracts 1d8 from all its damage rolls»: una criatura, en todo; un personaje, en sus armas, y el resto a mano. */
+const restaDano = (dado: string, d: Deja) => ({ objetivo }: ContextoDeja): Deja => ({
+  ...d, mods: [...(d.mods ?? []), menosDado('dano', dado)], ...(objetivo.tipo === 'personaje' ? { nota: `En el daño de sus conjuros y rasgos, el ${dado} se resta a mano` } : {}),
+});
 const MITAD = uno('velocidadMitad');
 const PARADO = uno('velocidadCero');
 const SIN_REACCION = n('reacciones', SIN_RECURSO);
@@ -337,14 +341,14 @@ const TABLA: Record<string, Entrada> = {
   "simbul's synostodweomer": { conjuro: aliados("Simbul's Synostodweomer", 3600, 1, [nota('Al lanzar un conjuro con espacio puede gastar tantos dados de golpe como el nivel para curarse')]), queda: null },
   'spirit lantern': solo('Spirit Lantern', 600, [nota('Cuando muere un enemigo a 60 pies, la linterna guarda un fragmento de su alma')]),
   'soul cage': solo('Soul Cage', 28800, [nota('Un alma, hasta seis usos: robar vida, una pregunta, ventaja en tu próxima tirada o ver por ella')]),
-  "syluné's viper": solo("Syluné's Viper", 3600, [nota('Trepa a su velocidad. Acaba al quedarse sin los PV temporales')], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: "Syluné's Viper", duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [nota('Trepa a su velocidad. Acaba al quedarse sin los PV temporales')], pvTemporales: { fijo: 15, escala: { suma: 5 } } } } }),
+  "syluné's viper": solo("Syluné's Viper", 3600, [{ objetivo: 'vel:trepar', texto: 'caminar' }, nota('Acaba al quedarse sin los PV temporales')], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: { nombre: "Syluné's Viper", duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'vel:trepar', texto: 'caminar' }, nota('Acaba al quedarse sin los PV temporales')], pvTemporales: { fijo: 15, escala: { suma: 5 } } } } }),
   "tasha's otherworldly guise": { conjuro: { tipo: 'mejora' }, queda: 'Puedes atacar con armas con tu característica de conjuros, y dos veces con la acción de Atacar' },
   "tenser's transformation": solo("Tenser's Transformation", 600, [], { queda: 'No puedes lanzar conjuros y atacas dos veces con la acción de Atacar. Al acabar, CON CD 15 o un nivel de agotamiento', conjuro: { tipo: 'mejora', objetivos: { tipo: 'yo', base: 1 }, efecto: {
     nombre: "Tenser's Transformation", duracion: { tipo: 'tiempo', segundos: 600 }, pvTemporales: { fijo: 50 },
     modificadores: [{ objetivo: 'ventaja', texto: 'ataques con armas', aplicaA: ['ataque:cac', 'ataque:dist'] }, { objetivo: 'danoExtra', texto: '2d12 fuerza' }, { objetivo: 'compSalv', texto: 'fue' }, { objetivo: 'compSalv', texto: 'con' }],
   } } }),
   'tether essence': { falla: { nota: 'Unidos: el daño y la curación de uno los recibe también el otro' }, conjuro: { objetivos: { tipo: 'enemigo', base: 2 } }, queda: 'Si uno de los dos la supera, no pasa nada. A 30 pies uno de otro, salvan con desventaja' },
-  'warding wind': solo('Warding Wind', 600, [nota('A 10 pies: ensordece, terreno difícil para los demás y desventaja a los ataques a distancia que lo crucen')]),
+  'warding wind': solo('Warding Wind', 600, [nota('Los ataques a distancia con arma contra ti tienen desventaja desde más de 10 pies'), desv('ataques a distancia con arma', 'ataque:dist'), nota('A 10 pies: ensordece y es terreno difícil para los demás')]),
   'watery sphere': { falla: { condiciones: ['Apresado'], repite: FIN }, queda: 'Con tu acción mueves la esfera 30 pies, y a quien lleve dentro' },
   whirlwind: {
     falla: ({ objetivo }) => (cabe(objetivo, 3) ? { luego: { car: 'fue', deja: { condiciones: ['Apresado'], zafar: ['fue', 'des'], nota: 'Dentro del remolino: sube 5 pies al empezar su turno y va con él' } } } : null),
@@ -483,7 +487,7 @@ const TABLA: Record<string, Entrada> = {
   'delayed blast fireball': { tiradas: [dano('12d6', 'fuego')], queda: 'Suma 1d6 por cada turno tuyo que hayas esperado antes de que estalle' },
   "dragon's breath": solo("Dragon's Breath", 60, [], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 1 }, alcancePies: { tipo: 'toque' }, efecto: { nombre: "Dragon's Breath", duracion: { tipo: 'tiempo', segundos: 60 }, modificadores: [nota('Con su acción exhala un cono de 15 pies ({elegido})')] } } }),
   'divine smite': { 2024: { tiradas: [dano('2d8', 'radiante')], queda: 'A un infernal o a un muerto viviente, 1d8 más' } },
-  'draconic transformation': solo('Draconic Transformation', 60, [n('vel:volar', 60), nota('Visión ciega a 30 pies')], { queda: 'Al lanzarlo también puedes exhalar: usa su botón' }),
+  'draconic transformation': solo('Draconic Transformation', 60, [{ objetivo: 'vel:volar', valor: 60, fijar: true }, { objetivo: 'sentido:ciega', valor: 30, fijar: true }], { queda: 'Al lanzarlo también puedes exhalar: usa su botón' }),
   enervation: {
     2014: { tiradas: [dano('4d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, queda: null },
     2024: { tiradas: [dano('6d8', 'necrótico')], salva: { car: 'des', exito: MITAD_DANO }, falla: { nota: 'Drenado: recibe daño cada vez que se repite' }, conjuro: { porNivel: '1d8' }, queda: null },
@@ -503,7 +507,15 @@ const TABLA: Record<string, Entrada> = {
   'holy weapon': solo('Holy Weapon', 3600, [{ objetivo: 'danoExtra', texto: '2d8 radiante' }], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 1 }, efecto: { nombre: 'Holy Weapon', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'danoExtra', texto: '2d8 radiante' }] } } }),
   'investiture of flame': solo('Investiture of Flame', 600, [defensa('inmunidad', 'fuego'), defensa('resistencia', 'frío'), nota('Quien se acerca a 5 pies o acaba ahí su turno recibe 1d10 de fuego')], { queda: 'El 1d10 de fuego a quien se acerque, a mano' }),
   'investiture of ice': solo('Investiture of Ice', 600, [defensa('inmunidad', 'frío'), defensa('resistencia', 'fuego'), nota('El suelo a 10 pies es difícil para los demás')]),
-  'investiture of wind': solo('Investiture of Wind', 600, [n('vel:volar', 60), nota('Los ataques a distancia con arma contra ti tienen desventaja')]),
+  glibness: { conjuro: { efecto: { nombre: 'Glibness', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [
+    { objetivo: 'minimoD20', valor: 15, aplicaA: ['prueba:car'], texto: 'Tus pruebas de Carisma sacan al menos 15 en el d20' }, nota('La magia no descubre tus mentiras'),
+  ] } } },
+  // En 2014 es para una criatura, con el espacio que sea; en 2024 ya no triplica el salto
+  jump: { 2014: { conjuro: { objetivos: { tipo: 'aliado', base: 1 } } }, 2024: { conjuro: { efecto: { nombre: 'Jump', duracion: { tipo: 'tiempo', segundos: 60 }, modificadores: [nota('Una vez en cada turno suyo, salta hasta 30 pies gastando 10 de movimiento')] } } } },
+  "songal's elemental suffusion": { conjuro: { efecto: { nombre: "Songal's Elemental Suffusion", duracion: { tipo: 'tiempo', segundos: 60 }, modificadores: [
+    { objetivo: 'resistencia', texto: '{elegido}' }, { objetivo: 'vel:volar', valor: 30, fijar: true }, nota('Puede flotar'),
+  ] } } },
+  'investiture of wind': solo('Investiture of Wind', 600, [{ objetivo: 'vel:volar', valor: 60, fijar: true }, nota('Los ataques a distancia con arma contra ti tienen desventaja')]),
   "jim's magic missile": { tiradas: [ATAQUE, dano('2d4', 'fuerza')], queda: 'Con un crítico, 5d4 en lugar de doblar los dados' },
   'produce flame': { 2024: solo('Produce Flame', 600, [nota('Llama en la mano: con tu acción la lanzas a 60 pies')]) },
   'spiritual weapon': { conjuro: { duracion: { tipo: 'tiempo', segundos: 60 } } },
@@ -563,7 +575,7 @@ const TABLA: Record<string, Entrada> = {
   frostbite: { falla: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'fin-suyo' }, queda: null },
   geas: { falla: hechizado({ nota: '5d10 psíquico, una vez al día, si hace lo contrario de lo que le has ordenado' }), queda: null },
   'grasping vine': { 2014: { empuje: { pies: 20, atraer: true }, queda: null }, 2024: { impacta: [{ ...cond('Agarrado'), escape: true }] } },
-  'grave ground': { dificil: 'enemigos', falla: { dura: 'fin-suyo', nota: 'Resta 1d6 a su daño' }, queda: 'Resta tú el 1d6 a su daño' },
+  'grave ground': { dificil: 'enemigos', falla: restaDano('1d6', { dura: 'fin-suyo' }), queda: null },
   'guiding bolt': { impacta: [{ contra: { ventaja: true, deTodos: true, unaVez: true }, dura: 'fin-tuyo', nota: 'El siguiente ataque contra él tiene ventaja' }], queda: null },
   gust: { empuje: { pies: 5 }, queda: null },
   'gust of wind': { empuje: { pies: 15 }, queda: 'Acercarse a ti dentro de la línea cuesta el doble' },
@@ -653,8 +665,8 @@ const TABLA: Record<string, Entrada> = {
   'ray of enfeeblement': {
     2014: { impacta: [{ repite: { car: 'con', cuando: 'fin' }, nota: 'Hace la mitad de daño con armas que usen Fuerza' }], queda: 'Aplica la mitad de su daño con armas de Fuerza' },
     2024: {
-      falla: { mods: [desv('pruebas de Fuerza', 'prueba:fue', 'hab:atletismo'), desv('salvaciones de Fuerza', 'salv:fue'), desv('ataques con Fuerza', 'ataque:cac:fue')], repite: FIN, nota: 'Resta 1d8 a su daño' },
-      supera: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'inicio-tuyo' }, queda: 'Resta tú el 1d8 a su daño',
+      falla: restaDano('1d8', { mods: [desv('pruebas de Fuerza', 'prueba:fue', 'hab:atletismo'), desv('salvaciones de Fuerza', 'salv:fue'), desv('ataques con Fuerza', 'ataque:cac:fue')], repite: FIN }),
+      supera: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'inicio-tuyo' }, queda: null,
     },
   },
   'ray of frost': { impacta: [{ mods: [n('velocidad', -10)], dura: 'inicio-tuyo' }], queda: null },

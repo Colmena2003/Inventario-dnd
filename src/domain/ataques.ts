@@ -91,11 +91,23 @@ export const extrasCondicionales = (a: AtaqueArma) => a.extras.filter((x) => x.c
 /** Para juntar los componentes del mismo tipo: «Relámpago» y «relampago» son el mismo. */
 const claveTipo = (t?: string) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+const sumarResta = (c: { seleccion: Seleccion; modificador: number }, restan: NonNullable<Valor['dados']>) => {
+  const r = conDadosDe(c.seleccion, { dados: restan });
+  return { seleccion: r.seleccion, modificador: c.modificador + r.modificador };
+};
 const sumarSeleccion = (a: Seleccion, b: Seleccion): Seleccion => {
   const r: Seleccion = { ...a };
   for (const [t, n] of Object.entries(b) as [keyof Seleccion, number][]) r[t] = (r[t] ?? 0) + n;
   return r;
 };
+
+/** Los dados que un efecto le quita al daño («-1d8» de Ray of Enfeeblement), que no se doblan en un crítico. */
+export const dadosQueRestan = (dados: Valor['dados']): NonNullable<Valor['dados']> => (dados ?? []).filter((x) => /^\s*[-−]/.test(x.dado));
+/** Reducir y su poción: «this can't reduce the damage below 1» (los dos manuales). Los demás pueden dejarlo en 0. */
+export const minimoConResta = (restan: readonly { origen: string }[]) => (restan.length && restan.every((x) => /reducir/i.test(x.origen)) ? 1 : 0);
+
+/** «1d8+3−1d4»: el daño tal como se enseña, con lo que le quita un efecto. */
+export const danoConResta = (a: Pick<AtaqueArma, 'dano' | 'danoMod'>): string => a.dano + dadosQueRestan(a.danoMod.dados).map((x) => `−${x.dado.replace(/^\s*[-−]/, '')}`).join('');
 
 /**
  * Dados de daño del arma más los extra sin condición (y los condicionales que se pidan). Cada tipo de daño es un
@@ -121,8 +133,7 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     if (mismo) { mismo.seleccion = sumarSeleccion(mismo.seleccion, f.seleccion); mismo.modificador += f.modificador; }
     else comps.push({ tipo: x.tipo, seleccion: { ...f.seleccion }, modificador: f.modificador, ...(x.origen ? { origen: x.origen.slice(0, 80) } : {}) });
   }
-  const conDados = totalDados(enMesa) > 0;
-  const critico = !!opciones.critico && conDados;
+  const critico = !!opciones.critico && totalDados(enMesa) > 0;
   // [5e] El crítico dobla los dados de cada componente (también los extra); el crítico propio del arma («dados
   // propios») solo cambia los del arma, como antes
   let fueraCrit = 0;
@@ -137,17 +148,21 @@ export function tiradaDano(a: AtaqueArma, opciones: { critico?: boolean; condici
     if (c.principal) for (const x of a.critExtra ?? []) { const e = parsearFormula(x.dado, CASEROS); if (e) seleccion = sumarSeleccion(seleccion, e.seleccion); }
     return { ...c, ...d, seleccion };
   });
+  const restan = dadosQueRestan(a.danoMod.dados);
+  const principal = doblados.findIndex((c) => c.principal);
+  if (restan.length) doblados[principal] = { ...doblados[principal], ...sumarResta(doblados[principal], restan) };
   // Lo que no cabe en la mesa (20 dados) pasa al modificador de su componente como media: no se pierde nada
   const ajuste = ajustarAMesa(doblados);
   const finales = ajuste.comps;
   const fuera = ajuste.fuera + fueraCrit;
   const seleccion = finales.reduce<Seleccion>((s, c) => sumarSeleccion(s, c.seleccion), {});
   const modificador = finales.reduce((s, c) => s + c.modificador, 0);
+  const conDados = totalDados(seleccion) > 0;
   const tipo = a.tipo ? ` ${a.tipo}` : '';
   const partes: ParteTirada[] = finales.map(({ principal: _p, ...c }) => c);
   return {
     // [5e] El daño no baja de 0: 1d4−3 con un 1 hace 0, no −2
-    seleccion, modificador: conDados ? modificador : Math.max(0, modificador), minimo: 0,
+    seleccion, modificador: conDados ? modificador : Math.max(0, modificador), minimo: partes.length > 1 ? 0 : minimoConResta(restan),
     motivo: `${a.objeto.nombre} · daño${tipo}${critico ? ' (crítico)' : ''}${fuera ? ` · ${fuera} ${fuera === 1 ? 'dado' : 'dados'} como media` : ''}`,
     ...(critico ? { danoCritico: true } : {}),
     ...(partes.length > 1 && conDados ? { partes } : {}),

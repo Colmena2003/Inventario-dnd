@@ -33,7 +33,7 @@ import { azar, CASEROS, crearTirada, ESTILO_DM, estiloDe, parsearFormula, QUIEN_
 import { describirEfecto } from './describir';
 import { edicionDe, edicionDeActor, edicionPj } from './ediciones';
 import { escenaDe } from './escenas';
-import { conAjusteD20, conVentaja, sumar, valor } from './efectos';
+import { conAjusteD20, conVentaja, curaAlMaximo, sumar, valor } from './efectos';
 import { suerteMediano } from './pasivasClase';
 import { efectosDeTarjeta, efectosParaTarjeta } from './efectosAtaque';
 import { faseDano, formulaConMod, mecanicaDe, prepararTiradaHab, siguienteAtaque, tiradasDe, type BonosConjuro } from './habilidades';
@@ -327,7 +327,7 @@ function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: Habil
   const alc = alcanceConDotes(e.personajes.find((p) => p.id === lanzadorId), edicionDeActor(e, lanzadorId), h, alcanceDe(h.conjuro, h.descripcion));
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
   const ap = apuntarArma(e, escenaDe(e, lanzadorId)?.id ?? e.mesa?.activa, lanzadorId, objetivoId, cac ? { cuerpo: alc.pies ?? 5 } : { normal: alc.pies ?? Infinity }, undefined, true);
-  return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId }), cobertura: 0 };
+  return ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ...(ap.ayuda ? { ayuda: ap.ayuda } : {}), cobertura: bonoCobertura(ap.cobertura) } : { ...contraObjetivo(e, objetivoId, { cac, atacante: lanzadorId, conjuro: true }), cobertura: 0 };
 }
 
 export interface EleccionLanzamiento {
@@ -618,7 +618,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const salv = h.salvacion;
   const inspira = el.inspiracion && !activa ? inspiracionAlLanzar(p, h) : null;
   let cura = 0;
-  // Círculo de mortalidad: lo que curarían los dados con su máximo, para quien esté a 0 PV
+  // Lo que curarían los dados con su máximo: para quien esté a 0 PV (Círculo de la mortalidad) o lleve Beacon of Hope
   let curaMaxima = 0;
   const pendientes: string[] = c.pendiente ? [c.pendiente] : [];
   for (const t of tiradas) {
@@ -634,7 +634,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     tiradasTarjeta.push({ tipo: t.tipo, ...(t.etiqueta ? { etiqueta: t.etiqueta } : {}), tirada });
     if (t.tipo === 'curacion') {
       cura += total(tirada);
-      curaMaxima += maximo || !curaPasiva?.maximizarCaidos ? total(tirada) : total(crearTirada({ ...quien, ...prep }, (caras: number) => caras));
+      curaMaxima += maximo ? total(tirada) : total(crearTirada({ ...quien, ...prep }, (caras: number) => caras));
     }
   }
 
@@ -701,7 +701,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       plan.dados.push(tirada);
       tiradasTarjeta.push({ tipo: 'otra', etiqueta: `Inspiración, a ${nombreDe(id)}`, tirada });
       plan.inspiracion = inspira.efectoId;
-      return total(tirada);
+      const q = actorDe(e, id);
+      return q && curaAlMaximo(q) ? inspira.caras : total(tirada);
     };
     for (const id of destinatarios) {
       const actor = actorDe(e, id);
@@ -709,7 +710,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const q = e.personajes.find((x) => x.id === id);
       if (c.curaFija?.soloCaidos && actor.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
       if (q && !c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
-      const n = (curaPasiva?.maximizarCaidos && actor.pvActual <= 0 ? curaMaxima : cura) + inspirar(id);
+      const n = ((curaPasiva?.maximizarCaidos && actor.pvActual <= 0) || curaAlMaximo({ efectos: actor.efectos }) ? curaMaxima : cura) + inspirar(id);
       plan.curas.push({ personajeId: id, n, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = q ? hoja(e, q).pvMax.total : actor.pvMax;
       anotarCambio(id, `PV ${actor.pvActual} → ${Math.max(actor.pvActual, Math.min(max, actor.pvActual + n))}`);

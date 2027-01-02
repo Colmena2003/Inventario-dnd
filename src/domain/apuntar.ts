@@ -172,8 +172,11 @@ const TIPOS_NOTA: [RegExp, TipoCriatura][] = [
   [/aberraciones/, 'aberracion'], [/celestiales/, 'celestial'], [/elementales/, 'elemental'], [/feericos/, 'feerico'], [/infernales/, 'infernal'], [/muertos vivientes/, 'muerto viviente'],
 ];
 /** ¿Dice esa nota que a quien la lleva se le ataca con desventaja, y le toca a ese atacante? */
-function protegeDe(e: Estado, texto: string, atacante: string | undefined): boolean {
+function protegeDe(e: Estado, texto: string, atacante: string | undefined, o?: { cac: boolean; pies?: number; conjuro?: boolean }): boolean {
   const n = norm(texto);
+  // Investiture of Wind, Warding Wind (XGE): solo los ataques a distancia con arma; con «desde mas de 10 pies», los que cruzan el viento
+  const dist = /^los ataques a distancia con arma contra (?:el|ella|ti) tienen desventaja(?: desde mas de (\d+) pies)?/.exec(n);
+  if (dist) return !!o && !o.cac && !o.conjuro && !(dist[1] && o.pies !== undefined && o.pies <= Number(dist[1]));
   if (/^(?:le|te) atacan con desventaja|^los ataques contra (?:el|ella|ti) tienen desventaja/.test(n)) return true;
   if (!atacante || !/(?:le|te) atacan con desventaja/.test(n) || /^invisible/.test(n)) return false;
   const tipos = TIPOS_NOTA.flatMap(([re, t]) => (re.test(n) ? [t] : []));
@@ -185,7 +188,7 @@ function protegeDe(e: Estado, texto: string, atacante: string | undefined): bool
  * [5e] Lo que da el objetivo a quien le ataca, sea quien sea y con lo que sea: sus condiciones y si está esquivando.
  * `atacante`: quién ataca, por si un aliado le ayuda, está agarrado por otro o no se ven (con la visión de la escena). `pies`: a cuántos está; sin saberlo, derribado se mira por si el ataque es cuerpo a cuerpo, y nada es crítico solo.
  */
-export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string; escenaId?: string }): Contra {
+export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean; pies?: number; atacante?: string; escenaId?: string; conjuro?: boolean }): Contra {
   const r: Contra = { vent: [], desv: [], autoCrit: false };
   let critico = false;
   const a = actorDe(e, objetivoId);
@@ -204,7 +207,7 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   if (esquiva(e, objetivoId)) r.desv.push(`${a.nombre}: esquivando`);
   if (escondido(e, objetivoId)) r.desv.push(`${a.nombre}: no se le ve`);
   // Lo que hace que le ataquen con desventaja (Blur, Foresight, el aura de vorágine) o solo a ciertos tipos (Protection from Evil and Good)
-  for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante))) r.desv.push(ef.nombre);
+  for (const ef of a.efectos) if (ef.modificadores.some((m) => m.objetivo === 'nota' && protegeDe(e, m.texto ?? '', o.atacante, o))) r.desv.push(ef.nombre);
   const pj = e.personajes.find((p) => p.id === objetivoId);
   // Cloak of Displacement: hasta que recibe daño; no si no puede moverse
   const capa = pj && !['incapacitado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado', 'apresado', 'agarrado'].some((c) => ids.has(c as IdCondicion)) && !a.efectos.some((ef) => ef.id === idApagada(pj.id)) ? activosDe(e, pj.id).find(esDesplazamiento) : undefined;
@@ -393,7 +396,7 @@ function apuntarDesde(e: Estado, escenaId: string | undefined, atacanteId: strin
   }
   if (forma === 'distancia' && tiro.cobertura && cobertura !== 'total') cobertura = 0;
   if (!motivoNo && cobertura === 'total') motivoNo = 'Tiene cobertura total: no hay línea hasta él';
-  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId, escenaId });
+  const contra = contraObjetivo(e, objetivoId, { cac: forma === 'cuerpo', pies, atacante: atacanteId, escenaId, conjuro });
   motivos.push(...contra.desv);
   const modo = combinarModos(contra.vent.length ? 'ventaja' : undefined, motivos.length ? 'desventaja' : undefined);
   return { pies, forma, ...(modo ? { modo } : {}), motivos, vent: contra.vent, ...(contra.autoCrit ? { autoCrit: true as const } : {}), ...(contra.ayuda ? { ayuda: contra.ayuda } : {}), cobertura, ...(motivoNo ? { motivoNo } : {}) };

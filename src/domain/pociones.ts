@@ -67,7 +67,7 @@ const TABLA: Record<string, Entrada> = {
   'potion of invisibility': { ...efecto('Invisible', HORA), condicion: 'Invisible' },
   'potion of greater invisibility': { ...efecto('Invisible (atacar no la rompe)', HORA), condicion: 'Invisible' },
   'potion of growth': { 2014: { ...agrandar(HORA), horas: '1d4' }, 2024: agrandar(10 * MIN) },
-  'potion of diminution': { ...efecto('Reducir', HORA, { objetivo: 'desventaja', texto: 'pruebas y salvaciones de Fuerza', aplicaA: ['salv:fue', 'prueba:fue'] }, nota('Una categoría más pequeño; sus armas hacen 1d4 menos de daño (mínimo 1)')), horas: '1d4' },
+  'potion of diminution': { ...efecto('Reducir', HORA, { objetivo: 'desventaja', texto: 'pruebas y salvaciones de Fuerza', aplicaA: ['salv:fue', 'prueba:fue'] }, { objetivo: 'dano:cac', dado: '-1d4' }, { objetivo: 'dano:dist', dado: '-1d4' }, nota('Una categoría más pequeño')), horas: '1d4' },
   'potion of gaseous form': efecto('Gaseous Form', HORA, { objetivo: 'ventaja', texto: 'salvaciones de FUE, DES y CON', aplicaA: FISICAS }, nota('Vuela a 10 pies; no puede atacar, lanzar ni hablar. Se acaba antes con una acción adicional'), nota('Resistencia al daño contundente, perforante y cortante (en 2014, solo al no mágico)')),
   'potion of comprehension': efecto('Comprender idiomas', HORA, nota('Entiendes cualquier idioma hablado y lo escrito que tocas')),
   'potion of clairvoyance': efecto('Clairvoyance', 10 * MIN, nota('Un sensor invisible a hasta 1 milla: ves u oyes a través de él')),

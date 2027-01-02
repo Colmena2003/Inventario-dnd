@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 138 del repaso: conjuros que solo dejaban una nota
+
+- **Glibness**: `minimoD20` con `aplicaA` vale solo para esa característica y sus habilidades (`hoja.ts`).
+- **Beacon of Hope**: `curaAlMaximo` (`efectos.ts`) en conjuros, rasgos y objetos.
+- **Dados que restan al daño**: un modificador de `dano`, `dano:cac` o `dano:dist` con `dado: '-1d4'`. Lo tiran `tiradaDano` (`ataques.ts`) y `tirarDanos` (`ataqueCriatura.ts`) después de doblar el crítico. Con Reducir el daño no baja de 1. `partes` admite ya dados que restan (`dados.ts`).
+- **Daño de más en criaturas**: el `danoExtra` de un efecto va en su texto y `ataqueCriatura.ts` solo miraba `dado`. Agrandar no les sumaba nada.
+- **Viento**: `protegeDe` (`apuntar.ts`) distingue arma a distancia, conjuro y cuerpo a cuerpo.
+- A mano: el dado de Ray of Enfeeblement en el daño de conjuros y rasgos de un **personaje** (lo dice su efecto), y la mitad de daño de su versión de 2014. Prueba: `notasQueAplican.test.ts`.
+
 ### 2027-01-03 · Ronda 137 del repaso: pedir con herramientas y rasgos que solo eran texto
 - «Pedir una tirada» tiene Herramienta: propone su característica y cada uno la tira con su competencia y su pericia (`QueTirada` de tipo `herramienta`).
 - **Alter Self** solo dejaba notas: la adaptación acuática da ahora velocidad de nado y las armas naturales cambian el golpe desarmado (1d6 del tipo

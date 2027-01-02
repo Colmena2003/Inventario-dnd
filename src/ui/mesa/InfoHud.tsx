@@ -15,6 +15,7 @@ import { formulaLanzada, nivelDeLanzar } from '../../domain/conjuros';
 import { describirMod, nombrePropiedad } from '../../domain/describir';
 import { textoEnPies } from '../../domain/distancias';
 import { costeObjeto, type EstadoRecurso, type RecursoTurno } from '../../domain/economia';
+import { danoConResta, dadosQueRestan } from '../../domain/ataques';
 import { formulaConMod, tipoAccion, tiradasDe, type BonosConjuro } from '../../domain/habilidades';
 import type { AtaqueArma } from '../../domain/hoja';
 import { rangoFormula } from '../../domain/insignias';
@@ -394,7 +395,7 @@ export function fichaHabilidad(h: HabilidadPj, bonos: BonosConjuro, o: { agotado
 /** Un arma equipada (o el golpe desarmado, o un arma natural de un rasgo). */
 export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaInfo {
   const r = rangoFormula(a.dano);
-  const partes: { formula: string; tipo?: string }[] = [{ formula: espaciada(a.dano), ...(a.tipo ? { tipo: a.tipo } : {}) }];
+  const partes: { formula: string; tipo?: string }[] = [{ formula: espaciada(danoConResta(a)), ...(a.tipo ? { tipo: a.tipo } : {}) }];
   let min = r?.min ?? 0, max = r?.max ?? 0;
   for (const x of a.extras) {
     if (x.condicion) continue;
@@ -402,6 +403,10 @@ export function fichaArma(a: AtaqueArma, o?: Objeto, icono?: ReactNode): FichaIn
     if (!rx) continue;
     min += rx.min; max += rx.max;
     partes.push({ formula: x.dado, ...(x.tipo ? { tipo: x.tipo } : {}) });
+  }
+  for (const x of dadosQueRestan(a.danoMod.dados)) {
+    const rx = rangoFormula(x.dado.replace(/^\s*[-−]/, ''));
+    if (rx) { min = Math.max(0, min - rx.max); max = Math.max(0, max - rx.min); }
   }
   const props: PropInfo[] = [
     { glifo: 'tiradaAtaque', texto: `Tirada de ataque (${a.bono.total >= 0 ? '+' : ''}${a.bono.total})` },

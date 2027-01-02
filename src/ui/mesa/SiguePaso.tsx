@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { actorDe } from '../../domain/actor';
 import type { Aplicacion } from '../../domain/aplicar';
-import { tiradaDano } from '../../domain/ataques';
+import { danoConResta, tiradaDano } from '../../domain/ataques';
 import { estiloDe, formula, QUIEN_DM, total } from '../../domain/dados';
 import { tirarEfecto } from '../../domain/efectosAtaque';
 import { alternarExtra, extrasOfrecidos } from '../../domain/furtivo';
@@ -127,7 +127,7 @@ export function TarjetaPaso({ x, onQuitar, alSalir }: { x: Paso; onQuitar: (clav
     const extras = ref ? extrasOfrecidos(estado, ref.a, { atacanteId: ref.p.id, objetivoId: x.ataque.objetivos?.[0], modo: x.ataque.tirada.modo }) : [];
     const van = extras.filter((y) => suma.includes(y.i)).map((y) => y.i);
     const conExtras = ref && van.length ? tiradaDano(conMarcas(estado, ref.p.id, ref.a, x.ataque.objetivos?.[0]), { condicionales: van }) : null;
-    const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? ref.a.dano : formulaSiguiente(estado, conUnaVez(estado, x.id, sig!), false);
+    const dados = conExtras ? formula(conExtras.seleccion, conExtras.modificador).replace(/\s+/g, '') : ref ? danoConResta(ref.a) : formulaSiguiente(estado, conUnaVez(estado, x.id, sig!), false);
     const tirar = () => { if (ref ? arma.danar(ref.p, ref.a, { critico: x.critico, respondeA: x.id, ...(van.length ? { condicionales: van } : {}) }) : tirarSiguiente(x.ataque, x.critico)) setTirando(true); };
     return (
       <Tarjeta titulo={x.critico ? '¡Crítico!' : quien ? `Das a ${quien}` : 'Impacta'} que={nombre} onQuitar={quitar}>

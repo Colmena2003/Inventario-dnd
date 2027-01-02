@@ -23,6 +23,8 @@ export const carasDe = (t: TipoDado) => Number(t.replace('-', '').slice(1));
  */
 export const queResta = (t: TipoDado): TipoDado => `-${t}` as TipoDado;
 const resta = (t: string) => t.startsWith('-');
+/** El tipo de un dado ya tirado tal como va en la selección: el que resta lleva su valor en negativo. */
+const deSeleccion = (d: { tipo: TipoDado; valor: number }): TipoDado => (d.valor < 0 ? queResta(d.tipo) : d.tipo);
 export const esEstandar = (t: string): t is DadoEstandar => (TIPOS_DADO as readonly string[]).includes(t);
 const esTipoDado = (t: unknown): t is TipoDado =>
   typeof t === 'string' && /^d[1-9]\d*$/.test(t) && carasDe(t as TipoDado) >= MIN_CARAS && carasDe(t as TipoDado) <= MAX_CARAS;
@@ -205,7 +207,7 @@ export function partesDe(t: Pick<Tirada, 'dados' | 'minimo' | 'partes'>): ParteR
     const dados: { tipo: TipoDado; valor: number }[] = [];
     for (const [tipo, n] of Object.entries(p.seleccion) as [TipoDado, number][]) {
       let quedan = n;
-      t.dados.forEach((d, i) => { if (quedan > 0 && d.tipo === tipo && !usados.has(i)) { usados.add(i); dados.push(d); quedan--; } });
+      t.dados.forEach((d, i) => { if (quedan > 0 && deSeleccion(d) === tipo && !usados.has(i)) { usados.add(i); dados.push(d); quedan--; } });
     }
     const suma = dados.reduce((s, d) => s + d.valor, 0) + p.modificador;
     return { ...(p.tipo ? { tipo: p.tipo } : {}), ...(p.origen ? { origen: p.origen } : {}), dados, modificador: p.modificador, total: t.minimo == null ? suma : Math.max(t.minimo, suma) };
@@ -221,7 +223,7 @@ export function parteDeCadaDado(t: Pick<Tirada, 'dados' | 'partes'>): (number | 
   t.partes?.forEach((p, k) => {
     for (const [tipo, n] of Object.entries(p.seleccion) as [TipoDado, number][]) {
       let quedan = n;
-      t.dados.forEach((d, i) => { if (quedan > 0 && d.tipo === tipo && r[i] === null) { r[i] = k; quedan--; } });
+      t.dados.forEach((d, i) => { if (quedan > 0 && deSeleccion(d) === tipo && r[i] === null) { r[i] = k; quedan--; } });
     }
   });
   return r;
@@ -240,13 +242,13 @@ export function partesValidas(t: Pick<Tirada, 'dados' | 'modificador' | 'partes'
     if (p.origen !== undefined && (typeof p.origen !== 'string' || p.origen.length > 80)) return false;
     if (!Number.isInteger(p.modificador) || Math.abs(p.modificador) > MAX_MODIFICADOR) return false;
     for (const [tipo, n] of Object.entries(p.seleccion)) {
-      if (!esTipoDado(tipo) || !Number.isInteger(n) || (n as number) < 0) return false;
+      if (!esTipoDado(tipo.replace(/^-/, '')) || !Number.isInteger(n) || (n as number) < 0) return false;
       cuenta[tipo] = (cuenta[tipo] ?? 0) + (n as number);
     }
     mod += p.modificador;
   }
   const enDados: Record<string, number> = {};
-  for (const d of t.dados) enDados[d.tipo] = (enDados[d.tipo] ?? 0) + 1;
+  for (const d of t.dados) enDados[deSeleccion(d)] = (enDados[deSeleccion(d)] ?? 0) + 1;
   const claves = new Set([...Object.keys(cuenta), ...Object.keys(enDados)]);
   return mod === t.modificador && [...claves].every((k) => (cuenta[k] ?? 0) === (enDados[k] ?? 0));
 }
@@ -275,7 +277,7 @@ export function criticoDe(t: Pick<Tirada, 'dados' | 'modo' | 'critMin' | 'sinCri
 /** «2d6 + 1d20 + 3» a partir de los dados ya tirados. Con ventaja o desventaja, el d20 de más no cuenta en la fórmula. */
 export function formulaDe(t: Pick<Tirada, 'dados' | 'modificador'> & { modo?: Modo }) {
   const s: Seleccion = {};
-  for (const d of t.dados) { const k = d.valor < 0 ? queResta(d.tipo) : d.tipo; s[k] = (s[k] ?? 0) + 1; }
+  for (const d of t.dados) { const k = deSeleccion(d); s[k] = (s[k] ?? 0) + 1; }
   if (t.modo && (s.d20 ?? 0) >= 2) s.d20 = s.d20! - 1;
   return formula(s, t.modificador);
 }
@@ -487,7 +489,11 @@ export function cambiarEstiloDados<E extends { personajes: Personaje[] }>(e: E, 
 
 /** Mínimo, máximo y media de unos dados con su modificador. */
 export function rango(s: Seleccion, modificador = 0) {
-  const n = totalDados(s);
-  const max = tiposDe(s).reduce((m, t) => m + (s[t] ?? 0) * carasDe(t), 0);
-  return { min: n + modificador, max: max + modificador, media: (n + max) / 2 + modificador };
+  let min = 0, max = 0;
+  for (const t of tiposDe(s)) {
+    const n = s[t] ?? 0, caras = n * carasDe(t);
+    // Los que restan van al revés: lo peor que pueden salir es su máximo
+    if (resta(t)) { min -= caras; max -= n; } else { min += n; max += caras; }
+  }
+  return { min: min + modificador, max: max + modificador, media: (min + max) / 2 + modificador };
 }

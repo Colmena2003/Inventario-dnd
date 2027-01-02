@@ -316,7 +316,13 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   // Suerte del mediano: repite los 1 del d20 (pruebas, salvaciones y ataques)
   const suerte = suerteMediano(p);
   // Trance of Order: el d20 no baja de 10 en ninguna tirada; Indomitable Might: en las de Fuerza, ni el total de su Fuerza
-  const minimo = mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  const minimo = mods.find((x) => x.objetivo === 'minimoD20' && x.valor && !x.aplicaA);
+  // Glibness, solo en las de Carisma: «when you make a Charisma check, you can replace the number you roll with a 15»
+  const minimoDe = (k: Caracteristica) => mods.find((x) => x.objetivo === 'minimoD20' && x.valor && x.aplicaA?.includes(`prueba:${k}`));
+  const conMinimoDe = (v: Valor, k: Caracteristica): Valor => {
+    const m = minimoDe(k);
+    return m && m.valor! > (v.ajusteD20?.minimo ?? 0) ? conAjusteD20(v, { minimo: m.valor!, origen: m.origen }) : v;
+  };
   const conMinimo = (v: Valor): Valor => (minimo ? conAjusteD20(v, { minimo: Math.max(minimo.valor!, v.ajusteD20?.minimo ?? 0), origen: minimo.origen }) : v);
   const indomable = fuerzaIndomable(p, edicion);
   const conFuerza = (v: Valor): Valor => (indomable ? conAjusteD20(v, { minimo: Math.min(20, Math.max(1, car.fue.total - v.total)), origen: indomable.origen }) : v);
@@ -448,14 +454,14 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     const deRasgo = minimoHabilidad(p, k);
     if (deRasgo && deRasgo.valor > (v.ajusteD20?.minimo ?? 0)) v = conAjusteD20(v, { minimo: deRasgo.valor, origen: deRasgo.origen });
     if (c === 'fue') v = conFuerza(v);
-    return [k, { ...conMinimo(v), competente, pericia: esPericia, car: c }];
+    return [k, { ...conMinimoDe(conMinimo(v), c), competente, pericia: esPericia, car: c }];
   })) as Hoja['habilidades'];
 
   const pruebas = Object.fromEntries(CARS.map((k) => {
     const media = mitadCompetencia(p, edicion, prof, { car: k, habilidad: false });
     const v = valor(mod[k], ABREV_CAR[k]);
     const r = desvPrueba(k, aplicar(media ? sumar(v, media.origen, media.valor) : v, mods, ['pruebas:todas', `prueba:${k}`]));
-    return [k, conMinimo(dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : k === 'fue' ? conFuerza(r) : r)];
+    return [k, conMinimoDe(conMinimo(dragon && (k === 'int' || k === 'sab') ? conAjusteD20(r, DRAGON) : k === 'fue' ? conFuerza(r) : r), k)];
   })) as Hoja['pruebas'];
 
   // [5e] Pasiva = 10 + la habilidad; ventaja +5 y desventaja −5
@@ -566,7 +572,7 @@ function conEstado(h: BaseAtaque, v: Valor, car?: Caracteristica): Valor {
   if (h.condiciones.penD20) bono = sumar(bono, `Agotamiento ${h.condiciones.agotamiento}`, -h.condiciones.penD20);
   const suerte = suerteMediano(h.p);
   if (suerte) bono = conAjusteD20(bono, suerte);
-  const minimo = h.mods.find((x) => x.objetivo === 'minimoD20' && x.valor);
+  const minimo = h.mods.find((x) => x.objetivo === 'minimoD20' && x.valor && !x.aplicaA);
   if (minimo) bono = conAjusteD20(bono, { minimo: minimo.valor!, origen: minimo.origen });
   return bono;
 }
@@ -590,6 +596,8 @@ const extrasActivos = (h: BaseAtaque, distancia: boolean, objetoId?: string) => 
   return { dado: dadoX, tipo: tipo.join(' ') || undefined, origen: x.origen, ...(x.condicion ? { condicion: x.condicion } : {}) };
 });
 
+/** «Reducir: −1d4 al daño»: se tira y se resta al tirar el daño (ataques.ts). */
+const notasResta = (danoMod: Valor) => (danoMod.dados ?? []).filter((x) => x.dado.startsWith('-')).map((x) => `${x.origen}: −${x.dado.slice(1)} al daño`);
 const deRasgo = (h: BaseAtaque, g: Golpe) => extrasDeRasgo(h.p, h.edicion, (k) => h.mod[k], g);
 
 /**
@@ -618,7 +626,7 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   // [2024] Tavern Brawler: «you can reroll the die if it rolls a 1»
   const camorrista = h.edicion === '2024' && !fijo ? doteDe(h.p, /^tavern brawler$/) : undefined;
   const elfica = precisionElfica(h.p, car);
-  const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas];
+  const notas = [...(r.origen ? [`Dado: ${r.origen}`] : []), ...r.notas, ...notasResta(danoMod)];
   // [5e 2024] El golpe desarmado también puede agarrar o empujar
   if (h.edicion === '2024') notas.push(`También agarra o empuja: salvación CD ${8 + h.mod[car] + h.competencia.total}`);
   return {
@@ -907,6 +915,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const elfica = precisionElfica(h.p, car);
   if (elfica) notas.push(`${elfica}: con ventaja, tres d20`);
   const n = danoMod.total;
+  notas.push(...notasResta(danoMod));
   // [2014] Crítico brutal y Ataques salvajes: solo en los ataques cuerpo a cuerpo
   const critExtra = [...(distancia ? [] : critExtraArma(h.p, h.edicion, dado)), ...critPerforante(h.p, o.tipoDano, dado)];
   for (const x of critExtra) notas.push(`${x.origen}: +${x.dado} en crítico`);

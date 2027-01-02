@@ -14,7 +14,7 @@ import { reglasMesaDe, segundosDescanso } from './reglasMesa';
 import { norm } from './texto';
 import { cambiarCondicionesActor, claveCondicion } from './actor';
 import { conTurno } from './duracionTurno';
-import { activosDe } from './efectos';
+import { activosDe, curaAlMaximo } from './efectos';
 import { DESPLAZAMIENTO, esDesplazamiento, idApagada } from './pasivasObjeto';
 import { pocionDe, type ReglaPocion } from './pociones';
 import { edicionPj } from './ediciones';
@@ -130,7 +130,7 @@ export function prepararUso(e: Estado, objetoId: string, personajeId?: string, r
   // Los dados del objeto, o los que diga el texto de sus efectos
   const curaTexto = o.tiradaUso ? null : RE_CURA.exec(texto);
   const cura = o.tiradaUso ? o.tiradaUso.efecto === 'curacion' : pocion?.dados?.tipo === 'curacion' || !!curaTexto;
-  const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? (pocion ? pocion.dados?.formula ?? pocion.horas ?? '' : texto), rng);
+  const t = tirarExpr(o.tiradaUso?.formula ?? curaTexto?.[1] ?? (pocion ? pocion.dados?.formula ?? pocion.horas ?? '' : texto), cura && curaAlMaximo(q) ? () => 1 - Number.EPSILON : rng);
   if (t) { plan.tirada = t.tirada; if (t.dados) plan.dados = t.dados; }
   if (cura) {
     // [5e] Una poción no levanta a un muerto (tres fallos o daño masivo): se avisa en vez de gastarla en balde

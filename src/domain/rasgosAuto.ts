@@ -6,7 +6,7 @@
 // sobre el estado que haya al guardar. Lo que cae sobre enemigos (Castigo divino, Ataque furtivo) deja los dados y la
 // CD en la tarjeta y lo aplica la mesa.
 
-import { modsHabilidades } from './efectos';
+import { curaAlMaximo, modsHabilidades } from './efectos';
 import { igualDatos } from './igual';
 import { recetaCasera } from './recetaCasera';
 import { modsDeCar, rasgoAlDia } from './rasgosCaseros';
@@ -905,7 +905,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (formula && fijo == null) {
     const prep = prepararTiradaHab(h, { tipo: tipoDados, formula: vecesTabla > 1 ? formula.replace(/^\d+/, '1') : formula, ...(etiqueta ? { etiqueta } : {}), ...(r.id === 'curacion' && tiradasDe(h)[0]?.modConjuros ? { modConjuros: true } : {}) }, bonos, { critico: !!el.critico && !!r.critico, mesa: reglasMesaDe(e).critico });
     if (!prep) return { ok: false, motivo: `${h.nombre}: la tirada «${formula}» no se entiende` };
-    const una = () => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep }, generar);
+    const una = () => crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prep }, tipoDados === 'curacion' && curaAlMaximo(objetivo) ? (caras: number) => caras : generar);
     tirada = una();
     while (otrasTabla.length < vecesTabla - 1) otrasTabla.push(una());
   }
@@ -975,7 +975,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const curado = r.cura && el.objetivoId ? e.personajes.find((x) => x.id === el.objetivoId) : undefined;
   if (curado && estaMuerto(curado)) return { ok: false, motivo: `${primerNombre(curado.nombre)} ha muerto: una curación normal no le hace efecto` };
   const prepCura = curado && prepararTiradaHab(h, { tipo: 'curacion', formula: r.cura! }, bonos);
-  const tiradaCura = prepCura ? crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prepCura }, generar) : undefined;
+  const tiradaCura = prepCura ? crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...prepCura }, curado && curaAlMaximo(curado) ? (caras: number) => caras : generar) : undefined;
   const curaA = curado && tiradaCura ? { id: curado.id, n: Math.max(0, total(tiradaCura)) } : undefined;
   const trasCura = curaA && cambiarPv(e, curaA.id, curaA.n);
   const curados = curaDados ? cantidad : r.reserva ? puntos : 0;
