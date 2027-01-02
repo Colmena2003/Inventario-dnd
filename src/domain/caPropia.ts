@@ -11,7 +11,7 @@ const SUBE = /\b(?:gains?|gaining) a \+(\d+) bonus to (?:its )?AC\b|\bits AC inc
 /** El efecto que se pone la criatura con esa acción, o null si no le sube la CA. */
 export function caPropia(h: Pick<HabilidadCriatura, 'tipo' | 'nombre' | 'descripcion' | 'ataque'>): PlantillaEfecto | null {
   const texto = h.descripcion ?? '', n = SUBE.exec(texto);
-  // Una reacción protege a otro (Protection) o va contra un golpe concreto (Parry): esas son de proteger.ts
+  // Una reacción protege a otro (la del Shield Guardian) o va contra un golpe concreto (Parry): esas son de proteger.ts
   if (!n || h.tipo === 'rasgo' || h.tipo === 'reaccion' || h.ataque?.tirada) return null;
   const caparazon = /\buntil it emerges\b/i.test(texto), otro = /\bor (?:another|one) creature\b/i.test(texto);
   return {
