@@ -208,6 +208,28 @@ describe('Castigo divino', () => {
   });
 });
 
+describe.each(['2014', '2024'] as const)('Eldritch Smite (%s): «an extra 1d8 force damage… plus another 1d8 per level of the spell slot… Prone if it is Huge or smaller»', (ed) => {
+  const bicho = (tamano: string) => ({ ...conRasgo(ed, 'Brujo', 9, 'Eldritch Smite'), bestiario: [{ id: 'c', nombre: 'Coloso', tamano, pv: 200, habilidades: [], botin: [], creada: 1, actualizada: 1 }],
+    instancias: [{ id: 'i', criaturaId: 'c', nombre: 'Coloso', numero: 1, pvActual: 200, pvMax: 200, condiciones: [], creada: 1 }] }) as unknown as Estado;
+  const el = { opcion: 'derribar', criaturas: ['i'] };
+  it('gasta un espacio de pacto de nivel 5: 6d8, el doble si es crítico', () => {
+    const { estado, plan } = usar(bicho('mediano'), el);
+    expect(plan.formula).toBe('6d8 fuerza');
+    expect(pj(estado, otro.id).pactoUsados).toBe(1);
+    expect(estado.instancias![0].pvActual).toBeLessThan(200);
+    expect(estado.instancias![0].condiciones).toContain('Derribado');
+    expect(formula(bicho('mediano'), { ...el, critico: true })).toBe('6d8 fuerza (crítico: dados dobles)');
+  });
+  it('a un Gargantuesco no lo tira, y «Solo el daño» a nadie', () => {
+    expect(usar(bicho('gargantuesco'), el).estado.instancias![0].condiciones).toEqual([]);
+    expect(usar(bicho('mediano'), { ...el, opcion: 'dano' }).estado.instancias![0].condiciones).toEqual([]);
+  });
+  it('un espacio que no es de pacto no vale', () => {
+    const e = conPj(bicho('mediano'), otro.id, (p) => ({ ...p, clases: [{ clase: 'Mago', nivel: 9 }] }));
+    expect(prepararRasgo(e, eleccion(el)).ok).toBe(false);
+  });
+});
+
 describe('Inspiración bárdica', () => {
   const nombre = 'Inspiración bárdica';
   const conCar = { car: 16 };
