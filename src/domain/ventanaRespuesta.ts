@@ -10,14 +10,14 @@
 // Lo que se guarda en la tarjeta (`TarjetaLanzamiento.espera`) son los números ya tirados de cada objetivo, separados
 // en lo que solo pasa si impacta y lo demás, para que cada respuesta los rehaga sin volver a tirar. Todo es puro.
 
-import { actorDe, ajustarDano, danarActor, tipoDano } from './actor';
+import { actorDe, ajustarDano, curarActor, danarActor, tipoDano } from './actor';
 import { ajustarTirada } from './ajustesTirada';
 import { atajosPara, gastarAtajo, type Atajo } from './atajosTirada';
 import { modoAutomatismo } from './automatismos';
 import { gastarEspacio, gastarPacto } from './conjuros';
 import { modoReaccion, nuncaReacciona } from './preferencias';
 import { efectoResiste } from './desviar';
-import { conProteccion, proteccionesDe, type IdProteccion, type Proteccion } from './proteger';
+import { conProteccion, curaDeProteccion, proteccionesDe, type IdProteccion, type Proteccion } from './proteger';
 import { anotar } from './registro';
 import { colchon, fijarGuarda, gastarDadosGuarda, pvGuarda } from './guardas';
 import { criticoDe, QUIEN_DM, total, type Tirada } from './dados';
@@ -66,7 +66,7 @@ export interface Desvio {
 export interface DetalleGolpe {
   actorId: string;
   /** La tirada de ataque contra él (sin ella, la acción no ataca: un aliento). */
-  ataque?: { total: number; nat: number | null; ca?: number; distancia: boolean };
+  ataque?: { total: number; nat: number | null; ca?: number; distancia: boolean; /** Es un ataque de conjuro, no de arma. */ conjuro?: true };
   /** Quién ataca. */
   atacanteId?: string;
   /** Quien ataca no puede quedar hechizado o no oye: en 2014, Cutting Words no le afecta. */
@@ -381,10 +381,13 @@ function responderProtegiendo(e: Estado, a: RespuestaVentana, entradaId: string,
   }
   const quien = primerNombre(e.personajes.find((p) => p.id === a.actorId)?.nombre ?? '');
   const linea = pr.umbral ? `${pr.nombre} (${valor} en 1d6): ${despues.impacta ? 'el golpe sigue' : 'falla'}` : pr.hace === 'falla' ? `${pr.nombre}: falla` : pr.hace === 'normal' ? `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}: deja de ser crítico, ${recibe(despues)} de daño en vez de ${recibe(antes)}` : `${pr.nombre}${a.actorId === pr.sobre ? '' : ` de ${quien}`}${valor ? ` (−${valor})` : ''}: ${recibe(despues)} de daño en vez de ${recibe(antes)}`;
+  // [TCE] Absorbing Tattoo: «you regain a number of hit points equal to half the damage you would have taken»
+  const cura = curaDeProteccion(pr, recibe(antes) - recibe(despues));
+  if (cura) r = curarActor(r, a.actorId, cura);
   // [XGE] Vengeful Ancestors: «the attacker takes an amount of force damage equal to the damage that your Spirit Shield prevents»
   const atacante = pr.id === 'espiritus' && rasgoDe(e.personajes.find((p) => p.id === a.actorId)!, /^vengeful ancestors$/) ? actorDe(e, w.atacanteId) : null;
   const devuelve = atacante ? ajustarDano(atacante, recibe(antes) - recibe(despues), 'fuerza', true).dano : 0;
-  const lineas = devuelve ? [linea, `Vengeful Ancestors: ${devuelve} de fuerza a ${atacante!.nombre}`] : [linea];
+  const lineas = cura ? [`${linea} y recupera ${cura} PV`] : devuelve ? [linea, `Vengeful Ancestors: ${devuelve} de fuerza a ${atacante!.nombre}`] : [linea];
   const objetivos = t.objetivos.map((o) => (o.personajeId === pr.sobre ? { ...o, cambios: [...o.cambios, ...lineas] } : o));
   const tarjeta: TarjetaLanzamiento = { ...t, objetivos, espera: { ...w, detalle, respuestas: { ...w.respuestas, [a.actorId]: 'protege' } } };
   r = a.entrada ? anotar(r, a.entrada) : r;

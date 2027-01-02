@@ -2,6 +2,7 @@
 // Shield, Protective Field, Projected Ward, Aura of the Guardian… Es una tabla leída del compendio en las dos ediciones: a
 // quién alcanza, a cuántos pies, qué hace y qué pide. Lo que gasta (sus usos, un dado de superioridad o psiónico) sale de la
 // receta del rasgo (rasgosAuto.ts); los dados los tira quien responde, en su navegador.
+// También las de los objetos mágicos que lleva puestos (`objeto` en la tabla): gastan los usos o las cargas del objeto.
 // Aquí también lo que hace fallar el golpe, le quita el crítico o lo desvía a otro (desviar.ts).
 // Las que cambian la tirada en vez del daño (Protección, Destello protector, Defensa gloriosa) son atajos: atajosTirada.ts.
 
@@ -16,6 +17,7 @@ import { espaciosDeObjetos } from './conjurosObjeto';
 import { escenaDe } from './escenas';
 import { fichaDeActor } from './fichas';
 import { guardaDados, pvGuarda } from './guardas';
+import { deIdHabilidadObjeto, habilidadesDeObjetos } from './habilidadesObjeto';
 import { hoja, type Hoja } from './hoja';
 import { reservaSuperioridad } from './maniobras';
 import { ESTE_TURNO, marcaUsado } from './piezasRasgo';
@@ -28,10 +30,11 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
-  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculados' | 'vinculo';
+  | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculados' | 'vinculo'
+  | 'proyectiles' | 'orbe' | 'emblema' | 'tatuaje' | 'sombra-tatuaje' | 'escapada' | 'paria' | 'reflejo';
 
-/** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. */
-type Hace = 'resta' | 'mitad' | 'resistencia' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
+/** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. `inmune`: nada de ese tipo. */
+type Hace = 'resta' | 'mitad' | 'resistencia' | 'inmune' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
 
 interface Ctx { e: Estado; p: Personaje; h: HabilidadPj; ed: Edicion; hj: Hoja; nivel: (clase: RegExp) => number }
 interface Def {
@@ -52,10 +55,18 @@ interface Def {
   sinReaccion?: true;
   /** Lo que resta: los dados que se tiran y lo fijo. */
   resta?: (x: Ctx) => { dados: string; fijo: number; minimo?: number } | null;
-  /** Solo contra un ataque que impacta; `cac`, solo cuerpo a cuerpo. */
-  ataque?: true | 'cac';
+  /** Solo contra un ataque que impacta; `cac`, solo cuerpo a cuerpo; `arma`, solo un arma a distancia. */
+  ataque?: true | 'cac' | 'arma';
   /** Solo estos tipos de daño. */
   tipos?: string[];
+  /** El tipo lo dice su texto: «When you take acid damage». */
+  tipoDelTexto?: true;
+  /** Es de un objeto mágico, no de la ficha. */
+  objeto?: true;
+  /** Cura la mitad del daño que quita. */
+  cura?: true;
+  /** Lo que queda a mano, para su botón. */
+  aMano?: string;
   /** Gasta un espacio de conjuro (el más bajo que le quede). */
   espacio?: true;
   /** Lo que hace falta además de tener el rasgo. */
@@ -129,6 +140,23 @@ const TABLA: Def[] = [
   { id: 'ilusoria', nombre: /^illusory self$/, a: 'mi', hace: 'falla', ataque: true },
   // [TCE] «The chosen creature becomes the target of the attack, using the same roll»: a quien protege no le da; el otro, a mano
   { id: 'nube', nombre: /^cloud rune$/, a: 'todos', pies: 30, hace: 'falla', ataque: true },
+  // Objetos mágicos
+  // [2014] «When a ranged weapon attack hits you… reduce the damage by 1d10 + your Dexterity modifier»; [2024] igual, y un arma arrojada
+  { id: 'proyectiles', nombre: /^gloves of missile snaring$/, objeto: true, a: 'mi', hace: 'resta', ataque: 'arma', resta: ({ hj }) => ({ dados: '1d10', fijo: hj.mod.des }) },
+  // [ERLW] «If you're holding the orb when you take fire damage, you can use your reaction to reduce the damage by 1d4»: uno por tipo
+  { id: 'orbe', nombre: /^orb of shielding\b/, objeto: true, a: 'mi', hace: 'resta', tipoDelTexto: true, resta: () => ({ dados: '1d4', fijo: 0 }) },
+  // [TCE] «When you or a creature you can see within 30 feet of you suffers a critical hit… turn the critical hit into a normal hit»
+  { id: 'emblema', nombre: /^guardian emblem$/, objeto: true, a: 'todos', pies: 30, hace: 'normal', ataque: true, si: (_, d) => !!d.normal },
+  // [TCE] Absorbing Tattoo: «gain immunity against that instance of the damage, and you regain a number of hit points equal to half the damage you would have taken»
+  { id: 'tatuaje', nombre: /^damage absorption$/, objeto: true, a: 'mi', hace: 'inmune', tipoDelTexto: true, cura: true },
+  // [TCE] Shadowfell Brand Tattoo: «become insubstantial for a moment, halving the damage you take»
+  { id: 'sombra-tatuaje', nombre: /^shadowy defense$/, objeto: true, a: 'mi', hace: 'mitad' },
+  // [BMT] Jester's Mask: «You take no damage and instead teleport… within 30 feet»: el salto, a mano
+  { id: 'escapada', nombre: /^marvelous escape$/, objeto: true, a: 'mi', hace: 'falla', ataque: true, aMano: 'muévete hasta 30 pies' },
+  // [EGW] «When a creature you can see within 5 feet of you takes damage, you can use your reaction to take that damage»
+  { id: 'paria', nombre: /^pariah's shield$/, objeto: true, a: 'aliado', pies: 5, hace: 'asume' },
+  // [CRCotN] Ruidium Shield: «choose another creature… That creature takes the psychic damage you would have taken»: el otro, a mano
+  { id: 'reflejo', nombre: /^psychic reflection$/, objeto: true, a: 'mi', hace: 'inmune', tipos: tipos('psíquico'), aMano: 'va a otro a 30 pies: aplícaselo' },
 ];
 
 const ensangrentado = (e: Estado, id: string) => { const a = actorDe(e, id); return !!a && a.pvActual <= a.pvMax / 2; };
@@ -160,14 +188,24 @@ export interface Proteccion {
   cd?: number;
   /** Se decide antes de saber si el ataque impacta. */
   ciega?: true;
+  /** Recupera la mitad del daño que quita. */
+  cura?: true;
+  aMano?: string;
 }
 
 /** El rasgo de la tabla que es esa habilidad, en esa edición (para la lista de preferencias). */
-export const proteccionDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): IdProteccion | undefined =>
+export const proteccionDeRasgo = (h: Pick<HabilidadPj, 'id' | 'nombre' | 'conjuro'>, ed: Edicion): IdProteccion | undefined =>
   definicion(h, ed)?.id;
 
-const definicion = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Def | undefined =>
-  (h.conjuro ? undefined : TABLA.find((d) => (!d.ed || d.ed === ed) && d.nombre.test(norm(h.nombre))));
+/** Las de un objeto solo las da el objeto, y las de un rasgo, la ficha: un poder que se llame igual no cuenta. */
+const definicion = (h: Pick<HabilidadPj, 'id' | 'nombre' | 'conjuro'>, ed: Edicion): Def | undefined =>
+  (h.conjuro ? undefined : TABLA.find((d) => !!d.objeto === !!deIdHabilidadObjeto(h.id) && (!d.ed || d.ed === ed) && d.nombre.test(norm(h.nombre))));
+
+/** «When you take acid damage», «acid or poison damage»: los tipos que dice su texto. */
+function tipoDelTexto(h: HabilidadPj): string[] | null {
+  const m = h.descripcion?.match(/\btake (\w+)(?: or (\w+))? damage\b/i);
+  return m ? m.slice(1).flatMap((x) => (x ? [tipoDano(x)!] : [])) : null;
+}
 
 /** Qué hace, en una línea: «Resta daño a un aliado a 5 pies». */
 export function textoProteccion(id: IdProteccion, ed: Edicion): string {
@@ -176,9 +214,9 @@ export function textoProteccion(id: IdProteccion, ed: Edicion): string {
   if (id === 'cortantes') return `Resta tu dado de Inspiración bárdica al ataque o al daño de una criatura a ${d.pies} pies`;
   if (id === 'maleficios') return `Tu maldito te golpea: con ${d.umbral} o más en 1d6, falla`;
   if (id === 'instintivo') return `${ed === '2014' ? 'Te atacan' : 'Te golpean'} a 30 pies: si falla su salvación de SAB, el ataque va contra otro. ${ed === '2014' ? 'Se decide antes de saber si acierta' : 'Una vez por descanso largo o tras lanzar un encantamiento'}`;
-  const que = { resta: 'Resta daño', mitad: 'La mitad del daño', resistencia: 'Resistencia al daño', asume: 'Recibes tú su daño', guarda: 'Tu escudo para el daño', falla: 'El ataque falla', normal: 'El crítico pasa a golpe normal', desvia: 'El ataque va contra otro' }[d.hace];
+  const que = { resta: 'Resta daño', mitad: 'La mitad del daño', resistencia: 'Resistencia al daño', inmune: d.cura ? 'No recibes el daño de su tipo y recuperas la mitad' : 'No recibes el daño', asume: 'Recibes tú su daño', guarda: 'Tu escudo para el daño', falla: 'El ataque falla', normal: 'El crítico pasa a golpe normal', desvia: 'El ataque va contra otro' }[d.hace];
   const quien = d.a === 'mi' ? 'cuando te golpean' : `${d.a === 'todos' ? 'a ti o a otro' : d.hace === 'asume' ? 'en lugar de un aliado' : 'a un aliado'}${d.pies ? ` a ${d.pies} pies` : ''}`;
-  return `${que} ${quien}${d.espacio ? '. Gasta tu espacio más bajo' : ''}`;
+  return `${que} ${quien}${d.espacio ? '. Gasta tu espacio más bajo' : ''}${d.aMano ? `; ${d.aMano}` : ''}`;
 }
 
 /** Lo que gasta un rasgo, según su receta; null si no le queda. */
@@ -222,13 +260,15 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
   const ed = edicionPj(e, p);
   let hj: Hoja | undefined;
   const golpe = d.impacta && !!d.ataque && d.impacto.some((x) => x.n > 0);
-  for (const h of sinRazaSeparada(p.habilidades ?? [])) {
+  for (const h of [...sinRazaSeparada(p.habilidades ?? []), ...habilidadesDeObjetos(e, p)]) {
     const def = definicion(h, ed);
     if (def?.sinReaccion ? p.efectos?.some((x) => x.nombre === marcaUsado(h.nombre, h.nombre)) : sinReaccion) continue;
     if (!def || (def.a === 'mi' && !mia) || (def.a === 'aliado' && mia) || r.some((x) => x.id === def.id)) continue;
     if (def.hace === 'desvia') { r.push(...desvios(e, p, h, def, ed, d)); continue; }
     if (!duele) continue;
-    if (def.ataque && (!golpe || (def.ataque === 'cac' && d.ataque!.distancia))) continue;
+    if (def.ataque && (!golpe || (def.ataque === 'cac' && d.ataque!.distancia) || (def.ataque === 'arma' && (!d.ataque!.distancia || d.ataque!.conjuro)))) continue;
+    const suTipo = def.tipoDelTexto ? tipoDelTexto(h) : def.tipos;
+    if (def.tipoDelTexto && !suTipo) continue;
     const x: Ctx = { e, p, h, ed, get hj() { return (hj ??= hoja(e, p)); }, nivel: (re) => clasesDeRegla(p).reduce((n, c) => (re.test(norm(c.clase)) ? n + c.nivel : n), 0) };
     // El cuerpo astral desvía desde el nivel 11, que es cuando da el rasgo; en 2014 el poder psiónico trae el campo dentro
     if (def.si && !def.si(x, d)) continue;
@@ -245,9 +285,9 @@ export function proteccionesDe(e: Estado, personajeId: string, d: DetalleGolpe):
     const q = def.id === 'cancion' ? { dados: undefined, fijo: 5 * espacio!.nivel } : def.resta?.(x);
     if (def.hace === 'resta' && !q) continue;
     const pr: Proteccion = {
-      id: def.id, nombre: h.nombre, sobre: d.actorId, hace: def.hace, uso: { personajeId: p.id, gastos, ...(def.sinReaccion ? unaVezPorTurno(e, p.id, h) : { reaccion: true as const }) },
+      id: def.id, nombre: (def.objeto && h.fuente?.nombre) || h.nombre, sobre: d.actorId, hace: def.hace, uso: { personajeId: p.id, gastos, ...(def.sinReaccion ? unaVezPorTurno(e, p.id, h) : { reaccion: true as const }) },
       ...(q ? { ...(q.dados ? { dados: def.id === 'tunica' ? `${espacio!.nivel}d6` : q.dados } : {}), fijo: q.fijo, ...('minimo' in q && q.minimo ? { minimo: q.minimo } : {}) } : {}),
-      ...(espacio ? { espacio } : {}), ...(def.tipos ? { tipos: def.tipos } : {}), ...(def.ataque ? { soloImpacto: true as const } : {}), ...(def.umbral ? { umbral: def.umbral } : {}),
+      ...(espacio ? { espacio } : {}), ...(suTipo ? { tipos: suTipo } : {}), ...(def.cura ? { cura: true as const } : {}), ...(def.aMano ? { aMano: def.aMano } : {}), ...(def.ataque ? { soloImpacto: true as const } : {}), ...(def.umbral ? { umbral: def.umbral } : {}),
     };
     // Solo si cambia algo: no se ofrece la resistencia a lo que ya resiste
     if (recibe(conProteccion(e, d, pr, pr.umbral ?? 1)) >= recibe(d)) continue;
@@ -298,7 +338,16 @@ function protegido(e: Estado, d: DetalleGolpe, pr: Proteccion, valor: number): D
     case 'normal': { const { normal, ...sin } = d; return normal ? { ...sin, impacto: normal } : d; }
     case 'asume': return { ...d, impacto: d.impacto.map((p) => ({ ...p, n: 0 })), otro: d.otro.map((p) => ({ ...p, n: 0 })) };
     // [5e] La mitad del daño del ataque, redondeando hacia abajo sobre el total
-    case 'mitad': return { ...d, impacto: quitar(d.impacto, Math.ceil(suma(d.impacto) / 2), pr).partes };
+    // La de un objeto vale para cualquier daño, no solo el de un ataque
+    case 'mitad': {
+      if (pr.soloImpacto) return { ...d, impacto: quitar(d.impacto, Math.ceil(suma(d.impacto) / 2), pr).partes };
+      const x = quitar(impacta ? d.impacto : [], Math.ceil(recibe(d) / 2), pr);
+      return { ...d, ...(impacta ? { impacto: x.partes } : {}), otro: quitar(d.otro, x.sobra, pr).partes };
+    }
+    case 'inmune': {
+      const nada = (l: ParteGolpe[]) => l.map((p) => (toca(pr, p) ? { ...p, n: 0 } : p));
+      return { ...d, impacto: nada(d.impacto), otro: nada(d.otro) };
+    }
     case 'resistencia': {
       const a = actorDe(e, d.actorId);
       if (!a) return d;
@@ -320,10 +369,14 @@ export function vistaProteccion(e: Estado, d: DetalleGolpe, pr: Proteccion): str
   const de = d.actorId === pr.uso.personajeId ? '' : ` a ${primerNombre(actorDe(e, d.actorId)?.nombre ?? '')}`;
   const coste = pr.espacio ? ` · espacio ${pr.espacio.nivel}` : '';
   if (pr.umbral) return `${pr.dados}: con ${pr.umbral} o más, falla`;
-  if (pr.hace === 'falla') return 'el golpe falla';
+  if (pr.hace === 'falla') return `el golpe falla${pr.aMano ? `; ${pr.aMano}` : ''}`;
   if (pr.hace === 'desvia') return `salva SAB (CD ${pr.cd}) o ${pr.destino ? `ataca a ${primerNombre(actorDe(e, pr.destino)?.nombre ?? 'otro')}` : pr.ciega ? 'ataca al más cercano' : 'falla'}`;
   if (pr.hace === 'asume') return `recibes tú sus ${recibe(d)}`;
   if (pr.hace === 'guarda') { const n = Math.min(recibe(d), pvGuarda(e.personajes.find((p) => p.id === pr.uso.personajeId))); return `tu escudo para ${n}${de}`; }
   if (pr.hace === 'resta') return `resta ${[pr.dados, pr.fijo ? String(pr.fijo) : ''].filter(Boolean).join(' + ')}${pr.id === 'cortantes' ? ' al daño' : ''}${de}${coste}`;
-  return `${recibe(conProteccion(e, d, pr))} en vez de ${recibe(d)}${de}`;
+  const queda = recibe(conProteccion(e, d, pr)), cura = curaDeProteccion(pr, recibe(d) - queda);
+  return `${queda} en vez de ${recibe(d)}${de}${cura ? ` y recuperas ${cura}` : ''}${pr.aMano ? `; ${pr.aMano}` : ''}`;
 }
+
+/** Lo que recupera quien la usa con lo que ha dejado de recibir. */
+export const curaDeProteccion = (pr: Proteccion, quitado: number) => (pr.cura ? Math.floor(quitado / 2) : 0);

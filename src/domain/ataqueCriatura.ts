@@ -544,7 +544,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const doble = golpeADoble(e, i.id, id, { total: n, critico, pifia: nat === 1, da: impacta }, generar, plan.dobles?.[id], ap ? e.mesa?.activa : undefined);
       if (doble?.desvia) { impacta = false; critico = false; delete det.critSiempre; det.fallado = true; }
       if (doble?.rompe) plan.dobles = { ...plan.dobles, [id]: (plan.dobles?.[id] ?? 0) + 1 };
-      det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac };
+      det.ataque = { total: n, nat, ...(ca !== undefined ? { ca } : {}), distancia: !d.cac, ...(d.conjuro ? { conjuro: true as const } : {}) };
       det.impacta = impacta;
       res(id).cambios.push(critico ? `¡Crítico! (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : impacta ? `Impacta (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : doble?.desvia ? `No le da a él (${n}${ca !== undefined ? ` contra CA ${ca}` : ''})` : nat === 1 ? 'Pifia: falla' : `Falla (${n} contra CA ${ca})`);
       if (doble) res(id).cambios.push(doble.texto);
