@@ -2,6 +2,8 @@
 // esa otra: todo lo que lee su ficha (ataques, salvaciones, velocidad, defensas, reacciones) sigue igual sin saberlo.
 
 import { opcionesDeAccion } from './accionTexto';
+import { conGastoDeMagia, conjurosConAccion, gastoDeMagia } from './magiaConAccion';
+import { conjurosNombrados } from './fichaCriatura';
 import { esMultiataque } from './multiataque';
 import type { Criatura, Estado, GastoCriatura, HabilidadCriatura, Instancia } from './tipos';
 
@@ -52,13 +54,19 @@ function conAcciones(c: Criatura): Criatura {
   const ya = conUsables.get(c);
   if (ya) return ya;
   const opciones = (h: HabilidadCriatura) => (h.tipo === 'accion' && !h.ataque ? separar(h) : []);
-  if (!c.habilidades?.some((h) => seUsa(h) || opciones(h).length || conUsosDelNombre(h) !== h)) return c;
+  // Solo si sabe lanzarlos: sin sus conjuros copiados, el rasgo se queda para leerlo
+  const sabe = new Set((c.lanzador?.conjuros ?? []).map((x) => x.nombre.toLowerCase()));
+  const magia = (h: HabilidadCriatura) => (conjurosNombrados(h.descripcion ?? '').some((x) => sabe.has(x.nombre.toLowerCase())) ? gastoDeMagia(h) : undefined);
+  const mios = (c.habilidades ?? []).filter(magia);
+  if (!mios.length && !c.habilidades?.some((h) => seUsa(h) || opciones(h).length || conUsosDelNombre(h) !== h)) return c;
   const r: Criatura = { ...c, habilidades: [...rayos(c), ...c.habilidades.flatMap((h) => {
     const gasto = seUsa(h);
     if (gasto) return [{ ...h, tipo: 'accion' as const, gasto }];
+    const m = magia(h);
+    if (m) return [conUsosDelNombre(conGastoDeMagia(h, m))];
     const o = opciones(h);
     return o.length ? o : [conUsosDelNombre(h)];
-  })] };
+  })], ...(mios.length ? { lanzador: { ...c.lanzador!, conjuros: conjurosConAccion(c, mios) } } : {}) };
   conUsables.set(c, r);
   return r;
 }

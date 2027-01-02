@@ -15,6 +15,7 @@ import { hoja } from './hoja';
 import { maximoDeEfectos } from './maximoCriatura';
 import { gastarCoste, motivoNoPuede } from './ataqueCriatura';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento, type PlanLanzamiento, type ResultadoLanzamiento } from './lanzamiento';
+import { lanzaDos, SEGUNDO } from './magiaConAccion';
 import { tipoAccion } from './habilidades';
 import { azar } from './dados';
 import { acabarAl } from './uso';
@@ -117,15 +118,17 @@ function volcarSombra(r: Estado, instanciaId: string): Estado {
 
 /** La acción de su ficha con la que lanza el conjuro (una legendaria). */
 function accionDe(e: Estado, instanciaId: string, habilidadId: string) {
-  const i = instancia(e, instanciaId), h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === habilidadId);
-  return i && h ? { i, h } : undefined;
+  // El segundo conjuro de Hellfire Spellcasting: la acción ya está pagada
+  const pagada = habilidadId.endsWith(SEGUNDO), id = pagada ? habilidadId.slice(0, -SEGUNDO.length) : habilidadId;
+  const i = instancia(e, instanciaId), h = i && plantillaDe(e, i)?.habilidades.find((x) => x.id === id);
+  return i && h && (!pagada || lanzaDos(h)) ? { i, h, pagada } : undefined;
 }
 
 /** Prepara el conjuro de una criatura: el lanzamiento de siempre, con `lanzadorId` = la instancia. */
 export function prepararConjuroCriatura(e: Estado, el: EleccionLanzamiento, generar: (caras: number) => number = azar, conAccion?: string): ResultadoLanzamiento {
   const accion = conAccion ? accionDe(e, el.lanzadorId, conAccion) : undefined;
   if (conAccion && !accion) return { ok: false, motivo: 'Esa acción ya no está en su ficha' };
-  const motivo = accion ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, el.lanzadorId);
+  const motivo = accion && !accion.pagada ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, el.lanzadorId);
   if (motivo) return { ok: false, motivo };
   const x = conSombra(e, el.lanzadorId);
   if (!x) return { ok: false, motivo: 'Esa criatura no lanza conjuros' };
@@ -153,7 +156,7 @@ function gastarTurno(e: Estado, instanciaId: string, h: HabilidadPj | undefined)
 export function aplicarConjuroCriatura(e: Estado, plan: PlanLanzamiento): Estado {
   const accion = plan.conAccion ? accionDe(e, plan.lanzadorId, plan.conAccion) : undefined;
   if (plan.conAccion && !accion) throw new Error('Esa acción ya no está en su ficha');
-  const motivo = accion ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, plan.lanzadorId);
+  const motivo = accion && !accion.pagada ? motivoNoPuede(e, accion.i, accion.h) : motivoActorNoPuedeActuar(e, plan.lanzadorId);
   if (motivo) throw new Error(motivo);
   const x = conSombra(e, plan.lanzadorId);
   if (!x) throw new Error('Esa criatura ya no lanza conjuros');
@@ -161,6 +164,7 @@ export function aplicarConjuroCriatura(e: Estado, plan: PlanLanzamiento): Estado
   // Lanzar un conjuro acaba con la invisibilidad que lo dice (menos con la que acaba de lanzar)
   const r = acabarAl(volcarSombra(aplicarLanzamiento(x.e, plan), plan.lanzadorId), plan.lanzadorId, 'lanzar', plan.id);
   // «The dragon uses Spellcasting to cast Fear»: paga la acción legendaria, no lo que tarda el conjuro
+  if (accion?.pagada) return r;
   const tras = accion && instancia(r, plan.lanzadorId);
   return tras ? gastarCoste(r, tras, accion.h) : gastarTurno(r, plan.lanzadorId, h);
 }

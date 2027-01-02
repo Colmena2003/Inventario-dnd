@@ -188,15 +188,17 @@ export function costeLegendario(h: Pick<HabilidadCriatura, 'gastoLegendario' | '
 }
 
 /** «The dragon can't take this action again until the start of its next turn»: una vez por ronda. */
-export const unaVezPorRonda = (h: Pick<HabilidadCriatura, 'descripcion'>) => /can(?:'|’)t take this action again until the start of its next turn/i.test(h.descripcion ?? '');
+export const unaVezPorRonda = (h: Pick<HabilidadCriatura, 'descripcion'>) => /can(?:'|’)t take this action again until the start of (?:its|her|his|their) next turn/i.test(h.descripcion ?? '');
 
 /** Los conjuros que nombra un texto («Dimension Door or Hypnotic Pattern», «Command (level 2 version)»), con su nivel si lo dice. */
 export function conjurosNombrados(texto: string): { nombre: string; nivel?: number }[] {
-  const m = texto.match(/\b(?:uses Spellcasting to cast|casts) ([A-Z].*?)(?:\.|, (?:using|requiring|and it)|$)/);
+  const m = texto.match(/\b(?:uses Spellcasting to cast|casts) (?:the )?([A-Z].*?)(?:\.| in response to|, (?:using|requiring|and it)|$)/);
   if (!m) return [];
-  return m[1].split(/,? or |, /).map((x) => {
+  // «It can replace one Fireball with Hold Monster (level 7 version) or Wall of Fire» (Pit Fiend)
+  const otros = texto.match(/\bcan replace one [A-Z][^.]*? with ([A-Z][^.]*)/)?.[1];
+  return `${m[1]}${otros ? `, ${otros}` : ''}`.split(/,? or |, /).map((x) => {
     const nivel = x.match(/\(level (\d) version\)/i)?.[1];
-    return { nombre: x.replace(/\s*\([^)]*\)/g, '').replace(/ on itself$/, '').replace(/^the | spell$/g, '').trim(), ...(nivel ? { nivel: Number(nivel) } : {}) };
+    return { nombre: x.replace(/\s*\([^)]*\)/g, '').replace(/ (?:on itself|on that creature|twice)$/, '').replace(/^the | spell$/g, '').trim(), ...(nivel ? { nivel: Number(nivel) } : {}) };
   }).filter((x) => x.nombre);
 }
 

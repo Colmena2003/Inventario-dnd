@@ -48,6 +48,8 @@ export interface PedidoArea {
   destino?: string;
   /** A esa casilla va andando o de un salto, no aparece. */
   andando?: boolean;
+  /** Se aborta si quien la pidió ya no está (se ha abierto otro conjuro): el área se quita del mapa. */
+  senal?: AbortSignal;
 }
 
 /** Lo que devuelve: quién ha quedado dentro y dónde está la plantilla (en casillas de `escenaId`). */
@@ -107,6 +109,7 @@ export function AreaMesaProvider({ children, control, escenaId, g }: {
 
   const pedir = useCallback((p: PedidoArea) => new Promise<AreaColocada | null>((resolver) => {
     setPedido((anterior) => { anterior?.resolver(null); return { ...p, resolver }; });
+    p.senal?.addEventListener('abort', () => { resolver(null); setPedido((x) => (x?.resolver === resolver ? null : x)); }, { once: true });
     setPuntero(null);
     setAncla(null);
   }), []);
