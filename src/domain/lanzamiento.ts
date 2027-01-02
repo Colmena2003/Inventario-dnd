@@ -710,7 +710,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       const q = e.personajes.find((x) => x.id === id);
       if (c.curaFija?.soloCaidos && actor.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
       if (q && !c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
-      const n = ((curaPasiva?.maximizarCaidos && actor.pvActual <= 0) || curaAlMaximo(actor) ? curaMaxima : cura) + inspirar(id);
+      const n = ((curaPasiva?.maximizarCaidos && actor.pvActual <= 0) || curaAlMaximo({ efectos: actor.efectos }) ? curaMaxima : cura) + inspirar(id);
       plan.curas.push({ personajeId: id, n, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = q ? hoja(e, q).pvMax.total : actor.pvMax;
       anotarCambio(id, `PV ${actor.pvActual} → ${Math.max(actor.pvActual, Math.min(max, actor.pvActual + n))}`);
