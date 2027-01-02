@@ -20,6 +20,7 @@ import type { Accion } from '../../domain/acciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
+import { remediosConcentracion } from '../../domain/concentracionFallada';
 import { concentracionFirme } from '../../domain/pasivasNivel';
 import { autorDelDano, rompeConcentracion } from '../../domain/golpesDeClase';
 import { hoja, salvacionConcentracion } from '../../domain/hoja';
@@ -208,6 +209,8 @@ export interface AreaCombate {
   /** Quien juega con ese personaje termina su turno. */
   terminarTurno: (actorId: string) => string | null;
   terminarCombate: () => string | null;
+  /** Da por perdida su concentración: el conjuro acaba en todos sus objetivos. */
+  perderConcentracion: (personajeId: string) => string | null;
 }
 
 const ESPECTADOR = 'Modo espectador: solo puedes mirar';
@@ -220,15 +223,17 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
 
     /**
      * Salvación de concentración al recibir daño. La tira la app, también si el daño lo apunta otro: no es una
-     * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos.
+     * acción de quien pulsa, sino una regla. Si la falla, el conjuro acaba en todos sus objetivos, salvo que tenga con
+     * qué evitarlo (Mind Sharpener, Suerte, Inspiración…): entonces espera a que lo decida (concentracionFallada.ts).
      */
     const salvarConcentracion = (p: Personaje, conjuro: string, dano: number, desv?: string) => {
       const cd = cdConcentracion(dano, edicionPj(estado, p));
       const v = salvacionConcentracion(p, hoja(estado, p), concentracionDe(estado, p.id));
       const t = crearTirada({ quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), ...tiradaDeValor(desv ? { ...v, desv: [...(v.desv ?? []), desv] } : v, `Concentración en ${conjuro} · salvación de CON`, { salvacion: true }) });
-      const falla = total(t) < cd;
-      void anotarTirada(t, { nota: falla ? `Falla la CD ${cd}: pierde la concentración en ${conjuro}.` : `Supera la CD ${cd}: mantiene ${conjuro}.` }, { regla: true })
-        .then(() => { if (falla) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
+      const falla = total(t) < cd, espera = falla && remediosConcentracion(estado, p.id, t, cd).length > 0;
+      const nota = !falla ? `Supera la CD ${cd}: mantiene ${conjuro}.` : espera ? `Falla la CD ${cd}: puede evitar perder ${conjuro}.` : `Falla la CD ${cd}: pierde la concentración en ${conjuro}.`;
+      void anotarTirada(t, { nota, ...(espera ? { concentracion: { conjuro, cd } } : {}) }, { regla: true })
+        .then(() => { if (falla && !espera) b.hacer({ tipo: 'terminar-concentracion', personajeId: p.id }); });
     };
     /** La de una criatura: con su salvación de CON (y sus ventajas, efectos y condiciones); oculta si ella lo está. */
     const salvarConcentracionCriatura = (e: Estado, id: string, conjuro: string, dano: number, desv?: string) => {
@@ -550,6 +555,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
     const deshacerAplicacion = (entradaId: string) => b.hacer({ tipo: 'deshacer-aplicacion', entradaId }, { avisar: true });
 
     const pedirTirada = (datos: DatosPedida) => b.hacer({ tipo: 'pedir-tirada', entradaId: crypto.randomUUID(), datos }, { avisar: true });
+    const perderConcentracion = (personajeId: string) => b.hacer({ tipo: 'terminar-concentracion', personajeId }, { avisar: true });
     const responderTirada = async (entradaId: string, personajeId: string, conLaVista = true) => {
       const x = (estado.registro ?? []).find((y) => y.id === entradaId);
       if (x?.tipo !== 'pedida') return 'Esa petición ya no está';
@@ -563,8 +569,8 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       lanzarDados(tirada);
       await esperarTirada(tirada.id);
       const r = b.hacer(cuerpo, { avisar: true });
-      // La de concentración (A5.7), fallada: el conjuro acaba, como cuando la tira la app
-      if (!r && x.concentracion && x.cd !== undefined && total(tirada) < x.cd) b.hacer({ tipo: 'terminar-concentracion', personajeId }, { avisar: true });
+      // La de concentración (A5.7), fallada: el conjuro acaba, como cuando la tira la app (o espera, si puede evitarlo)
+      if (!r && x.concentracion && x.cd !== undefined && total(tirada) < x.cd && !remediosConcentracion(estado, personajeId, tirada, x.cd).length) perderConcentracion(personajeId);
       return r;
     };
 
@@ -761,7 +767,7 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
 
     return {
       trasAccion,
-      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, atacarConArma, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
+      cambiarPvActor, condicionesActor, usarLegendaria, repartirPx, usarReaccion, contrahechizo, reaccionCriatura, anunciarConjuro, gastarRecurso, atacarConArma, moverseActor, tirarSalvacionCondicion, resolverPendiente, resolverAreaTurno, pedirTirada, responderTirada, perderConcentracion, meterCriaturas, aplicarTirada, confirmarAplicacion, descartarAplicacion, deshacerAplicacion, editarInstancia, quitarInstancias, retirarDerrotadas,
       tirarIniciativa, fijarIniciativa, ponerDadosIniciativa, ajustarIniciativa, quitarAjusteIniciativa, repetirIniciativa, intercambiarIniciativa, reordenarIniciativa, tirandoIniciativa,
       quitarDeIniciativa, empezarCombate, pasarTurno, terminarTurno, terminarCombate,
       cambiarPv: pv, fijarPvTemporales: pvTemp, aplicarEfecto: efecto, editarEfecto: editarEf, quitarEfecto: quitar, pasarTiempo: tiempo, descansar,

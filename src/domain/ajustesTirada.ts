@@ -104,12 +104,21 @@ export function motivoNoAjustar(e: Estado, entradaId: string): string | null {
   const x = lista.find((y) => y.id === entradaId);
   if (!x) return 'Esa tirada ya no está en el registro';
   if (x.tipo === 'lanzamiento') return x.lanzamiento.espera ? null : 'Ese golpe ya se ha aplicado: corrígelo a mano';
+  if (x.tipo === 'pedida' && x.concentracion && x.respuestas?.[x.a[0]]) return null;
   if (x.tipo !== 'tirada') return 'Eso no es una tirada';
   if (lista.some((y) => y.tipo === 'aplicacion' && (y.tiradaId === x.tirada.id || y.respondeA === x.id) && y.estado !== 'deshecha' && y.estado !== 'descartada')) {
     return 'Ese daño ya se ha aplicado: corrígelo a mano';
   }
   return null;
 }
+
+/** Cuántas entradas atrás del registro se ofrecen los atajos (las viejas ya están jugadas). */
+const RECIENTES = 15;
+/** ¿Es de lo último que ha pasado? El registro lleva lo más nuevo delante. */
+export const esReciente = (e: Pick<Estado, 'registro'>, entradaId: string): boolean => {
+  const i = (e.registro ?? []).findIndex((y) => y.id === entradaId);
+  return i >= 0 && i < RECIENTES;
+};
 
 /** Ajusta una tirada del registro. Puro; falla con un motivo si ya no se puede. */
 export function ajustarEnRegistro(e: Estado, a: AjusteEnRegistro): Estado {
@@ -118,6 +127,12 @@ export function ajustarEnRegistro(e: Estado, a: AjusteEnRegistro): Estado {
   const lista = e.registro ?? [];
   const x = lista.find((y) => y.id === a.entradaId)!;
   if (x.tipo === 'lanzamiento') return ajustarEnTarjeta(e, x, a);
+  // La de concentración que se pidió a su jugador, ya tirada y fallada (concentracionFallada.ts)
+  if (x.tipo === 'pedida') {
+    const id = x.a[0], r = x.respuestas![id], t = ajustarTirada(r.tirada, a.ajuste);
+    const y: EntradaRegistro = { ...x, respuestas: { ...x.respuestas, [id]: { tirada: t, total: total(t) } }, motivo: conNota(x.motivo, notaAjuste(a.ajuste, r.tirada, t, a.origen, a.autor)) };
+    return { ...e, registro: lista.map((z) => (z.id === x.id ? y : z)) };
+  }
   if (x.tipo !== 'tirada') return e;
   const t = ajustarTirada(x.tirada, a.ajuste);
   const nota = notaAjuste(a.ajuste, x.tirada, t, a.origen, a.autor);

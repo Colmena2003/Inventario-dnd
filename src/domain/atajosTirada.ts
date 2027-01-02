@@ -86,7 +86,7 @@ export interface ContextoTirada {
   /** No le afecta lo que pide oír o poder quedar hechizado (Cutting Words, 2014). */
   sinEncanto?: true;
   /** Es una salvación con esta CD (Indomable, Alma de diamante: solo si falla). */
-  salvacion?: { cd: number; car?: Caracteristica };
+  salvacion?: { cd: number; car?: Caracteristica; /** La de concentración (Mind Sharpener). */ concentracion?: true };
   /** En un ataque suyo, a quién apunta. */
   objetivos?: readonly string[];
 }

@@ -24,12 +24,14 @@ import {
   type ReaccionVentana,
 } from '../../domain/ventanaRespuesta';
 import { useTirarAtajo } from './AtajosTirada';
+import { concentracionFallada } from '../../domain/concentracionFallada';
 import { useAtaqueOportunidad } from './apuntarMesa';
 import { DialogoLanzar } from '../LanzarConjuro';
 import { esperarTirada } from '../../dados/espera';
 import { useCofre } from '../../store/cofre';
 import { marcarObjetivo } from '../../store/objetivo';
 import { useAvisar } from '../avisos';
+import { BotonesConcentracion } from '../ConcentracionFallada';
 import { IconoAccion } from '../IconoAccion';
 
 type Tarjeta = Extract<EntradaRegistro, { tipo: 'lanzamiento' }>;
@@ -162,7 +164,8 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
   const [vistas, setVistas] = useState<ReadonlySet<string>>(() => new Set());
 
   const contra = useContraataques(esDm, mio);
-  if (!filas.length && !contra.cajas.length) return contra.dialogo;
+  const sinConcentrar = estado.personajes.flatMap((p) => { const f = mio(p.id) ? concentracionFallada(estado, p.id) : null; return f ? [{ p, f }] : []; });
+  if (!filas.length && !contra.cajas.length && !sinConcentrar.length) return contra.dialogo;
 
   return (
     <>
@@ -226,6 +229,14 @@ export function VentanaRespuesta({ esDm }: { esDm: boolean }) {
           </section>
         );
       })}
+      {sinConcentrar.map(({ p, f }) => (
+        <section key={f.entradaId} className="mv-caja mv-contra">
+          <header>
+            <h2>{esDm ? `${primerNombre(p.nombre)} falla la concentración` : 'Fallas la concentración'} en {f.conjuro} ({total(f.tirada)} contra CD {f.cd})</h2>
+          </header>
+          <BotonesConcentracion personajeId={p.id} f={f} enMesa />
+        </section>
+      ))}
       {contra.cajas}
     </div>
     {contra.dialogo}

@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 128 del repaso: la concentración fallada espera
+
+- `domain/concentracionFallada.ts`: al fallar la salvación, si quien se concentra tiene algo suyo que cambie la tirada, el conjuro no acaba hasta que lo decide. Se lee del registro
+  (`concentracion` en la entrada de la tirada, o la petición con «pedir confirmación»); no hay acción nueva. Botones en la tarjeta y en el aviso de la Mesa (`ui/ConcentracionFallada.tsx`).
+- Mind Sharpener (2014 y 2024) y Single-Minded Focus (Scholar's Anchoring Bangle) en `respuestasRasgo.ts`, solo para esa salvación.
+- Arreglo: `AtajosTirada` contaba las entradas del registro al revés, y con más de 15 no salía ningún botón en las tiradas nuevas (`esReciente`).
+- A mano: Ring of Dedicated Focus (sus dados de golpe), las criaturas que se concentran y lo que un compañero pueda hacer por él antes de que elija.
+
 ### 2027-01-03 · Ronda 127 del repaso: los objetos mágicos se lanzan como un conjuro
 
 - `domain/poderesLanzables.ts`: tabla de 99 poderes de objeto (2014 y 2024) con su forma, su alcance y lo que dejan. Los dados, la CD y los usos son los del objeto.
