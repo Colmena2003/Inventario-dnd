@@ -1,7 +1,7 @@
 // Lo que una criatura hace sola alrededor suyo, leído del texto de sus rasgos (2014 y 2024): lo que pasa al morir (Death Burst,
 // Death Throes) y las auras que tocan al empezar o acabar un turno (Stench, Fire Aura, Fear Aura…). Aquí solo se lee; a quién
-// pilla y cuándo sale, en rafagas.ts. Lo que la criatura decide hacer o no («can force»: Petrifying Gaze, Stony Lethargy) lo que
-// depende de verla en su forma real (Horrific Appearance) y lo que cambia con su variante se queda en el texto: lo lleva el Máster.
+// pilla y cuándo sale, en rafagas.ts. Lo que la criatura decide hacer o no («can force»: Petrifying Gaze, Stony Lethargy) tiene su
+// botón (`SE_USA` de plantilla.ts); lo que depende de verla en su forma real (Horrific Appearance) y lo que cambia con su variante se queda en el texto: lo lleva el Máster.
 
 import { tipoDano } from './actor';
 import type { Caracteristica, Duracion, HabilidadCriatura, ParteDanoCriatura, SalvacionCriatura } from './tipos';

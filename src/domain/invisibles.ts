@@ -10,7 +10,7 @@ import { aplicarEfecto, HORA, MINUTO, quitarEfecto, terminarConcentracion } from
 const INVISIBLE = 'Invisible';
 
 /** «magically turns invisible», «become(s) invisible», «has the Invisible condition for 1 minute», «casts Invisibility on itself». */
-const SE_VUELVE = /\b(?:turns? invisible|becomes? invisible|casts invisibility on itself|gives? (?:itself|yourself) the invisible condition|ha(?:s|ve) the invisible condition (?:for|until))/i;
+const SE_VUELVE = /\b(?:turns? invisible|becomes? invisible|make itself invisible|casts invisibility on itself|gives? (?:itself|yourself) the invisible condition|ha(?:s|ve) the invisible condition (?:for|until))/i;
 
 export type Invisibilidad = Pick<PlantillaEfecto, 'duracion' | 'acabaAl' | 'concentracion'>;
 

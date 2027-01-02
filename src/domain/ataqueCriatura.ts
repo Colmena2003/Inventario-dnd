@@ -193,6 +193,8 @@ function datosBasicos(c: Criatura, h: HabilidadCriatura): DatosAccionCriatura {
   const deTurno = [...l.siempre, ...l.falla].flatMap((x) => (x.porTurno ? [x.porTurno.formula] : []));
   const deSalvar = d.ataque !== undefined && l.salvacion ? d.danos.filter((x) => l.danos.some((y) => y.formula === x.formula && y.tipo === x.tipo)) : [];
   d.danos = d.danos.filter((x) => !deTurno.includes(x.formula) || l.danos.some((y) => y.formula === x.formula));
+  // Divine Eminence: los 3d6 son de sus golpes de este turno, no de este botón
+  if (ayuda?.animo?.modificadores.some((m) => m.objetivo === 'danoExtra')) d.danos = [];
   return {
     ...(d.ataque !== undefined ? { ataque: d.ataque } : {}),
     cac: !d.alcance?.distancia,
@@ -796,13 +798,15 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   // 6. Lo que cura o los PV temporales que da: una tirada para todos
   if (d.ayuda) {
     plan.detalle = []; // no es un golpe: nadie tiene que responder
-    const { que, formula, fijo = 0, quien, animo, soloElla } = d.ayuda, etiqueta = que === 'cura' ? 'curación' : 'PV temporales';
+    const { que, formula, fijo = 0, quien, animo, aCambio, soloElla } = d.ayuda, etiqueta = que === 'cura' ? 'curación' : 'PV temporales';
     const t = formula ? tirarFormula(i, formula, `${nombre} · ${etiqueta}`, generar) : null;
     if (t) { plan.dados.push(t); plan.tarjeta.tiradas.push({ tipo: que === 'cura' ? 'curacion' : 'otra', etiqueta, tirada: t }); }
     const n = Math.max(0, t ? total(t) : fijo);
     const aQuien = quien === 'propia' ? [i.id] : objetivos;
     for (const id of animo ? aQuien : []) {
-      (plan.animos ??= []).push({ actorId: id, efecto: { ...animo!, id: `animo:${h.id}`, lanzadorId: i.id, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), duracion: animo!.duracion.tipo === 'turno' && animo!.duracion.enTurno === undefined ? { ...animo!.duracion, de: i.id } : animo!.duracion } });
+      for (const [n, ef] of [animo!, ...(aCambio ? [aCambio] : [])].entries()) {
+        (plan.animos ??= []).push({ actorId: id, efecto: { ...ef, id: `animo:${h.id}${n ? '-2' : ''}`, lanzadorId: i.id, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), duracion: ef.duracion.tipo === 'turno' && ef.duracion.enTurno === undefined ? { ...ef.duracion, de: i.id } : ef.duracion } });
+      }
       res(id).cambios.push(`Queda con ${nombre}`);
     }
     for (const id of !que ? [] : soloElla ? [i.id] : aQuien) {

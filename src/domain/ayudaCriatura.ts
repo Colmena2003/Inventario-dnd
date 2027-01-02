@@ -2,6 +2,7 @@
 // Hit Points equal to 2d8 + 4») o dar PV temporales («gains 16 (2d10 + 5) Temporary Hit Points»). Antes sus dados se leían como daño
 // y el Healing Touch de un unicornio hería a quien tocaba. Puro: se lee del texto, así que vale también para las fichas guardadas.
 
+import { tipoDano } from './actor';
 import { ESTE_TURNO, hastaTurno, ventaja } from './piezasRasgo';
 import type { HabilidadCriatura, Modificador, PlantillaEfecto } from './tipos';
 
@@ -16,6 +17,8 @@ export interface AyudaCriatura {
   conmigo?: true;
   /** El efecto que deja a quien ayuda: ventaja, un d4… (Battle Cry, Rally, Leadership). */
   animo?: PlantillaEfecto;
+  /** Y a cambio, este otro (Reckless: atacarla tiene ventaja hasta su siguiente turno). */
+  aCambio?: PlantillaEfecto;
   /** A cuántos como mucho. */
   tope?: number;
   /** Los PV son solo para ella y el efecto, para todos (Bolster de 2024). */
@@ -32,6 +35,18 @@ const sumada = (f: string) => {
   const [dado, ...mas] = f.split(/\s*\+\s*/), n = mas.reduce((s, x) => s + Number(x), 0);
   return n ? `${dado}+${n}` : dado;
 };
+
+/** Los de 2014 que se encienden para un turno: Reckless, y el Divine Eminence del sacerdote (con un espacio de nivel 1; el espacio se quita a mano). */
+const RECKLESS = /\bgain advantage on all melee weapon attack rolls\b[^.]*\battack rolls against it have advantage until the start of its next turn\b/i;
+const EMINENCE = /\bexpend a spell slot to cause its melee weapon attacks to magically deal an extra \d+ \((\d+d\d+)\) (\w+) damage\b/i;
+function unTurno(h: Pick<HabilidadCriatura, 'nombre' | 'descripcion'>): Pick<AyudaCriatura, 'animo' | 'aCambio'> | null {
+  const t = h.descripcion ?? '', nombre = h.nombre || 'Este turno', m = EMINENCE.exec(t);
+  if (m) return { animo: { nombre, modificadores: [{ objetivo: 'danoExtra', texto: `${m[1]} ${tipoDano(m[2])}` }, { objetivo: 'nota', texto: 'Solo cuerpo a cuerpo y con un espacio de nivel 1: 1d6 más por cada nivel de más' }], duracion: ESTE_TURNO } };
+  return RECKLESS.test(t) ? {
+    animo: { nombre, modificadores: [ventaja('ataques cuerpo a cuerpo', 'ataque:cac')], duracion: ESTE_TURNO },
+    aCambio: { nombre: `${nombre}: expuesta`, modificadores: [], contra: { ventaja: true, deTodos: true }, duracion: hastaTurno('inicio') },
+  } : null;
+}
 
 /** La ventaja, el dado o la protección que da un rato («gains advantage on attack rolls until the start of the war chief's next turn»). */
 function animoDe(h: Pick<HabilidadCriatura, 'nombre' | 'descripcion'>): PlantillaEfecto | null {
@@ -54,6 +69,8 @@ function animoDe(h: Pick<HabilidadCriatura, 'nombre' | 'descripcion'>): Plantill
 export function ayudaDeCriatura(h: Pick<HabilidadCriatura, 'tipo' | 'descripcion' | 'ataque' | 'nombre'>): AyudaCriatura | null {
   const texto = h.descripcion ?? '';
   if (h.tipo === 'rasgo' || h.ataque) return null;
+  const turno = unTurno(h);
+  if (turno) return { quien: 'propia', ...turno };
   const animo = h.tipo === 'reaccion' ? null : animoDe(h);
   if (!animo && /\bsav(?:e|ing throw)\b|\battack roll:|\bto hit\b/i.test(texto)) return null;
   const cura = CURA.exec(texto), m = cura ?? TEMPORALES.exec(texto);

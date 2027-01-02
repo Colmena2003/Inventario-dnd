@@ -3,7 +3,7 @@
 
 import { opcionesDeAccion } from './accionTexto';
 import { esMultiataque } from './multiataque';
-import type { Criatura, Estado, HabilidadCriatura, Instancia } from './tipos';
+import type { Criatura, Estado, GastoCriatura, HabilidadCriatura, Instancia } from './tipos';
 
 /** La suya de siempre, transformada o no. */
 export const plantillaPropia = (e: Pick<Estado, 'bestiario'>, i: Pick<Instancia, 'criaturaId'>): Criatura | undefined => {
@@ -13,9 +13,15 @@ export const plantillaPropia = (e: Pick<Estado, 'bestiario'>, i: Pick<Instancia,
 
 /**
  * Lo que 5etools apunta como rasgo y se hace gastando la acción o la adicional: «The imp casts Invisibility on itself» (2024),
- * «As a bonus action, the dragon can magically turn invisible». Como rasgo, no había forma de usarlo.
+ * «As a bonus action, the orc can move up to its speed» (2014), el Rampage del gnoll. Y lo que no gasta nada pero decide el Máster
+ * en su momento: Reckless al empezar el turno y la mirada que petrifica (2014). Como rasgo, no había forma de usarlo.
  */
-const SE_USA = /^(?:the [\w' -]+ casts invisibility on itself|as a bonus action, the [\w' -]+ can magically turn invisible)\b/i;
+const SE_USA: readonly (readonly [RegExp, GastoCriatura])[] = [
+  [/^the [\w' -]+ casts invisibility on itself\b/i, 'accion'],
+  [/^(?:as a bonus action, the [\w' -]+ can\b|if immersed in water, the [\w' -]+ can make itself invisible as a bonus action\b|when the [\w' -]+ reduces a creature to 0 hit points with a melee attack on its turn, the [\w' -]+ can take a bonus action\b)/i, 'adicional'],
+  [/^at the start of its turn, the [\w' -]+ can gain advantage on all melee weapon attack rolls(?: it makes)? during that turn\b|^(?:if|when) a creature\b[^.]* starts its turn within \d+ feet of the [\w' -]+, the [\w' -]+ can force (?:it|the creature) to make\b|^if a creature starts its turn within \d+ feet of the [\w' -]+ and the two of them can see each other, the [\w' -]+ can force\b/i, 'libre'],
+];
+const seUsa = (h: HabilidadCriatura) => (h.tipo === 'rasgo' ? SE_USA.find(([re]) => re.test(h.descripcion ?? ''))?.[1] : undefined);
 /** Los rayos del contemplador, el rugido de la androesfinge (2014): cada opción, su acción, como ya vienen las de 2024. */
 function separar(h: HabilidadCriatura): HabilidadCriatura[] {
   const o = opcionesDeAccion(h.descripcion);
@@ -45,11 +51,11 @@ const conUsables = new WeakMap<Criatura, Criatura>();
 function conAcciones(c: Criatura): Criatura {
   const ya = conUsables.get(c);
   if (ya) return ya;
-  const es = (h: HabilidadCriatura) => h.tipo === 'rasgo' && SE_USA.test(h.descripcion ?? '');
   const opciones = (h: HabilidadCriatura) => (h.tipo === 'accion' && !h.ataque ? separar(h) : []);
-  if (!c.habilidades?.some((h) => es(h) || opciones(h).length || conUsosDelNombre(h) !== h)) return c;
+  if (!c.habilidades?.some((h) => seUsa(h) || opciones(h).length || conUsosDelNombre(h) !== h)) return c;
   const r: Criatura = { ...c, habilidades: [...rayos(c), ...c.habilidades.flatMap((h) => {
-    if (es(h)) return [{ ...h, tipo: 'accion' as const, gasto: /^as a bonus action/i.test(h.descripcion!) ? 'adicional' as const : 'accion' as const }];
+    const gasto = seUsa(h);
+    if (gasto) return [{ ...h, tipo: 'accion' as const, gasto }];
     const o = opciones(h);
     return o.length ? o : [conUsosDelNombre(h)];
   })] };
