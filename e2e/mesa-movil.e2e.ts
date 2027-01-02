@@ -16,6 +16,7 @@ function copia(): string {
   e.escenas = [{ id: 'esc-prado', nombre: 'Prado del castillo', visible: true, cuadricula: { px: 70 }, creada: 1, actualizada: 1 }];
   e.mesa = { activa: 'esc-prado' };
   e.fichas = [{ id: 'ficha-1', escenaId: 'esc-prado', actorId: pj.id, x: 6, y: 4, creada: 1, actualizada: 1 }];
+  e.bestiario = [{ id: 'cr-troll', libro: 'dm', nombre: 'Trol del puente', actitud: 'agresiva', tamano: 'Grande', ca: 15, pv: 84, desafio: '5', habilidades: [], botin: [], creada: 1, actualizada: 1 }];
   return JSON.stringify(c);
 }
 
@@ -87,6 +88,15 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['tableta en vert
     await page.getByRole('button', { name: /Quién tira/ }).click();
     await page.locator('.est-tabla').first().locator('tbody tr').first().locator('td').last().scrollIntoViewIfNeeded();
     await seVeEntera(page.locator('.est-tabla').first().locator('tbody tr').first().locator('td').last());
+    await page.reload();
+
+    // La ficha de una criatura: la imagen, de ancho fijo, no dejaba sitio a los datos
+    await riel.getByRole('button', { name: 'Más del Máster' }).click();
+    await page.locator('.mesa-riel-menu button').first().click();
+    await page.locator('.mesa-herr').getByRole('button', { name: 'Bestiario' }).click();
+    await page.getByRole('button', { name: /Trol del puente/ }).click();
+    const criatura = page.locator('.dialogo.cr');
+    for (const s of ['.cr-ficha-cab h2', '.cr-combate', '.cr-encuentros']) await seVeEntera(criatura.locator(s));
     await page.reload();
 
     // Las herramientas de la campaña: ninguna carta cortada por la derecha
