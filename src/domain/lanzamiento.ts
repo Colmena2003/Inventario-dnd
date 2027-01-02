@@ -16,6 +16,7 @@ import { aplicarConsecuencia, pendienteLuego, salvacionesPedidas, type Consecuen
 import { desventajaContraConjurosDe, gastarSalvaPeor } from './golpesDeClase';
 import type { AlImpactar } from './trasGolpe';
 import { incapaz } from './pruebasActor';
+import { inmuneAlConjuro, superaLosConjuros } from './defensaCriatura';
 import { condicionesDe, inmuneAlSueno, ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
 import { absorbe, actorDe, ajustarDano, cambiarCondicionesActor, curarActor, danarActor, esActor, fijarPvTemporalesActor, rasgosDe, tipoDano } from './actor';
 import { evitaMitad } from './rasgosCriatura';
@@ -324,6 +325,13 @@ export function contraConjuro(e: Estado, quienLanza: string, objetivoId: string,
   return contraDesde(e, lanzadorId, objetivoId, h);
 }
 
+/** Por qué ese conjuro no le hace nada a esa criatura (defensaCriatura.ts), o null. */
+export function inmuneA(e: Estado, quienLanza: string, objetivoId: string, h: HabilidadPj, nivel: number): string | null {
+  if (!h.conjuro || h.conjuro.equipo) return null;
+  const alc = alcanceDe(h.conjuro, h.descripcion), ataque = !!h.tiradas?.some((t) => t.tipo === 'ataque');
+  return inmuneAlConjuro(e, objetivoId, quienLanza, { nombre: h.nombre, nivel, base: h.conjuro.repite?.base ?? h.conjuro.nivel, ataque, aDistancia: alc.tipo === 'distancia', linea: alc.area?.forma === 'linea' });
+}
+
 function contraDesde(e: Estado, lanzadorId: string, objetivoId: string, h: HabilidadPj): Contra & { cobertura: number } {
   const alc = alcanceConDotes(e.personajes.find((p) => p.id === lanzadorId), edicionDeActor(e, lanzadorId), h, alcanceDe(h.conjuro, h.descripcion));
   const cac = alc.tipo === 'toque' || alc.tipo === 'personal' || /melee spell attack|ataque de conjuro cuerpo a cuerpo/i.test(h.descripcion ?? '');
@@ -578,7 +586,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const requisito = requisitoTipo(h.descripcion), monstruos = hablaConMonstruos(p, h.nombre);
   const candidatos = (el.criaturas ?? []).filter((id) => esActor(e, id));
   const tr = transformacionDe(h);
-  const sinEfecto = candidatos.map((id) => [id, (monstruos && monstruosidadTonta(e, id) ? null : motivoTipo(e, id, requisito)) ?? (tr ? motivoNoAfecta(e, tr, id) : null)] as const).filter(([, m]) => !!m);
+  const sinEfecto = candidatos.map((id) => [id, (monstruos && monstruosidadTonta(e, id) ? null : motivoTipo(e, id, requisito)) ?? (tr ? motivoNoAfecta(e, tr, id) : null) ?? inmuneA(e, p.id, id, h, nivel)] as const).filter(([, m]) => !!m);
   const otros = candidatos.filter((id) => !sinEfecto.some(([x]) => x === id));
   // Solo al lanzarlo («when you cast»), no en los turnos siguientes
   const protegidos = activa ? new Set<string>() : esculpidos(e, p, h, nivel, [...elegidos, ...otros]);
@@ -805,6 +813,13 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
         salvaron.set(id, true);
         salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
         anotarCambio(id, `La magia no puede dormirle (${despierto})`);
+        continue;
+      }
+      const entera = c.equipo ? null : superaLosConjuros(e, id);
+      if (entera) {
+        salvaron.set(id, true);
+        salvs.set(id, { car: salv.car, cd, total: cd, supera: true, dados: [], mod: 0 });
+        anotarCambio(id, `${entera}: la supera sola`);
         continue;
       }
       // Polimorfar a quien se deja («an unwilling creature must make…»): no hay salvación que tirar
@@ -1119,7 +1134,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     // Los del conjuro y los que le ponen los rasgos de quien lo lanza (Explosión repulsiva): mecanicasRasgo.ts
     const propio = EFECTO_EMPUJE_CONJURO[h.nombre];
     const efectos = efectosParaTarjeta([...(h.efectosAtaque ?? []), ...(propio ? [propio] : []), ...efectosDeConjuro(p, h.nombre), ...falloPotente(p, edicionPj(e, p), h, tiradas), ...(regla?.falloMitad ? falloMitad(h, tiradas) : [])], bonos);
-    const n = nAtaques, aQuien = repartirRayos(n, otros, el.rayos);
+    // Si a ninguno de los elegidos le hace nada, no hay a quién atacar
+    const n = candidatos.length && !otros.length ? 0 : nAtaques, aQuien = repartirRayos(n, otros, el.rayos);
     const dejaAtaque = (id: string, i: number): { alImpactar?: AlImpactar[] } => {
       const deja = dejaAlImpactar(regla, contexto(id));
       const cual = (j: number) => ({ ...z, nombre: j ? `${z.nombre} (${j + 1})` : z.nombre });
@@ -1250,7 +1266,9 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       personajeId: id, nombre: nombreDe(id), cambios: cambios.get(id) ?? [], ...(salvs.has(id) ? { salvacion: salvs.get(id)! } : {}), ...(segunda(id) ? { pendiente: segunda(id) } : {}),
       ...(pend.has(id) && salv && cd != null ? { pendiente: { tipo: 'salvacion' as const, car: salv.car, cd, ...(alFallar.get(id) ? { falla: alFallar.get(id) } : {}), ...(reglaSupera.get(id) ? { supera: reglaSupera.get(id) } : {}), ...(regla?.ventajaEnCombate && e.encuentro?.activo ? { ventaja: 'Está en combate contra quien lo lanza' } : {}), ...(peor.has(id) ? { desventaja: peor.get(id) } : {}) } } : {}),
     }));
-  const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
+  /** A ninguno de los elegidos le hace nada: se dice, y no queda daño por tirar. */
+  const aNadie = !!sinEfecto.length && !otros.length && !atrapados.length && !elegidos.length;
+  const sinMasQueContar = !aNadie && conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
     habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}), ...(c.equipo ? { equipo: c.equipo } : {}),
     lanzamientoId,
@@ -1266,7 +1284,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),
     // Lo que solo le pasa a quien entra no se tira al ponerlo; ni lo de un área que se queda puesta sin nadie dentro: a quien entre, su aviso
-    ...(partes.length && !regla?.soloAlEntrar && !(sigueConDano && !atrapados.length && !conAtaque) ? { danoPendiente: {
+    ...(partes.length && !aNadie && !regla?.soloAlEntrar && !(sigueConDano && !atrapados.length && !conAtaque) ? { danoPendiente: {
       partes, ...(salv ? { alSuperar: alSuperarDe(salv.exito), car: salv.car } : {}), ...(atrapados.length ? { atrapados } : {}),
       ...(mm.potenciado ? { potenciado: mm.potenciado } : {}), ...(sobrecanal ? { maximo: true as const } : {}),
     } } : {}),
@@ -1282,7 +1300,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
       ...(el.pacto ? { pacto: true } : {}), ...(h.coste ? { coste: h.coste } : {}), ...(c.concentracion ? { concentracion: true } : {}),
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(detalles.length ? { detalles } : {}),
       tiradas: tiradasTarjeta, objetivos: objetivosTarjeta,
-      ...(obj.tipo === 'enemigo' && !otros.length ? { enemigos: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivel, nivelPj)) } : {}),
+      ...(obj.tipo === 'enemigo' && !otros.length && !aNadie ? { enemigos: conObjetivosDeRasgo(e, p, h, maximoObjetivos(h, nivel, nivelPj)) } : {}),
       ...(dosPasos ? {} : pasoSalvacion),
       ...(vistaEfecto ? { efecto: resumenEfecto(vistaEfecto) } : {}),
       ...(pendientes.length ? { pendiente: pendientes.join(' · ') } : {}),

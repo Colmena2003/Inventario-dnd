@@ -134,7 +134,7 @@ export function sigueEnPie(hs: Rasgos, dano: number, usos: Record<string, number
 }
 
 /** Lo que un golpe le deja a quien lo recibe por sus rasgos, hasta el final de su próximo turno. */
-export interface TrasHerida { id: string; nombre: string; texto: string; /** Desventaja en ataques y pruebas (si no, es que no regenera). */ torpe?: true }
+export interface TrasHerida { id: string; nombre: string; texto: string; /** Desventaja en ataques y pruebas (si no, es que no regenera). */ torpe?: true; /** Pies que pierde de velocidad. */ frena?: number }
 
 export const SIN_REGENERAR = 'sin-regenerar';
 
@@ -150,6 +150,9 @@ export function trasHerida(hs: Rasgos, tipos: readonly (string | undefined)[]): 
   if (reg && duele(reg.m[1])) r.push({ id: SIN_REGENERAR, nombre: `Sin ${nombreDe(reg.h)}`, texto: 'No regenera al empezar su próximo turno' });
   const miedo = conTexto(hs, /takes (\w+) damage, it has disadvantage on attack rolls and ability checks until the end of its next turn/i);
   if (miedo && duele(miedo.m[1])) r.push({ id: `tras-${miedo.h.id}`, nombre: nombreDe(miedo.h), texto: 'ataques y pruebas', torpe: true });
+  // Freeze (elemental de agua): «If the elemental takes cold damage… its speed is reduced by 20 feet until the end of its next turn»
+  const hielo = conTexto(hs, /takes (\w+) damage, (?:it partially freezes; )?its speed (?:is reduced|decreases) by (\d+) feet until the end of its next turn/i);
+  if (hielo && duele(hielo.m[1])) r.push({ id: `tras-${hielo.h.id}`, nombre: nombreDe(hielo.h), texto: `−${hielo.m[2]} pies de velocidad`, frena: Number(hielo.m[2]) });
   return r;
 }
 

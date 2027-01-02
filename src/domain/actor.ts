@@ -347,7 +347,7 @@ function conTrasHerida(e: Estado, i: Instancia, tipos: readonly (string | undefi
   if (!e.encuentro?.activo || !e.encuentro.orden.some((x) => x.id === i.id) || i.forma) return i;
   const nuevos = trasHerida(plantillaDe(e, i)?.habilidades, tipos).map((x): EfectoTemporal => ({
     id: x.id, nombre: x.nombre, duracion: conTurno({ tipo: 'turno', momento: 'fin' }, e),
-    modificadores: [x.torpe ? { objetivo: 'desventaja', texto: x.texto, aplicaA: ['ataque', 'pruebas:todas'] } : { objetivo: 'nota', texto: x.texto }],
+    modificadores: [x.frena ? { objetivo: 'velocidad', valor: -x.frena } : x.torpe ? { objetivo: 'desventaja', texto: x.texto, aplicaA: ['ataque', 'pruebas:todas'] } : { objetivo: 'nota', texto: x.texto }],
   }));
   return nuevos.length ? { ...i, efectos: [...(i.efectos ?? []).filter((x) => !nuevos.some((y) => y.id === x.id)), ...nuevos] } : i;
 }

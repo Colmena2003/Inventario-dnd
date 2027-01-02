@@ -9,7 +9,9 @@ import { edicionPj } from './ediciones';
 import { dejaAlFallar, reglaDeConjuro } from './efectosConjuro';
 import { desventajaContraConjurosDe } from './golpesDeClase';
 import { hoja } from './hoja';
-import { bonosDeHoja, contraConjuro } from './lanzamiento';
+import { superaLosConjuros } from './defensaCriatura';
+import { nivelDeLanzar } from './conjuros';
+import { bonosDeHoja, contraConjuro, inmuneA } from './lanzamiento';
 import { ventajaContraCondicion, ventajaContraConjuros } from './resistenciaMagica';
 import { precisionElfica } from './pasivasDote';
 import { prepararSalvacion } from './salvaciones';
@@ -20,8 +22,11 @@ export interface ProbabilidadConjuro { tipo: 'ataque' | 'salvacion'; p: number }
 export function probabilidadConjuro(e: Estado, p: Personaje, objetivoId: string, h: HabilidadPj, o: { esDm: boolean }): ProbabilidadConjuro | null {
   const a = actorDe(e, objetivoId);
   if (!a || (!o.esDm && !e.personajes.some((x) => x.id === objetivoId))) return null;
-  const bonos = bonosDeHoja(hoja(e, p), h);
-  if (h.tiradas?.some((t) => t.tipo === 'ataque')) {
+  const bonos = bonosDeHoja(hoja(e, p), h), ataca = !!h.tiradas?.some((t) => t.tipo === 'ataque');
+  // El rakshasa, el tarrasco: no le hace nada, o lo supera siempre (defensaCriatura.ts)
+  if ((ataca || h.salvacion) && inmuneA(e, p.id, objetivoId, h, nivelDeLanzar(h))) return { tipo: ataca ? 'ataque' : 'salvacion', p: 0 };
+  if (!ataca && h.salvacion && !h.conjuro?.equipo && superaLosConjuros(e, objetivoId)) return { tipo: 'salvacion', p: 0 };
+  if (ataca) {
     if (a.ca === undefined || !bonos.valorAtaque) return null;
     const contra = contraConjuro(e, p.id, objetivoId, h);
     const modo = modoConMapa(undefined, fuentesDeValor(bonos.valorAtaque), ...fuentesApunte({ vent: contra.vent, motivos: contra.desv }));

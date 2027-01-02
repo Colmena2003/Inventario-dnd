@@ -118,7 +118,7 @@ const raices = (s: string) => (s.toLowerCase().match(/[a-z]{3,}/g) ?? []).map((w
 
 function leerEmbestida(texto: string, nombre: string): Embestida | null {
   const t = texto.replace(/\s+/g, ' ');
-  const m = /(?:moves?|moved|dives?) (?:at least )?(\d+)\+? feet straight (?:toward|to)/i.exec(t);
+  const m = /(?:moves?|moved|dives?|rolls?) (?:at least )?(\d+)\+? feet straight (?:toward|to)/i.exec(t);
   if (!m) return null;
   const cola = t.slice(m.index), antes = t.slice(0, m.index);
   const con = /hits (?:it|the target|the creature) with (?:an? |its )?([\w' ]+?)(?: attack)?(?: on the same turn|,)/i.exec(cola)?.[1];
@@ -137,7 +137,7 @@ function leerEmbestida(texto: string, nombre: string): Embestida | null {
 }
 
 /** Un daño de más de un rasgo, una vez por turno. */
-export interface EmboscadaLeida { nombre: string; formula: string; tipo?: string; /** Martial Advantage: con un aliado al lado; Sneak Attack: también con ventaja, y nunca con desventaja. */ con: 'aliado' | 'furtivo' | 'herido' | 'sorprendido'; hasta?: number; unaVez: boolean; id: string }
+export interface EmboscadaLeida { nombre: string; formula: string; tipo?: string; /** Martial Advantage: con un aliado al lado; Sneak Attack: también con ventaja, y nunca con desventaja. */ con: 'aliado' | 'furtivo' | 'herido' | 'sorprendido' | 'arma'; /** Con qué arma, cuerpo a cuerpo. */ arma?: string; /** Gana tantos PV temporales como ese daño. */ temporales?: true; hasta?: number; unaVez: boolean; id: string }
 
 /** [2014] Martial Advantage, Sneak Attack (1/Turn), Wounded Fury y Surprise Attack. */
 export function danosDeRasgo(rasgos: readonly Pick<HabilidadCriatura, 'id' | 'tipo' | 'nombre' | 'descripcion'>[]): EmboscadaLeida[] {
@@ -145,6 +145,9 @@ export function danosDeRasgo(rasgos: readonly Pick<HabilidadCriatura, 'id' | 'ti
     const t = r.descripcion ?? '';
     const sorpresa = r.tipo === 'rasgo' ? new RegExp(String.raw`surprises a creature and hits it with an attack during the first round of combat, the target takes an extra ${DADO} damage`, 'i').exec(t) : null;
     if (sorpresa) return [{ id: r.id, nombre: r.nombre ?? 'Rasgo', formula: formula(sorpresa[1]), con: 'sorprendido', unaVez: false }];
+    // Skewer: «Once per turn, when the lizardfolk makes a melee attack with its trident and hits, the target takes an extra 10 (3d6) damage»
+    const ensarta = r.tipo === 'rasgo' ? new RegExp(String.raw`^Once per turn, when the [\w' -]+ makes a melee attack with its (\w+) and hits, the target takes an extra ${DADO} damage`, 'i').exec(t) : null;
+    if (ensarta) return [{ id: r.id, nombre: r.nombre ?? 'Rasgo', formula: formula(ensarta[2]), con: 'arma', arma: ensarta[1].toLowerCase(), unaVez: true, ...(/gains temporary hit points equal to the extra damage/i.test(t) ? { temporales: true as const } : {}) }];
     const m = r.tipo === 'rasgo' ? new RegExp(String.raw`deals? an extra ${DADO}(?: (\w+))? damage`, 'i').exec(t) : null;
     if (!m) return [];
     const base = { id: r.id, nombre: r.nombre ?? 'Rasgo', formula: formula(m[1]), ...conTipo(m[2]) };
