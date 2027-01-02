@@ -17,7 +17,7 @@ const limpio = (s: string) => s.toLowerCase().replace(/’/g, "'").replace(/\s*\
 /** Lo que puede hacer con esa legendaria; vacío si ya se resuelve sola o su texto no remite a nada de su ficha. */
 export function queHaceLegendaria(c: Criatura, h: HabilidadCriatura): HaceLegendaria[] {
   // Rampage («moves up to half its Speed, and it makes one Bite attack») hace lo mismo con su acción adicional
-  if ((gastoDe(h) !== 'legendaria' && !(gastoDe(h) === 'adicional' && /\bmoves? up to half its speed,? and (?:it )?makes? one\b/i.test(h.descripcion ?? ''))) || accionResoluble(datosAccionCriatura(c, h))) return [];
+  if ((gastoDe(h) !== 'legendaria' && !(gastoDe(h) === 'adicional' && /\bmoves? up to half its speed,? and (?:it )?makes? (?:one|a)\b/i.test(h.descripcion ?? ''))) || accionResoluble(datosAccionCriatura(c, h))) return [];
   const texto = h.descripcion ?? '';
   const suyos = conjurosCriatura(c);
   const conjuros = conjurosNombrados(texto).flatMap(({ nombre, nivel }) => {

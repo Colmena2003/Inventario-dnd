@@ -295,6 +295,9 @@ function leer(descripcion: string): AccionLeida {
   // «must repeat the saving throw at the end of its next turn. On a success, the effect ends… On a failure, the creature is petrified»
   const j = otras.findIndex((x) => UNA_VEZ_MAS.test(x));
   const segunda = j >= 0 ? otras.slice(j + 1).filter((x) => /^on (?:a )?(?:second )?fail/i.test(x)) : [];
+  // La medusa de 2014 lo dice en la misma frase: «becoming petrified on a failure or ending the effect on a success»
+  const acaba = j >= 0 && !segunda.length ? /\bbecoming (\w+) on a failure\b/i.exec(otras[j])?.[1] : undefined;
+  if (acaba) segunda.push(`On a failure, the creature is ${acaba}.`);
   const primeras = otras.filter((x, n) => !segunda.includes(x) && n !== j);
   // Lo que viene detrás sin salvación de por medio: «The target is also grappled (escape DC 15)»
   const aparte = (x: string) => !/^on (?:a )?fail/i.test(x) && /\bgrappled \(escape/i.test(x);
@@ -305,7 +308,7 @@ function leer(descripcion: string): AccionLeida {
   const deFallo = deFrases([tras, ...primeras.filter((x) => !aparte(x))]).filter((x) => x.mientras === 'agarrado' && fallo.some((y) => y.condicion === 'agarrado'));
   if (deFallo.length) { fallo.push(...deFallo); golpeDeAntes = golpeDeAntes.filter((x) => x.mientras !== 'agarrado'); }
   if (segunda.length) {
-    const x = fallo.find((y) => !y.mientras), luego = deFrases(segunda);
+    const x = fallo.find((y) => !y.mientras && !y.porCinco), luego = deFrases(segunda);
     if (x && luego.length) { x.despues = luego; x.repite = 'fin'; delete x.duracion; }
   }
   const enExito = deFrases(exito);
