@@ -6,11 +6,12 @@
 // Escondido, sus ataques tienen ventaja y los que van contra él, desventaja. Se acaba al atacar o lanzar un conjuro (lo dice el
 // registro: nadie tiene que quitarlo), si le ven o si se deja ver. Dónde puede esconderse lo decide la mesa, como siempre.
 
-import { actorDe, instancia, plantillaDe } from './actor';
+import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { economiaDe } from './economia';
 import { edicionDeActor } from './ediciones';
 import { percepcionPasiva } from './fichaCriatura';
 import { fichaALaVista, fichasVivas } from './fichas';
+import { aplicar, valor } from './efectos';
 import { hoja } from './hoja';
 import { hostiles } from './movimiento';
 import { incapaz } from './pruebasActor';
@@ -24,11 +25,14 @@ export const CD_ESCONDERSE = 15;
 export const valeSigilo = (e: Estado, id: string, total: number): boolean => edicionDeActor(e, id) === '2014' || total >= CD_ESCONDERSE;
 
 /** Su Percepción pasiva. */
-function pasivaDe(e: Estado, id: string): number {
+export function pasivaDe(e: Estado, id: string): number {
   const p = e.personajes.find((x) => x.id === id);
   if (p) return hoja(e, p).pasivas.percepcion.total;
   const i = instancia(e, id), c = i && plantillaDe(e, i);
-  return c ? percepcionPasiva(c) : 10;
+  if (!i || !c) return 10;
+  // Con lo que lleve encima, como en un personaje: el −10 de Enthrall, y ±5 por la ventaja o la desventaja en Percepción
+  const v = aplicar(valor(percepcionPasiva(c), ''), modsCriatura(c, i), ['pasiva:percepcion', 'pruebas:todas', 'prueba:sab', 'hab:percepcion']);
+  return v.total + (!!v.vent?.length === !!v.desv?.length ? 0 : v.vent?.length ? 5 : -5);
 }
 
 /** [2014] El enemigo de su escena que le ve pese a estar escondido (null si ninguno). Solo lo sabe bien el Máster. */

@@ -21,13 +21,13 @@ import { tiradaDeValor } from './ataques';
 import { detalleAMano, detalleDeTirada, validarDetalle } from './iniciativaDetalle';
 import type { RasgoIniciativa } from './iniciativaRasgos';
 import { reglasMesaDe, type ReglaEmpate } from './reglasMesa';
-import { acabarCondicionesDeTurno, instancia, lista, plantillaDe } from './actor';
+import { acabarCondicionesDeTurno, instancia, lista, modsCriatura, plantillaDe } from './actor';
 import { automatico } from './automatismos';
 import { acabarEfectosDeTurno } from './uso';
 import { efectosCondiciones } from './condiciones';
 import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, azar, type Tirada } from './dados';
 import { edicionDe, type Edicion } from './ediciones';
-import { marcar, sumar, valor, type Valor } from './efectos';
+import { aplicar, marcar, sumar, valor, type Valor } from './efectos';
 import { hoja } from './hoja';
 import { modificador, primerNombre } from './reglas';
 import type { DetalleIniciativa, Encuentro, Estado, PuestoIniciativa } from './tipos';
@@ -52,11 +52,12 @@ export function bonoIniciativa(e: Estado, id: string): { tipo: PuestoIniciativa[
   const cond = efectosCondiciones(i, edicionDe(e), lista(c?.inmunidades));
   // La iniciativa es una prueba de Destreza: lo que estorba a las pruebas (envenenado, asustado, el agotamiento de 2014)
   // da desventaja y el agotamiento de 2024 resta 2 por nivel, igual que a un personaje (hoja.ts). Con la edición de la campaña
-  const v = cond.penD20 ? sumar(valor(des, 'DES'), `Agotamiento ${cond.agotamiento}`, -cond.penD20) : valor(des, 'DES');
-  const desv = [...cond.desvPruebas, ...cond.desvIniciativa];
+  const conMods = aplicar(valor(des, 'DES'), modsCriatura(c, i), ['iniciativa', 'pruebas:todas', 'prueba:des']);
+  const v = cond.penD20 ? sumar(conMods, `Agotamiento ${cond.agotamiento}`, -cond.penD20) : conMods;
+  const desv = [...(v.desv ?? []), ...cond.desvPruebas, ...cond.desvIniciativa], vent = [...(v.vent ?? []), ...cond.ventIniciativa];
   return {
     tipo: 'criatura',
-    valor: { ...v, ...(desv.length ? { desv } : {}), ...(cond.ventIniciativa.length ? { vent: cond.ventIniciativa } : {}) },
+    valor: { ...v, ...(desv.length ? { desv } : {}), ...(vent.length ? { vent } : {}) },
     desempate: des, rasgos: [], consciente: i.pvActual > 0,
   };
 }

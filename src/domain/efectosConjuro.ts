@@ -155,6 +155,7 @@ const menosDado = (objetivo: ObjetivoMod, dado: string): Modificador => ({ objet
 const restaDano = (dado: string, d: Deja) => ({ objetivo }: ContextoDeja): Deja => ({
   ...d, mods: [...(d.mods ?? []), menosDado('dano', dado)], ...(objetivo.tipo === 'personaje' ? { nota: `En el daño de sus conjuros y rasgos, el ${dado} se resta a mano` } : {}),
 });
+const veEnLaOscuridad = (pies: number): ReglaConjuro => ({ conjuro: { efecto: { nombre: 'Darkvision', duracion: { tipo: 'tiempo', segundos: 28800 }, modificadores: [{ objetivo: 'sentido:oscuridad', valor: pies, fijar: true }] } } });
 const MITAD = uno('velocidadMitad');
 const PARADO = uno('velocidadCero');
 const SIN_REACCION = n('reacciones', SIN_RECURSO);
@@ -507,6 +508,8 @@ const TABLA: Record<string, Entrada> = {
   'holy weapon': solo('Holy Weapon', 3600, [{ objetivo: 'danoExtra', texto: '2d8 radiante' }], { conjuro: { tipo: 'mejora', objetivos: { tipo: 'aliado', base: 1 }, efecto: { nombre: 'Holy Weapon', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [{ objetivo: 'danoExtra', texto: '2d8 radiante' }] } } }),
   'investiture of flame': solo('Investiture of Flame', 600, [defensa('inmunidad', 'fuego'), defensa('resistencia', 'frío'), nota('Quien se acerca a 5 pies o acaba ahí su turno recibe 1d10 de fuego')], { queda: 'El 1d10 de fuego a quien se acerque, a mano' }),
   'investiture of ice': solo('Investiture of Ice', 600, [defensa('inmunidad', 'frío'), defensa('resistencia', 'fuego'), nota('El suelo a 10 pies es difícil para los demás')]),
+  // El compendio lo trae en metros (18): son pies, y en 2024 más
+  darkvision: { 2014: veEnLaOscuridad(60), 2024: veEnLaOscuridad(150) },
   glibness: { conjuro: { efecto: { nombre: 'Glibness', duracion: { tipo: 'tiempo', segundos: 3600 }, modificadores: [
     { objetivo: 'minimoD20', valor: 15, aplicaA: ['prueba:car'], texto: 'Tus pruebas de Carisma sacan al menos 15 en el d20' }, nota('La magia no descubre tus mentiras'),
   ] } } },
@@ -545,7 +548,7 @@ const TABLA: Record<string, Entrada> = {
   entangle: { 2014: { falla: preso('fue'), dificil: 'todos', queda: null }, 2024: { falla: preso('atletismo'), dificil: 'todos', queda: null } },
   enthrall: {
     2014: { falla: { mods: [desv('Percepción para ver a otros', 'hab:percepcion')] }, ventajaEnCombate: true, queda: null },
-    2024: { falla: { mods: [n('hab:percepcion', -10), n('pasiva:percepcion', -10)] }, queda: null },
+    2024: { falla: { mods: [n('hab:percepcion', -10)] }, queda: null },
   },
   'entrancing mirrors': { falla: { condiciones: ['Aturdido'], mods: [MITAD], repite: FIN }, queda: null },
   'erupting earth': { dificil: 'todos', dificilDura: 'siempre', queda: null },

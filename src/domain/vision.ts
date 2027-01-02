@@ -12,7 +12,7 @@
 // Todo en casillas (1 casilla = 5 pies). Puro: el lienzo (tablero/Lienzo.ts) pinta lo que esto calcula.
 
 import { algunPuntoDeFicha } from './niebla';
-import { actorDe } from './actor';
+import { actorDe, instancia, modsCriatura, plantillaDe } from './actor';
 import { hoja } from './hoja';
 import { leerReloj, segundosDe } from './reloj';
 import { objetosDe } from './reglas';
@@ -241,8 +241,15 @@ export function sentidosDe(e: Estado, actorId: string): Sentidos {
     }
     return s;
   }
-  const a = actorDe(e, actorId);
-  return sentidosDeTexto(a?.plantilla?.sentidos);
+  const i = instancia(e, actorId);
+  if (!i) return { ...SIN_SENTIDOS };
+  const c = plantillaDe(e, i), s = sentidosDeTexto(c?.sentidos);
+  // Y los que le da un conjuro: Darkvision, True Seeing
+  for (const m of modsCriatura(c, i)) {
+    const k = m.objetivo.startsWith('sentido:') ? (m.objetivo.slice(8) as keyof Sentidos) : null;
+    if (k && m.valor) s[k] = m.fijar ? Math.max(s[k], m.valor) : s[k] + m.valor;
+  }
+  return s;
 }
 
 // ── Lo que ve cada uno ────────────────────────────────────────

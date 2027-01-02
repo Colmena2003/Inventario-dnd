@@ -39,7 +39,7 @@ import { edicionDe } from './ediciones';
 import { activosDe, aplicar, sumar, valor, type ModActivo } from './efectos';
 import { quitaCriticos } from './pasivasObjeto';
 import {
-  bonoAtaque, cdSalvacion, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, NOMBRE_GASTO, unaVezPorRonda,
+  bonoAtaque, cdSalvacion, competenciaDe, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, modDe, NOMBRE_GASTO, unaVezPorRonda,
 } from './fichaCriatura';
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
@@ -356,6 +356,14 @@ function sinCritico(t: Tirada, formula: string): number {
   return Math.max(t.minimo ?? 0, [...dados, ...t.dados.filter((x) => x.valor < 0)].reduce((s, x) => s + x.valor, f ? f.modificador : Number(formula) || 0));
 }
 
+/** ¿Ataca con Fuerza? Lo dice su ficha; en una acción de texto, si su bono sale con Fuerza o es cuerpo a cuerpo y no sale con Destreza. */
+function atacaConFuerza(c: Criatura, h: HabilidadCriatura, bono: number, cac: boolean): boolean {
+  const car = h.ataque?.tirada?.car;
+  if (car) return car === 'fue';
+  const sale = (k: 'fue' | 'des') => modDe(c, k) + competenciaDe(c) === bono;
+  return sale('fue') || (cac && !sale('des'));
+}
+
 /** Tira una fórmula (con mínimo 0) y la deja lista para la mesa. */
 function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (caras: number) => number, restan: { dado: string; origen: string }[] = []): Tirada | null {
   const f0 = parsearFormula(formula, CASEROS) ?? (restan.length && Number.isFinite(Number(formula)) ? { seleccion: {} as Seleccion, modificador: Number(formula) } : null);
@@ -427,7 +435,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const magico = d.magico || (d.ataque !== undefined && armasMagicas(c.habilidades));
   // Lo que le dan sus pasivas y sus efectos al atacar: bono al ataque y al daño, daño de más, ventaja
   const todosMods = modsCriatura(c, i);
-  const objetivosAtq: ObjetivoMod[] = ['ataque', d.cac ? 'ataque:cac' : 'ataque:dist', ...(d.conjuro ? ['ataque:conjuro' as const] : [])];
+  // Con Fuerza (Ray of Enfeeblement 2024: desventaja en sus ataques con Fuerza)
+  const conFuerza = d.ataque !== undefined && !d.conjuro && atacaConFuerza(c, h, d.ataque, d.cac);
+  const objetivosAtq: ObjetivoMod[] = ['ataque', d.cac ? 'ataque:cac' : 'ataque:dist', ...(d.conjuro ? ['ataque:conjuro' as const] : []), ...(conFuerza ? ['ataque:fue' as const, ...(d.cac ? ['ataque:cac:fue' as const] : [])] : [])];
   const objetivosDano: ObjetivoMod[] = ['dano', d.cac ? 'dano:cac' : 'dano:dist'];
   const bonoDano = todosMods.filter((m) => objetivosDano.includes(m.objetivo) && typeof m.valor === 'number').reduce((s, m) => s + (m.valor ?? 0), 0);
   // El daño de más va en el texto («1d4 fuego» de un efecto: Enlarge) o, en una ficha, en su dado. Como en un personaje: con
