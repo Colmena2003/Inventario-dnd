@@ -807,7 +807,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   if (!r) return { ok: false, motivo: `${h.nombre} se usa a mano` };
   const op = r.opciones ? r.opciones.find((o) => o.id === el.opcion) ?? (el.opcion ? null : r.opciones[0]) : undefined;
   if (op === null) return { ok: false, motivo: `${h.nombre} no tiene esa opción` };
-  if (r.bloqueo ?? op?.bloqueo) return { ok: false, motivo: (r.bloqueo ?? op?.bloqueo)! };
+  const noPuede = op?.bloqueo ?? r.bloqueo;
+  if (noPuede) return { ok: false, motivo: noPuede };
   if (sinRasgosPropios(p)) return { ok: false, motivo: `Convertido en ${p.forma!.ficha.nombre} no tiene sus rasgos` };
   // [5.5e] Con armadura pesada no se puede entrar en Furia (en 2014 sí, pero no da nada: hoja.ts)
   if (r.id === 'furia' && edicionPj(e, p) === '2024' && conArmaduraPesada(e, p.id)) return { ok: false, motivo: 'No puedes entrar en Furia con armadura pesada' };
