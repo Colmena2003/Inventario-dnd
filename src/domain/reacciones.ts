@@ -19,6 +19,7 @@ import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { ajustarEnRegistro, motivoNoAjustar } from './ajustesTirada';
 import { contraCa } from './objetivos';
 import { azar, criticoDe, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { bonosDeHoja } from './lanzamiento';
@@ -257,6 +258,8 @@ export function disparoDeTexto(texto: string): Disparo | 'sale-de-alcance' | 'la
   // 2024 lo dice aparte: «Trigger: The bandit is hit by a melee attack roll… Response: …»
   const t = normalizar(texto.match(/Trigger:(.*?)Response:/is)?.[1] ?? texto);
   if (/casts? a spell|lanza un conjuro|counterspell|contrahechizo/.test(t)) return 'lanzan-conjuro';
+  // «Is hit by a ranged attack roll and takes … damage» (Deflect Missile): reduce ese golpe, así que va antes del daño
+  if (/\breduces the damage (?:it|he|she) takes from the attack by\b/.test(normalizar(texto))) return 'te-atacan';
   if (/\btakes [a-z, ]{0,60}damage|taking damage|deal(?:s|ing) damage to (?:it|the)|is damaged|recibe dano|sufre dano/.test(t)) return 'te-danan';
   // Lo que protege a otro (el Protection de un Shield Guardian, el Loyal Bodyguard) no es un ataque contra ella
   if (!/\bwearer\b|\bother than\b|\banother\b/.test(t) && /attack (?:that )?would hit|is hit by an? (?:melee |ranged )?attack|being hit by an? |attack roll hits|hits the [a-z ]+ with an attack|hits? (?:it|him|her|them) with|makes? an? (?:melee |ranged )?attack (?:roll )?against|attack made against it|targets? it with an attack|is targeted by an attack|te ataca|le ataca|ataque contra/.test(t)) return 'te-atacan';
@@ -270,14 +273,56 @@ export function sumaCaDe(h: Pick<HabilidadCriatura, 'descripcion' | 'detalle'>):
   return m ? { n: Number(m[1]), cac: /\bmelee attack\b/i.test(t) } : null;
 }
 
+/** Lo que una reacción le hace al golpe que recibe, leído de su texto: la mitad del daño, un dado menos o desventaja al ataque. */
+export type CambioGolpe = { que: 'mitad' } | { que: 'resta'; caras: number; mas: number } | { que: 'desventaja' };
+const MITAD = /\bhalves the (?:attack's )?damage\b[^.,]*/i;
+const RESTA = /\breduces the damage (?:it|he|she) takes from the attack by \d+ \(1d(\d+)(?: \+ (\d+))?\)/i;
+const ESTORBA = /\bimposes disadvantage on the (?:attack )?roll\b/i;
+export function cambioDeGolpe(h: Pick<HabilidadCriatura, 'descripcion' | 'detalle'>): CambioGolpe | null {
+  const t = `${h.detalle ?? ''} ${h.descripcion ?? ''}`, m = t.match(RESTA);
+  if (m) return { que: 'resta', caras: Number(m[1]), mas: Number(m[2] ?? 0) };
+  if (MITAD.test(t)) return { que: 'mitad' };
+  // Solo si protege a quien la usa: la del Steel Defender es para los demás (atajosTirada.ts)
+  return ESTORBA.test(t) && disparoDeTexto(t) === 'te-atacan' && !/\bother than\b/i.test(t) ? { que: 'desventaja' } : null;
+}
+/** El dado que pide esa reacción, para tirarlo antes de la acción. */
+export const caraDeReaccion = (h: Pick<HabilidadCriatura, 'descripcion' | 'detalle'>): number | null => {
+  const c = cambioDeGolpe(h);
+  return c?.que === 'resta' ? c.caras : c?.que === 'desventaja' ? 20 : null;
+};
+/** Lo que se ve en su botón. */
+export function lemaReaccion(h: Pick<HabilidadCriatura, 'descripcion' | 'detalle'>): string {
+  const s = sumaCaDe(h), c = cambioDeGolpe(h);
+  return s ? ` (+${s.n} CA: falla)` : c?.que === 'mitad' ? ' (mitad del daño)' : c?.que === 'resta' ? ` (−1d${c.caras}${c.mas ? ` −${c.mas}` : ''} al daño)` : c ? ' (desventaja)' : '';
+}
+/** Lo que sigue a lo que ya hace la app: «On a miss, the pirate makes one Rapier attack…». */
+const loDemas = (texto: string) => {
+  const m = texto.match(/\badds \d+ to its AC against [^.,]*(?:, possibly [^.,]*)?/i) ?? texto.match(MITAD) ?? texto.match(RESTA) ?? texto.match(ESTORBA);
+  const r = m ? texto.slice(m.index! + m[0].length).replace(/^[\s.,]*(?:and )?/i, '').trim() : '';
+  return /^(?:provided|if)\b/i.test(r) ? '' : r && `. ${r[0].toUpperCase()}${r.slice(1)}`;
+};
+
 type AtaqueTirado = Extract<EntradaRegistro, { tipo: 'tirada' }>;
 
 /** ¿Es cuerpo a cuerpo? El arma dice con cuál se tira; un conjuro, hasta dónde llega. Si no se sabe, que sí. */
 const esCuerpo = (x: AtaqueTirado) => (x.ataque ? x.ataque.ranura === 'cuerpoACuerpo' : Math.max(0, ...(x.alcance?.match(/\d+/g) ?? []).map(Number)) <= 15);
 
+/** ¿Ha entrado ya el daño de ese ataque a esa criatura? (la aplicación responde al ataque o a su tirada de daño). */
+function danoYaPuesto(e: Estado, ataqueId: string, id: string): boolean {
+  const lista = e.registro ?? [], suyas = new Set([ataqueId, ...lista.filter((y) => y.tipo === 'tirada' && y.respondeA === ataqueId).map((y) => y.id)]);
+  return lista.some((y) => y.tipo === 'aplicacion' && y.estado === 'hecha' && !y.cura && !!y.respondeA && suyas.has(y.respondeA) && y.objetivos.some((o) => o.id === id));
+}
+
 /** ¿Le cambia algo a este ataque? La que sube la CA, solo si así pasa a fallar (un 20 natural impacta igual); las demás, siempre. */
 export function sirveReaccionCriatura(e: Estado, instanciaId: string, h: HabilidadCriatura, x: EntradaRegistro | undefined): boolean {
-  const suma = sumaCaDe(h);
+  const suma = sumaCaDe(h), cambio = cambioDeGolpe(h);
+  if (x?.tipo === 'tirada' && !suma && cambio) {
+    // Solo si le da, y antes de que le entre el daño; lo que para un proyectil, solo a distancia
+    if (criticoDe(x.tirada) === 'pifia' || contraCa(e, x.tirada, [instanciaId], x.cobertura, x.masCa)[0]?.impacta === false && criticoDe(x.tirada) !== 'exito') return false;
+    if (cambio.que === 'resta' && esCuerpo(x)) return false;
+    if (cambio.que === 'desventaja' && x.tirada.modo === 'desventaja') return false;
+    return !motivoNoAjustar(e, x.id) && !danoYaPuesto(e, x.id, instanciaId);
+  }
   if (!suma || x?.tipo !== 'tirada') return true;
   if (suma.cac && !esCuerpo(x)) return false;
   const [c] = contraCa(e, x.tirada, [instanciaId], x.cobertura, x.masCa);
@@ -298,6 +343,11 @@ function conMasCa(e: Estado, instanciaId: string, entradaId: string, n: number):
   };
 }
 
+/** Apunta en el ataque lo que su daño le hará de menos: lo mira `aplicar` (aplicar.ts). */
+const conMenosDano = (e: Estado, instanciaId: string, entradaId: string, m: { mitad?: true; resta?: number }): Estado => ({
+  ...e, registro: (e.registro ?? []).map((x) => (x.id === entradaId && x.tipo === 'tirada' ? { ...x, menosDano: { ...x.menosDano, [instanciaId]: m } } : x)),
+});
+
 export interface ReaccionCriatura { habilidad: HabilidadCriatura; disparo: ReturnType<typeof disparoDeTexto>; texto: string }
 
 /** Las reacciones del bloque de una criatura en combate que puede usar ahora (le queda la reacción y está en pie). */
@@ -312,16 +362,27 @@ export function reaccionesCriatura(e: Estado, instanciaId: string, disparo?: str
 
 /**
  * La criatura usa una reacción de su bloque: gasta su reacción y queda en el registro (solo para el DM si está escondida).
- * `ataqueId`: el ataque al que responde; si la reacción le sube la CA contra él, se le suma.
+ * `ataqueId`: el ataque al que responde; si la reacción le sube la CA contra él, le quita daño o le da desventaja, se hace.
+ * `dado`: lo que ha salido en el dado que pide (caraDeReaccion).
  */
-export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId: string, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>, ataqueId?: string): Estado {
+export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId: string, base: Pick<EntradaRegistro, 'id' | 'fecha' | 'autor'>, ataqueId?: string, dado?: number): Estado {
   const i = instancia(e, instanciaId);
   const r = i && reaccionesCriatura(e, instanciaId).find((x) => x.habilidad.id === habilidadId);
   if (!i || !r) throw new Error('Esa criatura no puede usar esa reacción ahora');
   const suma = ataqueId ? sumaCaDe(r.habilidad) : null;
+  const ataque = ataqueId ? (e.registro ?? []).find((x) => x.id === ataqueId) : undefined;
+  const c = !suma && ataque?.tipo === 'tirada' ? cambioDeGolpe(r.habilidad) : null;
+  const cambio = c && (c.que === 'mitad' || dado) ? c : null;
+  const quita = cambio?.que === 'resta' ? dado! + cambio.mas : 0;
   // De la de 2024, lo que hace: «Trigger: …» ya ha pasado
-  const hace = suma ? `+${suma.n} a la CA contra ese ataque` : r.texto.replace(/^.*?Response:\s*/is, '');
+  const dice = r.texto.replace(/^.*?Response:\s*/is, '');
+  const hace = suma ? `+${suma.n} a la CA contra ese ataque${/until the start of its next turn/i.test(dice) ? ' y los demás cuerpo a cuerpo hasta el inicio de su próximo turno' : ''}${loDemas(dice)}`
+    : cambio?.que === 'mitad' ? `recibe la mitad del daño de ese ataque${loDemas(dice)}`
+      : cambio?.que === 'resta' ? `${quita} menos de daño de ese ataque (1d${cambio.caras}: ${dado}${cambio.mas ? ` + ${cambio.mas}` : ''})${loDemas(dice)}`
+        : cambio ? `desventaja a ese ataque (${dado})${loDemas(dice)}` : dice;
   const texto = `${i.nombre} usa ${r.habilidad.nombre}${hace ? `: ${hace}` : ''}`.slice(0, 500);
-  const tras = suma ? conMasCa(e, instanciaId, ataqueId!, suma.n) : e;
+  const tras = suma ? conMasCa(e, instanciaId, ataqueId!, suma.n)
+    : cambio?.que === 'desventaja' ? ajustarEnRegistro(e, { entradaId: ataqueId!, ajuste: { tipo: 'modo', modo: 'desventaja', valor: dado! }, origen: r.habilidad.nombre ?? 'Reacción', autor: i.oculta ? 'Máster' : i.nombre ?? 'Criatura' })
+      : cambio ? conMenosDano(e, instanciaId, ataqueId!, cambio.que === 'mitad' ? { mitad: true } : { resta: quita }) : e;
   return anotar(gastar(tras, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
 }

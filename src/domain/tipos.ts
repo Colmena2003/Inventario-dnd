@@ -2024,6 +2024,8 @@ export type EntradaRegistro = {
     cobertura?: Record<string, number>;
     /** Lo que ha sumado a la CA de su objetivo, solo contra este ataque, una reacción suya (el Parry de una criatura). */
     masCa?: Record<string, number>;
+    /** Lo que le quita al daño de este ataque una reacción de su objetivo (la Uncanny Dodge de una criatura): la mitad, o un número. */
+    menosDano?: Record<string, { mitad?: true; resta?: number }>;
     /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
     criticoSiImpacta?: true;
     /** Es la salvación de concentración en ese conjuro, fallada, y quien la tiró aún puede evitarlo (concentracionFallada.ts). */

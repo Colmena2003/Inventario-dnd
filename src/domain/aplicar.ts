@@ -126,6 +126,32 @@ export function ajustarPartes(e: Estado, id: string, partes: ParteAplicada[], ma
   return { hecho: r.reduce((s, x) => s + x.hecho, 0), partes: r };
 }
 
+/** El ataque del que sale ese daño, si alguien ha respondido a él quitándose daño. */
+function ataqueConReaccion(e: Estado, entradaId?: string) {
+  const lista = e.registro ?? [];
+  let x = lista.find((r) => r.id === entradaId);
+  for (let k = 0; k < 5 && x?.tipo === 'tirada' && !x.menosDano && x.respondeA; k++) { const de = x.respondeA; x = lista.find((r) => r.id === de); }
+  return x?.tipo === 'tirada' ? x : undefined;
+}
+/** Lo que su reacción le quitará a ese daño al aplicarlo, para decirlo junto al botón: que nadie lo parta dos veces. */
+export function avisoReaccion(e: Estado, objetivos: readonly string[] = [], entradaId?: string): string {
+  const m = objetivos.map((id) => ataqueConReaccion(e, entradaId)?.menosDano?.[id]).find(Boolean);
+  return !m ? '' : m.mitad ? 'su reacción: entra la mitad' : `su reacción: entran ${m.resta} menos`;
+}
+
+/**
+ * Lo que le entra a ese objetivo tras la reacción con la que ha respondido al ataque (`menosDano`): la mitad, hacia abajo, o un
+ * número menos. El número se quita una vez; la mitad vale para todo el daño del ataque.
+ */
+function conReaccion(e: Estado, id: string, hecho: number, entradaId?: string): number {
+  const lista = e.registro ?? [], x = ataqueConReaccion(e, entradaId), m = x?.menosDano?.[id];
+  if (!x || !m) return hecho;
+  const ataque = x.id, suyas = new Set([ataque, ...lista.filter((r) => r.tipo === 'tirada' && r.respondeA === ataque).map((r) => r.id)]);
+  const ya = !!m.resta && lista.some((r) => r.tipo === 'aplicacion' && r.estado === 'hecha' && !!r.respondeA && suyas.has(r.respondeA) && r.objetivos.some((o) => o.id === id));
+  const queda = Math.max(0, hecho - (ya ? 0 : m.resta ?? 0));
+  return m.mitad ? Math.floor(queda / 2) : queda;
+}
+
 /** ¿Sale este daño de un ataque cuerpo a cuerpo hecho sin intención de matar (pasivas.ts)? Como el mágico, se mira hacia atrás. */
 /** ¿Es el daño de un crítico? (la tirada de daño lo lleva marcado: `danoCritico`). */
 function danoCriticoDe(e: Estado, tiradaId?: string): boolean {
@@ -156,9 +182,9 @@ export function previa(e: Estado, id: string, cantidad: number, o: { cura?: bool
   const magico = danoMagico(e, o.respondeA);
   const plateado = danoPlateado(e, o.respondeA);
   const ignora = danoIgnora(e, o.respondeA);
-  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado, danoDeConjuro(e, o.respondeA), ignora); return x && { hecho: x.hecho, defensa: null, partes: x.partes }; }
+  if (o.partes?.length) { const x = ajustarPartes(e, id, o.partes, magico, plateado, danoDeConjuro(e, o.respondeA), ignora); return x && { hecho: conReaccion(e, id, x.hecho, o.respondeA), defensa: null, partes: x.partes }; }
   const r = ajustarDano(a, cantidad, o.tipoDano, magico, plateado, danoDeConjuro(e, o.respondeA), ignora);
-  return { hecho: r.dano, defensa: r.defensa };
+  return { hecho: conReaccion(e, id, r.dano, o.respondeA), defensa: r.defensa };
 }
 
 const objetivosDe = (e: Estado, p: PeticionAplicacion): ObjetivoAplicado[] => p.objetivos.map((o) => {
@@ -213,12 +239,14 @@ export function aplicar(e: Estado, entrada: Omit<Aplicacion, 'objetivos' | 'esta
       // Varios tipos: cada uno con sus defensas, y el golpe entra de una vez (una sola salvación de concentración)
       const x = ajustarPartes(r, o.id, o.partes, magico, plateado, conjuro, ignora)!;
       const cura = absorbe(r, o.id, o.partes.map((y) => ({ tipo: y.tipoDano, n: y.cantidad })));
-      r = danarActor(r, o.id, x.hecho, { critico, tipos: x.partes.filter((y) => y.hecho).map((y) => y.tipoDano) }).estado;
+      r = danarActor(r, o.id, conReaccion(e, o.id, x.hecho, pet.respondeA ?? entrada.respondeA), { critico, tipos: x.partes.filter((y) => y.hecho).map((y) => y.tipoDano) }).estado;
       if (cura) r = curarActor(r, o.id, cura.n);
       partes = x.partes;
     } else {
       const d = danarActor(r, o.id, o.cantidad, { tipo: pet.tipoDano, magico, plateado, conjuro, ignora, critico });
-      r = d.estado;
+      // Ha respondido con una reacción que le quita daño: entra lo que queda, con su defensa ya contada
+      const queda = conReaccion(e, o.id, d.dano, pet.respondeA ?? entrada.respondeA);
+      r = queda === d.dano ? d.estado : danarActor(r, o.id, queda, { critico, tipos: queda ? [pet.tipoDano] : [] }).estado;
       defensa = d.defensa;
     }
     const noqueado = noLetal && pv0 > 0 && !!instancia(r, o.id) && actorDe(r, o.id)!.pvActual <= 0;

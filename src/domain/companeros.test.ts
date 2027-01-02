@@ -5,11 +5,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { accionesActivas } from './accionesActivas';
 import { aplicarAccion, type Accion } from './acciones';
 import { apuntarArma } from './apuntar';
+import { atajosPara, gastarAtajo } from './atajosTirada';
 import { FICHAS_DE_RASGO, rasgosDeInvocador, traeCompanero } from './companeros';
 import { cargarCompendioCriaturas, type EntradaCriatura } from './compendioCriaturas';
 import { costesHabilidad } from './costesBarra';
 import { aplicarDescanso, prepararDescanso } from './descanso';
-import { economiaDe } from './economia';
+import { crearTirada, ESTILO_DM } from './dados';
+import { agotadoRecurso, economiaDe, gastar } from './economia';
 import { edicionPj } from './ediciones';
 import { fichaDeActor, fichasDe } from './fichas';
 import { heroe } from './heroePrueba';
@@ -197,6 +199,24 @@ describe('en el mapa', () => {
     expect(suyas(e)).toHaveLength(1);
     expect(e.encuentro!.orden.map((x) => x.id)).toEqual([yo(e).id, suyas(e)[0].id, 'orco']);
     expect(fichaDeActor(e, 's', suyas(e)[0].id)).toBeTruthy();
+  });
+  // «Imposes disadvantage on the attack roll of one creature it can see that is within 5 feet of it, provided the attack roll is
+  // against a creature other than the defender»: [2014] y [2024], lo mismo
+  it.each([['clase:artificer', 'subclase:artificer-battle-smith-tce', 'steel defender|tce'], ['clase:artificer-2024', 'subclase:artificer-battle-smith-2024-efa', 'steel defender|efa']])('%s: Deflect Attack, con la reacción del defensor', (clase, sub, clave) => {
+    const e0 = vigia(trae(mesa(clase, 5, sub), 'Steel Defender', clave)), id = suyas(e0)[0].id, suya = fichaDeActor(e0, 's', id)!;
+    const con = (e: Estado, dx: number): Estado => ({ ...e, fichas: e.fichas!.map((f) => (f.actorId === 'orco' ? { ...f, x: suya.x + dx, y: suya.y } : f)) });
+    const t = (m = {}) => crearTirada({ quien: 'dm', nombre: 'Orco', estilo: ESTILO_DM, seleccion: { d20: 1 }, modificador: 5, motivo: 'Ataque', ...m }, () => 15);
+    const boton1 = (e: Estado, tirada = t(), contra = yo(e).id) => atajosPara(e, yo(e).id, { t: tirada, de: 'dm', contra: [contra], atacanteId: 'orco' }).find((x) => x.id === 'defensor');
+    const a = boton1(con(e0, 1))!;
+    expect(a.ajuste(4)).toEqual({ tipo: 'modo', modo: 'desventaja', valor: 4 });
+    expect(a.uso.reaccion).toBeUndefined();
+    const usado = gastarAtajo(con(e0, 1), a.uso);
+    expect(agotadoRecurso(usado, yo(usado).id, 'reaccion')).toBe(false);
+    expect(boton1(usado)).toBeUndefined();
+    expect(boton1(con(e0, 4))).toBeUndefined();
+    expect(boton1(con(e0, 1), t(), id)).toBeUndefined();
+    expect(boton1({ ...con(e0, 1), instancias: e0.instancias!.map((i) => (i.id === id ? { ...i, pvActual: 0 } : i)) })).toBeUndefined();
+    expect(boton1(gastar(con(e0, 1), id, 'reaccion'))).toBeUndefined();
   });
   it('al empezar un combate, los que ya estaban entran detrás de su dueño', () => {
     const e = defensor();

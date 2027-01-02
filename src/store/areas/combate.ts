@@ -17,7 +17,7 @@ import { tiradaDeValor } from '../../domain/ataques';
 import { cdConcentracion, danosConcentracion, prepararSalvacionMuerte } from '../../domain/automatizacion';
 import { tirarSalvacion } from '../../domain/salvaciones';
 import type { Accion } from '../../domain/acciones';
-import { crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
+import { azar, crearTirada, ESTILO_DM, estiloDe, QUIEN_DM, total, type Tirada } from '../../domain/dados';
 import { prepararDescanso, type Descanso, type GastoDados, type PlanDescanso } from '../../domain/descanso';
 import { edicionPj } from '../../domain/ediciones';
 import { remediosConcentracion } from '../../domain/concentracionFallada';
@@ -41,7 +41,7 @@ import { previa, type PeticionAplicacion } from '../../domain/aplicar';
 import { modoAutomatismo } from '../../domain/automatismos';
 import { prepararRespuesta, type DatosPedida } from '../../domain/pedidas';
 import type { ConArma, Recurso } from '../../domain/economia';
-import { prepararContrahechizo, reaccionesDe } from '../../domain/reacciones';
+import { caraDeReaccion, prepararContrahechizo, reaccionesCriatura, reaccionesDe } from '../../domain/reacciones';
 import { concentracionDe, pasarTiempo } from '../../domain/uso';
 import { esperarTirada } from '../../dados/espera';
 import { avisarPermiso, type Base, type ExtraTirada } from '../base';
@@ -640,7 +640,12 @@ export function useCombate(b: Base, reg: AreaRegistro): AreaCombate {
       if (!r.ok) { avisarPermiso(r.motivo); return r.motivo; }
       return b.hacer({ tipo: 'contrahechizo', personajeId, habilidadId, entradaId, plan: r.plan }, { avisar: true });
     };
-    const reaccionCriatura = (instanciaId: string, habilidadId: string, ataqueId?: string) => b.hacer({ tipo: 'reaccion-criatura', instanciaId, habilidadId, ...(ataqueId ? { ataqueId } : {}) }, { avisar: true });
+    const reaccionCriatura = (instanciaId: string, habilidadId: string, ataqueId?: string) => {
+      // El dado que pide (el d20 de la desventaja, lo que resta) viaja en la acción
+      const h = ataqueId ? reaccionesCriatura(estado, instanciaId).find((x) => x.habilidad.id === habilidadId)?.habilidad : undefined;
+      const caras = h && caraDeReaccion(h);
+      return b.hacer({ tipo: 'reaccion-criatura', instanciaId, habilidadId, ...(ataqueId ? { ataqueId } : {}), ...(caras ? { dado: azar(caras) } : {}) }, { avisar: true });
+    };
     const anunciarConjuro = (instanciaId: string, nombre: string, nivel: number) => b.hacer({ tipo: 'anunciar-conjuro', instanciaId, nombre, nivel }, { avisar: true });
     const repartirPx = (porPersonaje: Record<string, number>) => b.hacer({ tipo: 'repartir-px', porPersonaje }, { avisar: true });
 
