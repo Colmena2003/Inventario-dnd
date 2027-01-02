@@ -271,7 +271,7 @@ function useContraataques(esDm: boolean, mio: (id: string) => boolean): { cajas:
         if (c.clase === 'conjuro') return [{ id: c.id, nombre: c.habilidad.nombre, lema: c.lema, dar: () => { marcarObjetivo(c.atacanteId); setConjuro({ p, h: c.habilidad }); } }];
         if (c.clase === 'arma') {
           return armasContra(estado, p, c).slice(0, 2).map((a) => ({
-            id: `${c.id}:${a.objeto.id}`, nombre: `${c.habilidad.nombre} · ${a.objeto.nombre}`, lema: c.lema,
+            id: `${c.id}:${a.objeto.id}`, nombre: c.habilidad.nombre === a.objeto.nombre ? a.objeto.nombre : `${c.habilidad.nombre} · ${a.objeto.nombre}`, lema: c.lema,
             dar: () => { const g = gastoContra(estado, p, c); if (g) usarHabilidad(p.id, g.habilidadId, -g.n); golpear(p, a, c.atacanteId); },
           }));
         }

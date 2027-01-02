@@ -122,7 +122,7 @@ export function salvarEfecto(e: Estado, ataqueId: string, efectoId: string, fech
   const bruto = dano ? Math.max(0, total(dano)) : 0;
   // «Until the end of your next turn»: el de quien ataca. Lo puesto durante ese mismo turno no acaba al terminarlo
   const dura: Duracion | undefined = typeof ef.dura === 'number' ? { tipo: 'tiempo', segundos: ef.dura }
-    : ef.dura && conTurno({ tipo: 'turno', momento: ef.dura === 'inicioTuyo' ? 'inicio' : 'fin', ...(ef.dura !== 'finSuyo' && x.quien ? { de: x.quien } : {}) }, e);
+    : ef.dura && conTurno({ tipo: 'turno', momento: ef.dura === 'inicioTuyo' || ef.dura === 'inicioSuyo' ? 'inicio' : 'fin', ...(ef.dura !== 'finSuyo' && ef.dura !== 'inicioSuyo' && x.quien ? { de: x.quien } : {}) }, e);
   const exito = ef.salvacion!.exito;
   const supera: Consecuencia = { ...(ef.salvacion!.mitad ? llega(Math.floor(bruto / 2)) : {}), ...(exito ? { cambios: [exito] } : {}) };
   const deja: Consecuencia = c

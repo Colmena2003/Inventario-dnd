@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 127 del repaso: los objetos mágicos se lanzan como un conjuro
+
+- `domain/poderesLanzables.ts`: tabla de 99 poderes de objeto (2014 y 2024) con su forma, su alcance y lo que dejan. Los dados, la CD y los usos son los del objeto.
+  `rasgoHabilidadObjeto` los devuelve ya como lanzables; en los listados siguen siendo rasgos. `equipo: 'magico'`: no es un conjuro, pero su daño es mágico.
+- `contraataque.ts`: Sword of Answering (10), Ruin's Wake (3), Khrusor, Rod of Retribution, Sapphire Buckler, Shield of the Uven Rune, The Bloody End, Dazzling y Radiant Weapon, Repulsion Shield.
+- Aviso del golpe: Chattering, Skyblinder Staff (`atajosTirada.ts`) y Atlas of Endless Horizons (`proteger.ts`).
+- A mano: a quién no le vale (solo vampiros, solo elementales…), las cargas de más, la resistencia que ignora la Sword of Answering, la ceguera del Skyblinder y el salto del Atlas.
+- Siguen como tarjeta: los que untan el arma, los que van «al impactar», las auras que duran y la Tentacle Rod.
+
 ### 2027-01-03 · Ronda 126 del repaso: reacciones de los objetos mágicos
 
 - **Al recibir un golpe** (`proteger.ts`, `objeto: true`): Gloves of Missile Snaring (2014 y 2024, solo arma a distancia), los 8 Orb of Shielding, los 10 Absorbing Tattoo

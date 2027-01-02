@@ -11,7 +11,7 @@ import { NOMBRE_CAR } from '../domain/catalogo';
 import { cambiaSuTruco } from '../domain/conjurosOtorgados';
 import { describirMod } from '../domain/describir';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, textoRecarga, tiradasDe, TIPOS_HABILIDAD, type BonosConjuro } from '../domain/habilidades';
-import { deIdHabilidadObjeto } from '../domain/habilidadesObjeto';
+import { deIdHabilidadObjeto, poderLanzable } from '../domain/habilidadesObjeto';
 import { costeDeRasgo } from '../domain/circulosDruida';
 import { mantieneForma } from '../domain/polimorfar';
 import { gastoForma } from '../domain/formaSalvaje';
@@ -88,9 +88,11 @@ const puedeUsarse = (h: HabilidadPj, conReceta: boolean) => !!h.conjuro || conRe
 export const origenDe = (h: HabilidadPj) => (h.fuente?.tipo !== 'objeto' ? nombreTipo(h.tipo) : h.nombre.startsWith(h.fuente.nombre) ? 'Objeto' : h.fuente.nombre);
 
 /** Usar o lanzar: abre el diálogo si la app lo resuelve; si no, gasta su uso o su espacio y lo enseña en el registro. */
-export function BotonUsar({ p, h, acciones, grande }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo; grande?: boolean }) {
+export function BotonUsar({ p, h: suyo, acciones, grande }: { p: Personaje; h: HabilidadPj; acciones: AccionesRasgo; grande?: boolean }) {
   const { estado, usarRasgo } = useCofre();
   const avisar = useAvisar();
+  // El poder de un objeto que va contra otros se lanza, como un conjuro
+  const h = (esDeObjeto(suyo) && poderLanzable(estado, p.id, suyo)) || suyo;
   const [lanzando, setLanzando] = useState(false);
   const [usando, setUsando] = useState(false);
   const receta = recetaDe(estado, p, h);

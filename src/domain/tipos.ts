@@ -427,8 +427,8 @@ export interface EfectoAtaque {
   };
   /** Condición que causa: «Derribado», «Envenenado». */
   condicion?: string;
-  /** Cuánto dura esa condición: segundos, o hasta el final de su próximo turno, o el inicio o el final del de quien ataca. Sin él, hasta que se quite. */
-  dura?: number | 'finSuyo' | 'inicioTuyo' | 'finTuyo';
+  /** Cuánto dura esa condición: segundos, o hasta el inicio o el final de su próximo turno, o el inicio o el final del de quien ataca. Sin él, hasta que se quite. */
+  dura?: number | 'inicioSuyo' | 'finSuyo' | 'inicioTuyo' | 'finTuyo';
   /** Repite la salvación al final de cada uno de sus turnos. */
   repite?: true;
   /** Lo que le hace en cada turno mientras dure. */
@@ -544,8 +544,8 @@ export interface DatosConjuro {
   ritual?: boolean;
   /** Se lanza con los usos del rasgo (`usosMax`) en lugar de espacios; sin usos, a voluntad. */
   innato?: boolean;
-  /** No es magia: ácido, una red, un veneno (consumibles.ts). No cuenta como truco ni se contrarresta. */
-  equipo?: true;
+  /** No es un conjuro: ácido, una red, un veneno (consumibles.ts). Ni cuenta como truco ni se contrarresta. Con 'magico', el poder de un objeto mágico: su daño sí lo es (poderesLanzables.ts). */
+  equipo?: true | 'magico';
   /** Una criatura solo lo lanza con esa acción de su ficha («The dragon casts Fear», una legendaria): no sale entre sus conjuros. */
   soloAccion?: true;
   /** Es algo que deja hacer un conjuro ya lanzado (accionesActivas.ts): el efecto del que sale, su regla y su nivel. */
@@ -1542,7 +1542,7 @@ export interface DetalleCondicion {
   /** Lo que le hace en cada turno mientras la tenga (el ácido del estómago); con `deQuien`, en los turnos de quien se la puso. */
   porTurno?: PorTurno & { deQuien?: 'criatura' };
   /** [5e] Lo que se tira, con una acción, para librarse de lo que puso un conjuro (Telaraña: Fuerza contra su CD). Vacío: sale solo. */
-  zafar?: { cd: number; pruebas: ('atletismo' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int')[] };
+  zafar?: { cd: number; pruebas: ('atletismo' | 'acrobacias' | 'arcanos' | 'investigacion' | 'fue' | 'des' | 'int')[] };
 }
 
 /**
@@ -1908,7 +1908,7 @@ export interface TarjetaLanzamiento {
   /** Es un rasgo de clase resuelto solo (rasgosAuto.ts), no un conjuro. */
   rasgo?: boolean;
   /** Es equipo que se tira o un veneno (consumibles.ts), no un conjuro. */
-  equipo?: true;
+  equipo?: true | 'magico';
   /** Lo que ha gastado de su reserva: «Gasta 7 de 25 puntos». */
   gasto?: string;
   habilidadId: string;

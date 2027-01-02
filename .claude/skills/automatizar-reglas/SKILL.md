@@ -77,6 +77,7 @@ todos; si es un caso único, su línea en `CURADO`. Lo que hay que escribir es e
 | Suma, repite o cambia una tirada ya hecha | `respuestasRasgo.ts`; si es sobre el ataque, `mejorasAtaque.ts` |
 | Reacción que resta daño, propio o ajeno, hace fallar el golpe o le quita el crítico | `proteger.ts` (las de un objeto mágico, con `objeto: true`); si lo manda contra otro, además `desviar.ts` |
 | Reacción que devuelve el golpe | `contraataque.ts` |
+| **Objeto mágico**: un poder que se lanza contra otros (rayo, cono, explosión) | `poderesLanzables.ts` |
 | Otra reacción a un ataque o a un conjuro | `REACCIONES` en `reacciones.ts` |
 | Teletransporta | `teletransporte.ts`; a otros, `teleporta` en su opción |
 | Empuja, atrae o cambia de sitio | `empuje` y `cambiaSitio` en su opción (`rasgosAuto.ts`); con salvación, el empuje se lee del texto (`empuje.ts`) |

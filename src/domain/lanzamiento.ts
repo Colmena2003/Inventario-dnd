@@ -1226,7 +1226,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
     }));
   const sinMasQueContar = conAtaque && nivel === 0 && !pendientes.length && !c.efecto && !c.concentracion && !salv;
   const comun = {
-    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}), ...(c.equipo ? { equipo: true as const } : {}),
+    habilidadId: h.id, nombre: h.nombre, ...(h.iconoUrl ? { iconoUrl: h.iconoUrl } : {}), tipo: tipoDe(h), nivel: c.nivel, nivelEspacio: nivel, ...(activa ? { repeticion: true as const } : {}), ...(c.equipo ? { equipo: c.equipo } : {}),
     lanzamientoId,
     // Un área instantánea (Bola de fuego) no se queda en el mapa: la tarjeta lleva dónde fue, para que el tablero de
     // todos la enseñe estallar un momento
@@ -1234,8 +1234,8 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   };
   const empujeAlFallar = salv ? regla?.empuje ?? EMPUJE_AL_FALLAR[h.nombre] : undefined;
   const sigueConDano = plan.efectos.some((x) => x.efecto.area?.dano);
-  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar'> = {
-    ...(empujeAlFallar ? { empujeAlFallar } : {}),
+  const pasoSalvacion: Pick<TarjetaLanzamiento, 'salvacion' | 'danoPendiente' | 'empujeAlFallar' | 'empuje'> = {
+    ...(empujeAlFallar ? { empujeAlFallar } : !salv && !conAtaque && regla?.empuje ? { empuje: regla.empuje } : {}),
     ...(salv ? { salvacion: {
       car: salv.car, ...(cd != null ? { cd } : {}), ...(salv.exito ? { exito: salv.exito } : {}), ...(salv.alFallar ? { alFallar: salv.alFallar } : {}), ...(salv.soloSiImpacta ? { soloSiImpacta: true } : {}),
     } } : {}),

@@ -11,6 +11,7 @@ import { TAMANOS } from './agarres';
 import { SIN_RECURSO } from './describir';
 import { datosDeEspacio } from './espacioMayor';
 import { areaSuelta } from './alcances';
+import { reglaPoder } from './poderesLanzables';
 import { reglaConsumible } from './consumibles';
 import type { Actor } from './actor';
 import type { Consecuencia } from './salvacionesPendientes';
@@ -804,7 +805,7 @@ export function reglaDeConjuro(nombre: string, ed: Edicion): ReglaConjuro | null
 
 function reglaPropia(nombre: string, ed: Edicion): ReglaConjuro | null {
   const x = TABLA[clave(nombre)] ?? DE_ACCIONES[nombre];
-  if (!x) return reglaConsumible(nombre, ed);
+  if (!x) return reglaConsumible(nombre, ed) ?? reglaPoder(nombre, ed);
   if ('2014' in x || '2024' in x) {
     const y = x as { 2014?: ReglaConjuro; 2024?: ReglaConjuro };
     return y[ed] ?? null;
