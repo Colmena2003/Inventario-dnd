@@ -397,6 +397,7 @@ const OPCIONES: Regla[] = [
   { nombre: /^trip attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o cae`, condicion: 'Derribado' }) },
   { nombre: /^pushing attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; si es Grande o menor, salva FUE o lo empujas 15 pies`, empuje: { pies: 15, tamanoMax: 'grande' } }) },
   { nombre: /^disarming attack$/, pon: ({ sup }) => ({ ...CON_DADO(sup), lema: `+1${sup} al daño; salva FUE o suelta lo que elijas`, pendiente: 'si falla, suelta el objeto a sus pies.' }) },
+  { nombre: /^maneuvering attack$/, pon: ({ sup }) => ({ ...golpe(`+1${sup} al daño, y un aliado que te vea u oiga se mueve la mitad de su velocidad con su reacción`, `1${sup}`), pendiente: 'un aliado puede gastar su reacción y moverse hasta la mitad de su velocidad sin que este enemigo le ataque por ello.' }) },
   { nombre: /^sweeping attack$/, pon: ({ sup }) => golpe(`1${sup} de daño a otra criatura a 5 pies de la primera, si tu tirada también le da`, `1${sup}`) },
   { nombre: /^lunging attack$/, ed: '2024', pon: ({ sup }) => ({ lema: `Corres como acción adicional; si avanzas 5 pies en línea recta antes de golpear, +1${sup} al daño`, objetivos: 'yo', comunes: ['correr'], ...estadoLanza(sup) }) },
 ];

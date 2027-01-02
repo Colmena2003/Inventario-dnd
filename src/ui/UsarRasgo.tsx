@@ -59,7 +59,7 @@ function masHerido(e: Estado, p: Personaje): string {
 const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`;
 
 /** `inicial`: lo que ya se sabe al abrirlo desde la tarjeta de un ataque (Castigo divino tras un crítico). */
-type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean } };
+type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean; objetivoId?: string } };
 
 /** Forma salvaje (elegir la bestia: FormaSalvaje.tsx) y la Revelación del aasimar (RevelacionAasimar.tsx) tienen su propia ventana; los demás rasgos con receta, esta. */
 export function DialogoRasgo(props: PropsRasgo) {
@@ -96,6 +96,9 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   const [claveEsp, setClaveEsp] = useState<string | null>(null);
   // Contra enemigos con salvación: a qué criaturas (tiran solas la suya). Expulsar, a todas las que quiera; lo demás, a una
   const cercaDe = (o: typeof opcion): string[] => {
+    // Desde la tarjeta de un ataque, a quien ha golpeado
+    const golpeado = inicial?.objetivoId;
+    if (golpeado && o?.marca && candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').some((c) => c.id === golpeado && !c.esPersonaje)) return [golpeado];
     if (!o?.radio) return [];
     const ids = criaturasCerca(estado, p.id, o.radio, o.soloContrarios).filter((id) => candidatosObjetivo(estado, p.id, rol?.tipo === 'dm').some((c) => c.id === id && !c.esPersonaje));
     // A una sola: sale marcada si no hay otra
@@ -142,7 +145,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
   }, [opcionId]);
 
   const gastaEspacio = (!!receta.castigo && !gratis) || !!opcion?.conEspacio || opcion?.accion === 'convertir';
-  const espacios = gastaEspacio ? opcionesLanzamiento(p, opcion?.espacioMin ?? 1, [], edicionPj(estado, p)) : [];
+  const espacios = gastaEspacio ? opcionesLanzamiento(p, opcion?.espacioMin ?? 1, [], edicionPj(estado, p)).filter((o) => o.pacto || !receta.castigo?.pacto) : [];
   const espacio = espacios.find((o) => claveEspacio(o) === claveEsp) ?? espacios[0];
 
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -49,7 +49,8 @@ import { temporalesGanados } from './pasivasDote';
 import { danoFuria } from './golpesDeRasgo';
 import { rasgoDe } from './pasivasNivel';
 import { clasesDeRegla, ATAQUE_TEMERARIO, conArmaduraPesada, FURIA, nivelTotal, nuevoId, primerNombre } from './reglas';
-import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
+import type { AccionPagada, Caracteristica, DetalleCondicion, Duracion, EfectoTemporal, Empuje, Estado, HabilidadPj, InvocaDe, Personaje, PlantillaEfecto, Tamano, TarjetaLanzamiento } from './tipos';
+import { TAMANOS } from './agarres';
 import { aplicarEfecto, HORA, MINUTO, quitarEfecto, quitarEfectosSi, terminarConcentracion } from './uso';
 import { marcaUsado, ventaja } from './piezasRasgo';
 import { norm } from './texto';
@@ -140,6 +141,8 @@ export interface OpcionRasgo {
   temporales?: boolean;
   /** La condición que deja en quien falla la salvación. */
   condicion?: string;
+  /** Esa condición, solo a quien sea de este tamaño o menor (Eldritch Smite: Enorme). */
+  condicionHasta?: Tamano;
   /** El texto del rasgo que cuenta lo que hace, para la tarjeta (recetaTexto.ts). */
   descripcion?: string;
   /** Contra un enemigo sin salvación: el efecto se lo lleva él (Maldición del filo). */
@@ -243,7 +246,7 @@ export interface RecetaRasgo {
   /** No gasta nada, aunque la ficha le haya puesto un contador. */
   sinUso?: boolean;
   /** Gasta un espacio y sus dados dependen de su nivel. `gratis`: en 2024 se puede una vez por descanso largo sin espacio. */
-  castigo?: { tope: number | null; gratis: boolean };
+  castigo?: { tope: number | null; gratis: boolean; /** Solo vale un espacio de pacto (Eldritch Smite). */ pacto?: true };
   /** El daño se dobla si el ataque fue crítico. */
   critico?: boolean;
   /** Dados de más contra cierto tipo de enemigo. */
@@ -582,6 +585,19 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
       usos: { max: usosFuria(n, ed), recarga: ed === '2024' ? CORTO_DEVUELVE_UNO : 'Descanso largo' },
     };
   }
+  // [2014 y 2024] «Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force
+  // damage, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller»
+  if (/(?:^|: )eldritch smite$/.test(nombre)) {
+    const una = { objetivos: 'enemigo' as const, marca: true as const, sinAccion: true, unaVez: 'turno' as const, tipoDados: 'dano' as const, etiqueta: 'fuerza' };
+    return {
+      id: 'castigo', objetivos: 'enemigo', tipoDados: 'dano', etiqueta: 'fuerza', critico: true, castigo: { tope: null, gratis: false, pacto: true }, usos: null,
+      lema: 'Una vez por turno, al acertar con el arma del pacto: gasta un espacio de pacto, 1d8 de fuerza y 1d8 más por nivel',
+      opciones: [
+        { id: 'derribar', texto: 'Con derribo', lema: 'El daño y, si es Enorme o menor, queda derribado', condicion: 'Derribado', condicionHasta: 'enorme', ...una },
+        { id: 'dano', texto: 'Solo el daño', lema: 'El daño, y sigue en pie', ...una },
+      ],
+    };
+  }
   if (/^(castigo divino|divine smite|castigo del? paladin|paladin'?s smite)/.test(nombre)) {
     const n = nivelDe(p, PALADIN);
     return {
@@ -801,7 +817,7 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
   const convierte = op?.accion === 'convertir';
   let espacio: PlanRasgo['espacio'];
   if ((r.castigo && !gratis) || convierte || op?.conEspacio) {
-    const libres = opcionesLanzamiento(p, op?.espacioMin ?? 1, espaciosDeObjetos(e, p), edicionPj(e, p));
+    const libres = opcionesLanzamiento(p, op?.espacioMin ?? 1, espaciosDeObjetos(e, p), edicionPj(e, p)).filter((x) => x.pacto || !r.castigo?.pacto);
     const o = el.espacio ? libres.find((x) => x.nivel === el.espacio!.nivel && !!x.pacto === !!el.espacio!.pacto) : libres[0];
     if (!o) return { ok: false, motivo: el.espacio ? `No quedan espacios de nivel ${el.espacio.nivel}` : 'No quedan espacios de conjuro' };
     espacio = { nivel: o.nivel, ...(o.pacto ? { pacto: true } : {}) };
@@ -968,7 +984,8 @@ export function prepararRasgo(e: Estado, el: EleccionRasgo, bonos: BonosConjuro 
     const quienEs = marcado.tipo === 'personaje' ? primerNombre(marcado.nombre) : marcado.nombre;
     const sabe = op?.revela ? defensasDe(e, marcado) : undefined;
     if (sabe) revelado = `${quienEs}. ${sabe.join('. ')}`;
-    const cond = op?.condicion && !marcado.inmuneCondiciones?.some((x) => condicionDe(x) === condicionDe(op.condicion!)) ? op.condicion : undefined;
+    const cabe = !op?.condicionHasta || !marcado.tamano || TAMANOS.indexOf(marcado.tamano) <= TAMANOS.indexOf(op.condicionHasta);
+    const cond = op?.condicion && cabe && !marcado.inmuneCondiciones?.some((x) => condicionDe(x) === condicionDe(op.condicion!)) ? op.condicion : undefined;
     criaturas.push({ id: marcado.id, ...(cond ? { condicion: cond, detalle: { origen: p.id, fuente: h.nombre, desde: 0, ...(op!.duracionFallo ? { duracion: op!.duracionFallo } : {}) } } : {}), ...(plantilla ? { efecto: sabe ? { ...nuevoEfecto(), modificadores: sabe.map((texto) => ({ objetivo: 'nota' as const, texto })) } : nuevoEfecto() } : {}), ...(herida ? { dano: herida } : {}) });
     if (herida && op?.drena) drenado += herida;
     if (herida) golpes.push({ personajeId: marcado.id, nombre: quienEs, n: herida, pvAntes: marcado.pvActual, pvDespues: Math.max(0, marcado.pvActual - Math.max(0, herida - colchon(marcado))), pvMax: marcado.pvMax });

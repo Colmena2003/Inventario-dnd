@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 123 del repaso: opciones que no hacían nada
+
+- **Eldritch Smite** (2014 y 2024) tiene receta en `rasgosAuto.ts` (`castigo.pacto`): solo espacios de pacto, 1d8 más 1d8 por nivel,
+  derriba si es Enorme o menor (`condicionHasta`), una vez por turno. Sale también en la tarjeta del ataque (`Chat.tsx`), que ahora
+  enseña un botón por castigo y abre la ventana con la criatura golpeada marcada.
+- **Maneuvering Attack** avisa del movimiento del aliado. Que el arma sea la del pacto lo comprueba la mesa.
+- Sin hacer: las infusiones de artífice de 2014 siguen dejando solo la nota de ponerlas en el objeto.
+
 ### 2027-01-02 · Ronda 122 del repaso: cinco rasgos de subclase que no hacían nada al usarlos
 
 Mirados todos los rasgos de clase y subclase (nivel 20, las dos ediciones) que hablan de acción, reacción, dados, teletransporte o PV temporales y no tenían botón ni efecto.

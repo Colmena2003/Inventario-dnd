@@ -562,8 +562,10 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const van = otros.filter((x) => suma.includes(x.i)).map((x) => x.i);
   // Castigo divino: tras un golpe cuerpo a cuerpo, su ventana (gasta el espacio) sale desde la tarjeta, con el crítico ya puesto
   const pjAtaque = l.ataque ? ataqueDeRef(estado, l.ataque)?.p : undefined;
-  const castigo = atq?.ranura === 'cuerpoACuerpo' && pjAtaque ? (pjAtaque.habilidades ?? []).find((h) => recetaDe(estado, pjAtaque, h)?.id === 'castigo') : undefined;
-  const [castigando, setCastigando] = useState(false);
+  // El de Eldritch Smite vale también a distancia, si es el arma del pacto
+  const castigos = atq && pjAtaque ? (pjAtaque.habilidades ?? []).flatMap((h) => { const r = recetaDe(estado, pjAtaque, h); return r?.id === 'castigo' && (r.castigo?.pacto || atq.ranura === 'cuerpoACuerpo') ? [{ h, r }] : []; }) : [];
+  const [castigando, setCastigando] = useState<string | null>(null);
+  const castigo = castigos.find((x) => x.h.id === castigando);
   // El motivo es «Arma · ataque»: se separa en título y tipo de tirada
   const [titulo, tipo] = (t.motivo ?? (esD20 && t.dados.length <= 2 ? 'Tirada de d20' : 'Tirada')).split(' · ');
   // Con varios tipos, cada uno va en su fila: el título dice solo «daño»
@@ -627,9 +629,9 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         <div className="tj-botones">
           <BotonDano nombre={titulo} formulaTxt={formulaBoton(esCrit && !sinDados, van)} critico={esCrit && !sinDados} tirando={tirando} onClick={() => tirarDano(esCrit, van)} />
           {!esCrit && !tirando && !sinDados && <button type="button" className="tj-boton sec" title={`Daño de crítico: ${formulaBoton(true, van)}`} onClick={() => tirarDano(true, van)}>Crítico</button>}
-          {castigo && puedo && !tirando && (
-            <button type="button" className="tj-boton sec castigo" title="Gasta un espacio de conjuro: daño radiante de más" onClick={() => setCastigando(true)}>+ {castigo.nombre}</button>
-          )}
+          {puedo && !tirando && castigos.map(({ h, r }) => (
+            <button key={h.id} type="button" className="tj-boton sec castigo" title={`Gasta un espacio de ${r.castigo?.pacto ? 'pacto' : 'conjuro'}: daño ${r.castigo?.pacto ? 'de fuerza' : 'radiante'} de más`} onClick={() => setCastigando(h.id)}>+ {h.nombre}</button>
+          ))}
           {!tirando && otros.map((x) => (
             <button key={x.i} type="button" className={`tj-boton sec tj-extra ${suma.includes(x.i) ? 'on' : ''}`} aria-pressed={suma.includes(x.i)} title={`${x.origen}: ${x.cuando}`}
               onClick={() => setSuma((y) => alternarExtra(y, otros, x.i))}>+ {x.texto}</button>
@@ -642,8 +644,8 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
           )}
         </div>
       ))}
-      {castigando && castigo && pjAtaque && recetaDe(estado, pjAtaque, castigo) && (
-        <Suspense fallback={null}><DialogoRasgo p={pjAtaque} h={castigo} receta={recetaDe(estado, pjAtaque, castigo)!} inicial={{ critico: esCrit }} onCerrar={() => setCastigando(false)} /></Suspense>
+      {castigo && pjAtaque && (
+        <Suspense fallback={null}><DialogoRasgo p={pjAtaque} h={castigo.h} receta={castigo.r} inicial={{ objetivoId: l.objetivos?.[0], critico: esCrit }} onCerrar={() => setCastigando(null)} /></Suspense>
       )}
       {efectos.length > 0 && !l.local && (
         <BloqueEfectos
