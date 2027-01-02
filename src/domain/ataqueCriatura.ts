@@ -49,6 +49,7 @@ import { golpeADoble, romperDobles } from './dobles';
 import { ayudaDeCriatura, type AyudaCriatura } from './ayudaCriatura';
 import { estaMuerto } from './personajes';
 import { usarCaPropia } from './caPropia';
+import { dejarSecuelas, efectosDeSecuelas, lemaSecuela, secuelasDe, type Secuela } from './secuelas';
 import { aplicarDrenaje, danoDrenado, drenajeDe, drenajesDe, lemaDrenaje, type DrenajeHecho } from './drenaje';
 import { usarInvisible } from './invisibles';
 import { aplicarEfecto } from './uso';
@@ -432,7 +433,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
-  const drena = drenajeDe(h);
+  const drena = drenajeDe(h), secuelas = secuelasDe(h);
   /** A quién le ha valido la Evasión (para decirlo una vez en su fila). */
   const evasionAnotada = new Set<string>();
   const golpes: GolpeObjetivo[] = [];
@@ -663,6 +664,15 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     // 5. La salvación, si le afecta («a creature other than an elf or undead»)
     const libra = s && (!s.soloSiImpacta || impacta) ? noLeAfecta(e, id, s.aQuien) : null;
     if (libra) { res(id).cambios.push(`${nombre}: no le afecta, ${libra}`); s = undefined; }
+    // Lo que frena, quita la reacción, da desventaja…: lo del impacto, con él; lo de la salvación, según salga
+    const efectosDe = (...cuando: Secuela['cuando'][]) => efectosDeSecuelas(e, i, id, h, secuelas.filter((x) => cuando.includes(x.cuando)));
+    const conSecuelas = (donde: 'impacta' | 'otras', ...cuando: Secuela['cuando'][]) => {
+      const efectos = efectosDe(...cuando);
+      if (!efectos.length) return;
+      det.secuelas = { ...det.secuelas, [donde]: [...(det.secuelas?.[donde] ?? []), ...efectos] };
+      res(id).cambios.push(...efectos.map(lemaSecuela));
+    };
+    if (impacta && d.ataque !== undefined) conSecuelas('impacta', 'impacta');
     // El mordisco que drena: con la salvación resuelta aquí, al aplicar; con la suya pendiente, en su rama
     const marcarDrenaje = () => { if (!drena) return; const { siFalla: _s, ...x } = drena; det.drena = { ...x, nombre }; res(id).cambios.push(lemaDrenaje(x)); };
     if (drena && (s ? s.soloSiImpacta && !drena.siFalla && impacta : impacta)) marcarDrenaje();
@@ -689,10 +699,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
           ...(cae ? { dano: objetivo.pvActual + colchon(objetivo) } : tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}), ...consecuencias([...deja.estados, ...dormido(id)], i.id),
-          ...drenaSi(false), ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
-          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...leDrena(drenaSi(false)), ...(s.alFallar && !drena?.siFalla ? [s.alFallar] : [])],
+          ...(efectosDe('falla', 'siempre').length ? { efectos: efectosDe('falla', 'siempre') } : {}), ...drenaSi(false), ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
+          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...efectosDe('falla', 'siempre').map(lemaSecuela), ...leDrena(drenaSi(false)), ...(s.alFallar && !drena?.siFalla ? [s.alFallar] : [])],
         },
-        supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...consecuencias([...igual.estados, ...dormido(id)], i.id), ...drenaSi(true), ...(evade || igual.cambios.length || drenaSi(true).drena ? { cambios: [...(evade ? ['Evasión'] : []), ...igual.cambios, ...leDrena(drenaSi(true))] } : {}) },
+        supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...consecuencias([...igual.estados, ...dormido(id)], i.id), ...(efectosDe('siempre').length ? { efectos: efectosDe('siempre') } : {}), ...drenaSi(true), ...(evade || igual.cambios.length || efectosDe('siempre').length || drenaSi(true).drena ? { cambios: [...efectosDe('siempre').map(lemaSecuela), ...(evade ? ['Evasión'] : []), ...igual.cambios, ...leDrena(drenaSi(true))] } : {}) },
       };
     } else if (s && (!s.soloSiImpacta || impacta)) {
       const st = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${nombre} (CD ${s.cd})`, generar, undefined,
@@ -728,6 +738,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         res(id).cambios.push(...deja.cambios);
         if (!st.supera && s.alFallar && !drena?.siFalla) res(id).cambios.push(s.alFallar);
         if (!det.drena && !(drena?.siFalla && st.supera)) marcarDrenaje();
+        conSecuelas(s.soloSiImpacta && d.ataque !== undefined ? 'impacta' : 'otras', ...(st.supera ? ['siempre'] as const : ['falla', 'siempre'] as const));
       }
     }
   }
@@ -866,8 +877,8 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
   return anotar(usarCaPropia(usarInvisible(animados, i.id, h), i.id, h, plan.tarjeta.objetivos[0]?.personajeId), entrada);
 }
 
-/** Lo que drena cada golpe, con el daño que ha llegado. */
-const drenar = (e: Estado, de: string, detalle: readonly DetalleGolpe[]) => drenajesDe(de, detalle).reduce((r, x) => (actorDe(r, x.actorId) ? aplicarDrenaje(r, x.actorId, x.d) : r), e);
+/** Lo que deja y lo que drena cada golpe, con el daño que ha llegado. */
+const drenar = (e: Estado, de: string, detalle: readonly DetalleGolpe[]) => drenajesDe(de, detalle).reduce((r, x) => (actorDe(r, x.actorId) ? aplicarDrenaje(r, x.actorId, x.d) : r), dejarSecuelas(e, detalle));
 
 /** Baja la vida, cura y pone los estados (el daño ya lleva contadas sus defensas: se aplica tal cual). */
 function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { actorId: string; n: number; critico?: true; tipos?: string[] }[], curas: readonly { actorId: string; n: number }[], estados: readonly EstadoGolpe[], desde: number): Estado {
