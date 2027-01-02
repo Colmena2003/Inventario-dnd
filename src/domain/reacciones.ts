@@ -19,6 +19,7 @@ import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { ataqueTirado } from './efectosAtaque';
 import { ajustarEnRegistro, esReciente, motivoNoAjustar } from './ajustesTirada';
 import { contraCa } from './objetivos';
 import { azar, criticoDe, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
@@ -403,7 +404,7 @@ export interface GolpeParaReaccionar { ataqueId: string; instanciaId: string; ha
 export function golpesParaReaccionar(e: Estado, ahora: number, vigencia: number): GolpeParaReaccionar[] {
   const lista = e.registro ?? [], vistas = new Set<string>(), r: GolpeParaReaccionar[] = [];
   for (const x of lista) {
-    if (ahora - x.fecha > vigencia || x.tipo !== 'tirada' || x.respondeA || !x.objetivos?.length || !(x.ataque || x.siguiente)) continue;
+    if (ahora - x.fecha > vigencia || x.tipo !== 'tirada' || !x.objetivos?.length || !ataqueTirado(x)) continue;
     const fallado = criticoDe(x.tirada) === 'pifia' || lista.some((y) => y.tipo === 'impacto' && y.respondeA === x.id && !y.impacta);
     for (const id of x.objetivos) {
       if (vistas.has(id) || !instancia(e, id)) continue;

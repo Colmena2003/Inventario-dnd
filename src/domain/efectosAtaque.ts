@@ -105,6 +105,13 @@ export type Resolucion = { impacta: boolean; como: 'critico' | 'pifia' | 'confir
 type EntradaTirada = Extract<EntradaRegistro, { tipo: 'tirada' }>;
 type EntradaImpacto = Extract<EntradaRegistro, { tipo: 'impacto' }>;
 
+/**
+ * Una tirada que es un ataque: el de un arma lleva `ataque`; el de un conjuro o un rasgo, un d20 con su daño detrás (`siguiente`)
+ * o, si no hace daño (Ray of Enfeeblement, Contagion, Plane Shift), solo lo que deja al impactar.
+ */
+export const ataqueTirado = (x: EntradaTirada): boolean =>
+  !x.respondeA && !!(x.ataque || ((x.siguiente || x.alImpactar?.length) && x.tirada.dados.some((d) => d.tipo === 'd20')));
+
 /** Si el ataque ha dado: lo dice su d20 (crítico o pifia), su confirmación o haber tirado ya el daño. */
 export function resolucionDe(lista: EntradaRegistro[], ataqueId: string, crit: 'exito' | 'pifia' | null): Resolucion {
   if (crit === 'exito') return { impacta: true, como: 'critico' };

@@ -10,11 +10,13 @@ import { actorDe } from './actor';
 import { condicionDe } from './condiciones';
 import { criticoDe } from './dados';
 import { enTurnoDeCombate, escondido } from './economia';
-import { edicionPj } from './ediciones';
+import { edicionDeActor, edicionPj } from './ediciones';
+import { reglaDeConjuro } from './efectosConjuro';
 import { resolucionDe } from './efectosAtaque';
 import { maestriaDeArma } from './maestrias';
 import { rasgoDe } from './pasivasNivel';
 import { desventaja, hastaTurno, nota } from './piezasRasgo';
+import { anotar } from './registro';
 import { primerNombre } from './reglas';
 import { norm } from './texto';
 import type { AlImpactar } from './trasGolpe';
@@ -57,15 +59,32 @@ export function dejaElGolpe(e: Estado, x: Ataque): AlImpactar[] {
 
 const idEstudio = (ataqueId: string) => `${ataqueId}-studied-attacks`;
 
-/** [2024] Studied Attacks: «if you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature before the end of your next turn». */
+/**
+ * Un conjuro que solo sigue si su ataque da (Ray of Enfeeblement y Witch Bolt de 2014, `acabaSiFalla`): con el fallo se acaba la
+ * concentración y el objetivo deja de llevar su marca. El Witch Bolt de 2024 sigue, «even if the first attack missed».
+ */
+function acabaSiFalla(e: Estado, x: Ataque): Estado {
+  const quien = actorDe(e, x.quien ?? '');
+  const ef = actorDe(e, x.objetivos![0])?.efectos.find((y) => y.concentracion && y.lanzamientoId && y.lanzadorId === x.quien && x.tirada.motivo?.startsWith(y.nombre));
+  if (!quien || !ef || !reglaDeConjuro(ef.nombre, edicionDeActor(e, quien.id))?.acabaSiFalla) return e;
+  return anotar(quitarEfectosSi(e, (_, y) => y.lanzamientoId === ef.lanzamientoId), {
+    id: `${x.id}-se-acaba`, fecha: x.fecha, autor: primerNombre(quien.nombre), quien: quien.id, tipo: 'mensaje', emote: true, texto: `deja de concentrarse: ${ef.nombre} no ha dado`,
+  } as EntradaRegistro);
+}
+
+/** Lo que pasa cuando un ataque contra uno falla. */
 export function trasFallar(e: Estado, ataqueId: string | undefined): Estado {
-  const lista = e.registro ?? [];
-  const x = lista.find((y) => y.id === ataqueId);
-  if (x?.tipo !== 'tirada' || x.objetivos?.length !== 1) return e;
+  const lista = e.registro ?? [], x = lista.find((y) => y.id === ataqueId);
+  if (x?.tipo !== 'tirada' || x.objetivos?.length !== 1 || resolucionDe(lista, x.id, criticoDe(x.tirada))?.impacta !== false) return e;
+  return acabaSiFalla(estudiar(e, x), x);
+}
+
+/** [2024] Studied Attacks: «if you make an attack roll against a creature and miss, you have Advantage on your next attack roll against that creature before the end of your next turn». */
+function estudiar(e: Estado, x: Ataque): Estado {
   const p = e.personajes.find((q) => q.id === x.quien);
   const rasgo = p && edicionPj(e, p) === '2024' && rasgoDe(p, /^studied attacks$/);
-  if (!p || !rasgo || !enTurnoDeCombate(e, p.id) || !actorDe(e, x.objetivos[0]) || resolucionDe(lista, x.id, criticoDe(x.tirada))?.impacta !== false) return e;
-  return aplicarEfecto(e, [x.objetivos[0]], {
+  if (!p || !rasgo || !enTurnoDeCombate(e, p.id) || !actorDe(e, x.objetivos![0])) return e;
+  return aplicarEfecto(e, [x.objetivos![0]], {
     id: idEstudio(x.id), nombre: rasgo.nombre, origen: primerNombre(p.nombre), lanzadorId: p.id, duracion: hastaTurno('fin', p.id), contra: { ventaja: true, unaVez: true }, modificadores: [],
   });
 }

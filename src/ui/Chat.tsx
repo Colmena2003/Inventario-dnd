@@ -19,7 +19,7 @@ import { conMarcas } from '../domain/marcas';
 import { HABILIDADES, NOMBRE_HAB } from '../domain/catalogo';
 import { hoja } from '../domain/hoja';
 import {
-  claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradasDeEfecto, tirarEfecto, type ContextoEfecto, type Resolucion,
+  ataqueTirado, claveSalvacion, estadoEfecto, resolucionDe, salvacionDeEfecto, supera, textoDisparo, textoTipoEfecto, tiradasDeEfecto, tirarEfecto, type ContextoEfecto, type Resolucion,
 } from '../domain/efectosAtaque';
 import { cdDe, mecanicaDe, nombreCar, nombreTipo, tiradasDe } from '../domain/habilidades';
 import { formulaPlana } from '../domain/lanzamiento';
@@ -130,7 +130,7 @@ function ListaLineas({ lineas, todas, yo, soloChat }: { lineas: LineaChat[]; tod
           return (
             <li key={l.id} style={estilo}>
               {l.tipo === 'mensaje' && <TarjetaMensaje l={l} p={p} mio={!!yo && l.quien === yo} />}
-              {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={l.ataque || l.siguiente || l.efectos?.length ? respuestasDe(l.id) : []} />}
+              {l.tipo === 'tirada' && <TarjetaTirada l={l} p={p} danos={ataqueTirado(l) || l.siguiente || l.efectos?.length ? respuestasDe(l.id) : []} />}
               {l.tipo === 'habilidad' && <TarjetaHab l={l} p={p} colgadas={l.habilidad.efectosAtaque?.length ? respuestasDe(l.id) : []} />}
               {l.tipo === 'aplicacion' && <TarjetaAplicacion l={l} />}
               {l.tipo === 'pedida' && <TarjetaPedida l={l} />}
@@ -549,7 +549,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
   const danoAtaque = danos.filter((d) => d.tipo === 'tirada' && !d.efectoId);
   const hecho = danoAtaque.length > 0;
   // Un ataque (con d20 y daño o efectos) se resuelve: impacta o falla. Las tiradas ocultas no se pueden confirmar
-  const esAtaque = esD20 && (puedeDanar || efectos.length > 0) && !l.local;
+  const esAtaque = esD20 && (puedeDanar || efectos.length > 0 || ataqueTirado(l)) && !l.local;
   const resol = esAtaque ? resolucionDe(estado.registro ?? [], l.id, crit) : null;
   const falla = !!resol && !resol.impacta;
   // Crítico por el dado o porque el objetivo está paralizado o inconsciente a 5 pies (entonces, en cuanto impacta)
