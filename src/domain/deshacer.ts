@@ -50,7 +50,7 @@ export const DESHACER_MAX = 50;
  */
 export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   // Inventario
-  'mover-objeto', 'sintonizar', 'cargar-municion', 'crear-objeto', 'editar-objeto', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
+  'mover-objeto', 'sintonizar', 'cargar-municion', 'crear-objeto', 'editar-objeto', 'infundir', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
   'visibilidad-objeto', 'identificar-objeto',
   'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas', 'soltar-monedas', 'coger-monedas',
   // Ficha

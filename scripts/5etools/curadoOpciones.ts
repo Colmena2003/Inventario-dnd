@@ -16,7 +16,7 @@ const ventEn = (texto: string, aplicaA: Modificador['aplicaA']): Modificador => 
 /** Una runa del Caballero rúnico: su pasiva y una invocación por descanso corto o largo (TCE). */
 const runa = (pasiva: Modificador[], invocar: string): CuradaDote => ({ usosMax: 1, recarga: 'Descanso corto', modificadores: [...pasiva, nota(`Al invocarla: ${invocar}`)], parcial: true });
 /** Una infusión del artífice: se aplica al objeto que infunde, no a él. */
-const infusion = (texto: string): CuradaDote => recuerda(`En el objeto infundido (ponlo en el editor del objeto): ${texto}`);
+const infusion = (texto: string): CuradaDote => recuerda(`En el objeto infundido: ${texto}`);
 
 export const OPCIONES_CURADAS: Record<string, CuradaDote> = {
   // ── Estilos de combate de 2014 ──

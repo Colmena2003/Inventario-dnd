@@ -6,6 +6,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 const DialogoForma = ventanaDiferida('la Forma salvaje', () => import('./FormaSalvaje').then((m) => m.DialogoForma));
+const DialogoInfundir = ventanaDiferida('la infusión', () => import('./Infundir').then((m) => m.DialogoInfundir));
 const DialogoRevelacion = ventanaDiferida('la revelación', () => import('./RevelacionAasimar').then((m) => m.DialogoRevelacion));
 import { actorDe, tipoDano } from '../domain/actor';
 import { reglasMesaDe } from '../domain/reglasMesa';
@@ -61,9 +62,10 @@ const claveEspacio = (o: OpcionLanzamiento) => `${o.nivel}${o.pacto ? 'p' : ''}`
 /** `inicial`: lo que ya se sabe al abrirlo desde la tarjeta de un ataque (Castigo divino tras un crítico). */
 type PropsRasgo = { p: Personaje; h: HabilidadPj; receta: RecetaRasgo; onCerrar: () => void; inicial?: { critico?: boolean; objetivoId?: string } };
 
-/** Forma salvaje (elegir la bestia: FormaSalvaje.tsx) y la Revelación del aasimar (RevelacionAasimar.tsx) tienen su propia ventana; los demás rasgos con receta, esta. */
+/** Forma salvaje (FormaSalvaje.tsx), la Revelación del aasimar (RevelacionAasimar.tsx) y las infusiones del artífice (Infundir.tsx) tienen su propia ventana; los demás rasgos con receta, esta. */
 export function DialogoRasgo(props: PropsRasgo) {
   if (props.receta.id === 'forma-salvaje') return <Suspense fallback={null}><DialogoForma p={props.p} h={props.h} onCerrar={props.onCerrar} /></Suspense>;
+  if (props.receta.id === 'infundir') return <Suspense fallback={null}><DialogoInfundir p={props.p} h={props.h} onCerrar={props.onCerrar} /></Suspense>;
   if (props.receta.id === 'revelacion') return <Suspense fallback={null}><DialogoRevelacion p={props.p} h={props.h} receta={props.receta} onCerrar={props.onCerrar} /></Suspense>;
   // El rasgo de ahora, no el de cuando se abrió: lo que se elige dentro (su dragón, sus mejoras) cambia la ventana
   return <DialogoReceta {...props} h={props.p.habilidades?.find((x) => x.id === props.h.id) ?? props.h} />;

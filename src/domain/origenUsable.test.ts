@@ -43,7 +43,7 @@ function vacios(cat: 'raza' | 'dote' | 'opcion'): { total: number; vacios: strin
       if (!r) continue;
       total++;
       const ed = edicionPj(e, p);
-      const algo = (r.opciones ?? []).some((o) => HACE.some((k) => o[k] != null)) || !!r.efecto || !!r.dados;
+      const algo = (r.opciones ?? []).some((o) => HACE.some((k) => o[k] != null)) || !!r.efecto || !!r.dados || r.id === 'infundir';
       const otra = cambiaTirada(p, h, ed) || !!proteccionDeRasgo(h, ed) || !!definicionReaccion(h.nombre) || !!contraataqueDeRasgo(h, ed) || daAdicional(h) || esMetamagia(h) || !!teletransporteDe(h.nombre, h.descripcion)
         || tieneAtajo(h) || evitaCaer(h) || esMejoraAtaque(h) || h.nombre in EN_OTRO_SITIO;
       if (!algo && !otra) out.push(`${x.version} ${cat === 'raza' ? h.nombre : x.nombre}`);
