@@ -3,7 +3,8 @@
 
 .visor { position: fixed; inset: 0; overflow: hidden; background: #050404; }
 .lienzo {
-  --extra: 0px; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+  --extra: 0px; position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; overflow: clip; transform-origin: 0 0;
+  /* clip y no solo hidden: hidden se desplaza por dentro al enfocar algo, y en el móvil la pantalla se quedaba corrida a un lado */
   font-family: var(--f-texto); color: var(--texto);
   background: radial-gradient(ellipse 75% 70% at 55% 45%, var(--t-1b1611) 0%, var(--t-0d0b09) 58%, #050404 100%);
 }

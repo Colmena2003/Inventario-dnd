@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 132 del repaso general: las pantallas del Máster en tableta y móvil.** `.dialogo.cr` (criatura y PNJ) tenía la
+  imagen a 640 px fijos: ahora 36 % en compacto y miniatura arriba en vertical. Compendio de criaturas: la lista se queda con el hueco
+  mientras no hay ninguna elegida; cofres, `fit-content(40%)`; bestiario, `auto-fill`. `.lienzo` lleva `overflow: clip`: con `hidden`
+  se desplazaba por dentro al enfocar un campo. Medido a 820 × 1180, 390 × 844, 1180 × 820 y 844 × 390. Sin probar en aparatos de verdad.
 - **2027-01-03 · Ronda 131 del repaso general: la tableta en vertical.** El modo compacto agrandaba el diseño sin tope hasta que el alto
   fuera 720: a 820 × 1180 salía a 1,64, un móvil ampliado. `ESCALA_MAX_COMPACTO` (1,15, `ui/lienzo.ts`) lo limita y el sitio de sobra
   va al mapa. Móvil y tableta apaisada, igual que antes, salvo las grandes (1366 × 1024 táctil, de 1,42 a 1,15). De paso, medidas las
