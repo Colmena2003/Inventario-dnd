@@ -425,6 +425,7 @@
 .apl-btn.cura { border-color: rgba(156, 201, 94, .6); background: rgba(156, 201, 94, .12); }
 .apl-btn.cura:hover { background: rgba(156, 201, 94, .26); }
 .apl-hecho { font: 12px var(--f-datos); color: var(--oro-claro); }
+.apl-reaccion { flex-basis: 100%; }
 
 .dialogo.apl-dialogo { width: 600px; overflow-x: hidden; }
 .apl-campos { display: flex; gap: 16px; }

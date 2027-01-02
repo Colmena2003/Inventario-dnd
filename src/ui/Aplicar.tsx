@@ -6,7 +6,7 @@
 import { automatico } from '../domain/automatismos';
 import { useEffect, useRef, useState } from 'react';
 import { actorDe } from '../domain/actor';
-import { aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
+import { avisoReaccion, aplicacionesDe, previa, tipoDanoDeMotivo, ultimaHecha, type Aplicacion } from '../domain/aplicar';
 import { tipoDano } from '../domain/actor';
 import { colchon } from '../domain/guardas';
 import { partesDe, QUIEN_DM, total, type Tirada } from '../domain/dados';
@@ -55,6 +55,7 @@ export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; r
   const hechas = aplicacionesDe(estado, t.id);
   const aplicadas = hechas.filter((x) => x.estado === 'hecha').length;
   const propuestas = hechas.length - aplicadas;
+  const reaccion = avisoReaccion(estado, objetivos, respondeA);
   return (
     <div className="apl-fila">
       <span className="apl-k">Aplicar</span>
@@ -72,6 +73,7 @@ export function BotonesAplicar({ t, respondeA, cura, objetivos }: { t: Tirada; r
         <small className="apl-hecho">{aplicadas > 0 ? `aplicado ${aplicadas === 1 ? 'una vez' : `${aplicadas} veces`}` : ''}{aplicadas && propuestas ? ' · ' : ''}{propuestas > 0 ? 'propuesto' : ''}</small>
       )}
       {directo && <button type="button" className="apl-btn" title="Elegir a quién se aplica" onClick={() => setElegir(true)}>…</button>}
+      {reaccion && !curacion && !aplicadas && <small className="apl-hecho apl-reaccion">{reaccion}</small>}
       {modo && <DialogoAplicar t={t} respondeA={respondeA} modo={modo} objetivos={objetivos} directo={directo} onCerrar={() => { setModo(null); setElegir(false); }} />}
     </div>
   );

@@ -43,7 +43,7 @@ import { aplicarEfecto, quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar' | 'medalla' | 'giro' | 'calaveras' | 'bengala';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar' | 'defensor' | 'medalla' | 'giro' | 'calaveras' | 'bengala';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -139,6 +139,14 @@ const sel = (caras: number) => ({ [`d${caras}`]: 1 }) as Seleccion;
 const desventaja = (n: number): AjusteTirada => ({ tipo: 'modo', modo: 'desventaja', valor: n });
 
 // ── Cuándo y qué ──
+
+/** El Steel Defender de ese personaje, si puede usar su reacción contra quien ataca: en pie, sin gastarla y a 5 pies (si los dos están en el mapa). */
+function defensorListo(e: Estado, p: Personaje, atacanteId?: string): { nombre: string } | null {
+  const ef = p.efectos?.find((x) => x.invoca?.companero && normalizar(x.nombre) === 'steel defender');
+  const i = ef && (e.instancias ?? []).find((x) => x.invocada?.efectoId === ef.id && x.pvActual > 0);
+  if (!i || agotadoRecurso(e, i.id, 'reaccion') || p.efectos?.some((x) => x.nombre === marcaUsado('Deflect Attack', 'Deflect Attack'))) return null;
+  return atacanteId && (piesActores(e, i.id, atacanteId) ?? 0) > 5 ? null : { nombre: i.nombre };
+}
 
 /** Los atajos que este personaje puede usar ahora en esa tirada. */
 export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): Atajo[] {
@@ -348,6 +356,18 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   if (d20 && (contraMi || contraAliado) && habs.some(es(/^warlike familiar$/)) && familiarDe(p)) {
     const b = hoja(e, p).competencia.total;
     r.push({ id: 'familiar', nombre: 'Familiar guerrero', etiqueta: `Familiar +${b} CA`, titulo: `Reacción de tu familiar, si está a 5 pies: +${b} a la CA ${aQuien} contra este ataque`, ajuste: () => sumar(-b), uso: uso([]) });
+  }
+
+  // Deflect Attack del Steel Defender: la reacción es del defensor. «Imposes disadvantage on the attack roll of one creature it
+  // can see that is within 5 feet of it, provided the attack roll is against a creature other than the defender»
+  const defensor = d20 && deCriatura && (contraMi || contraAliado) && c.t.modo !== 'desventaja' ? defensorListo(e, p, c.atacanteId) : null;
+  if (defensor) {
+    const nombre = 'Deflect Attack', usado = marcaUsado(nombre, nombre);
+    r.push({
+      id: 'defensor', nombre, etiqueta: 'Defensor: desventaja', titulo: `Reacción de ${defensor.nombre}, a 5 pies de quien ataca: desventaja al ataque ${aQuien}`,
+      seleccion: { d20: 1 }, ajuste: desventaja,
+      uso: { ...uso([]), ...(enTurnoDeCombate(e, p.id) ? { deja: { id: p.id, efecto: { id: `ef-defensor-${c.t.id}`, nombre: usado, modificadores: [], duracion: conTurno(hastaTurno('inicio'), e) } } } : {}) },
+    });
   }
 
   // ── Contra el golpe de una criatura que espera ──

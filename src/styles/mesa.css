@@ -1052,7 +1052,8 @@ body.mf-apuntando .mf, body.mf-apuntando .mesa-tv-mapa { cursor: crosshair; }
 .sigue-btns .sigue-extra small { margin-left: 6px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; font: 12px var(--f-datos); color: var(--t-a99d86); }
 .sigue-btns .sigue-extra.on { border-color: #c9a45c; background: rgba(201, 164, 92, .22); color: var(--t-eedcb0); }
 .sigue-btns > .btn-oro:first-child, .sigue-btns .apl-fila .apl-btn:first-of-type { min-width: 132px; justify-content: center; }
-.mesa-tv-pend.sigue .apl-fila { flex-wrap: nowrap; }
+.mesa-tv-pend.sigue .apl-fila:not(:has(.apl-reaccion)) { flex-wrap: nowrap; }
+.mesa-tv-pend.sigue .apl-fila:has(.apl-reaccion) .apl-btn:first-of-type { min-width: 96px; }
 .mesa-tv-pend.sigue .apl-k { display: none; }
 .mesa-tv-pend.sigue .apl-btn { height: 30px; }
 .mesa-tv-pend b { font: 600 15px var(--f-texto); color: var(--t-eedcb0); }
