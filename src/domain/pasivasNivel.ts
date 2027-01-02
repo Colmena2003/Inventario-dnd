@@ -83,6 +83,7 @@ const PASIVAS: Pasiva[] = [
   { nombre: /^psychic defenses$/, mods: () => [...resiste('psíquico'), ventaja('salvaciones contra Hechizado y Asustado')] },
   { nombre: /^necromancy spellbook$/, mods: () => resiste('necrótico') },
   { nombre: /^dance virtuoso$/, mods: () => [ventaja('pruebas de Interpretación en las que baile')] },
+  { nombre: /^vigilant defender$/, mods: () => [nota('Un ataque de oportunidad en cada turno de los demás, sin gastar la reacción')] },
   { nombre: /^land's stride$/, mods: () => [ventaja('salvaciones contra plantas mágicas que estorban el paso, como Entangle')] },
   // [2024] «You gain proficiency in the Arcana and Nature skills»
   { nombre: /^arcane archer lore$/, ed: '2024', mods: () => ['arcanos', 'naturaleza'].map((texto) => ({ objetivo: 'compHab', texto })) },
@@ -118,6 +119,16 @@ const deClase = (h: Pick<HabilidadPj, 'tipo' | 'conjuro'>) => !h.conjuro && h.ti
 /** El rasgo de clase o subclase con ese nombre (en inglés, como en el compendio), si lo tiene. */
 export const rasgoDe = (p: Pick<Personaje, 'habilidades'>, nombre: RegExp, de?: RegExp): HabilidadPj | undefined =>
   p.habilidades?.find((h) => deClase(h) && nombre.test(norm(h.nombre)) && (!de || !h.compendioId || de.test(h.compendioId)));
+
+/**
+ * [2014] Vigilant Defender (caballero 18): «a special reaction that you can take once on every creature's turn, except your
+ * turn… only to make an opportunity attack». Mientras no haya atacado ya en ese turno, le vale aunque no tenga reacción.
+ */
+export function vigilante(e: Estado, id: string): boolean {
+  const p = e.personajes.find((x) => x.id === id), enc = e.encuentro;
+  if (!p || !enc?.activo || enc.turno === id || !rasgoDe(p, /^vigilant defender$/)) return false;
+  return !(e.registro ?? []).some((x) => x.tipo === 'tirada' && !!x.ataque && x.quien === id && x.fecha >= (enc.turnoDesde ?? 0));
+}
 
 /** Los modificadores de sus pasivas de nivel alto, con el nombre del rasgo como origen. */
 export function modsPasivasNivel(e: Estado, p: Personaje, ed: Edicion): ModActivo[] {

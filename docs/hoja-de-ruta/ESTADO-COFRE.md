@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-02 · Ronda 122 del repaso: cinco rasgos de subclase que no hacían nada al usarlos
+
+Mirados todos los rasgos de clase y subclase (nivel 20, las dos ediciones) que hablan de acción, reacción, dados, teletransporte o PV temporales y no tenían botón ni efecto.
+
+- `efectosSubclase.ts`: Spellfire Burst (daño radiante o de fuego, o PV temporales; Honed Spellfire lo mejora), Travel Along the Tree (60 o 150 pies, en Furia, y llevar a otros), Ingenious Movement y Aura of Malevolence (el daño del tipo de Dread Allegiance).
+- Vigilant Defender (caballero 18, 2014): un ataque de oportunidad en cada turno ajeno sin gastar la reacción (`vigilante` en `pasivasNivel.ts`).
+
+A mano: que el viaje de 150 pies sea una vez por Furia, que Aura of Malevolence no haga caso de la resistencia, convertir espacios en puntos con Mystic Focus, el pergamino de Master Scrivener, Mote of Potential y Magical Inspiration.
+
 ### 2027-01-02 · Ronda 121 del repaso: rasgos de subclase que solo estaban escritos
 
 Cotejadas las pasivas de dotes, opciones y rasgos de clase y subclase (nivel 20, las dos ediciones) con su texto, y el área de los conjuros.

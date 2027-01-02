@@ -141,7 +141,7 @@ export function useTirarArma() {
   });
   return {
     /** `extra`: el objetivo y su cobertura cuando se apunta en el tablero (ui/mesa/apuntarMesa.tsx). Devuelve su mensaje. */
-    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, paga?: 'reaccion' | OtroAtaque) => {
+    atacar: (p: Personaje, a: AtaqueArma, modo?: Modo | null, extra: Pick<ExtraTirada, 'objetivos' | 'cobertura' | 'nota' | 'criticoSiImpacta' | 'ayuda' | 'noLetal'> = {}, paga?: 'reaccion' | 'libre' | OtroAtaque) => {
       // Con una luz en la otra mano, el arma a dos manos no ataca (hoja.ts, `bloqueo`)
       if (a.bloqueo) { avisar(a.bloqueo, true); return Promise.resolve(null); }
       const t = tirada(p, tiradaAtaque(a, modo));
@@ -153,7 +153,7 @@ export function useTirarArma() {
       // En combate, el primer ataque del turno gasta la acción de Atacar (los del Ataque extra van dentro); uno de oportunidad, la reacción
       // El segundo golpe de Cleave o de Horde Breaker no gasta nada
       if (paga === 'reaccion') gastarRecurso(p.id, 'reaccion', true);
-      else atacarConArma(p.id, a.objeto.nombre, paga ? { arma: true, otro: paga } : conArma(a));
+      else if (paga !== 'libre') atacarConArma(p.id, a.objeto.nombre, paga ? { arma: true, otro: paga } : conArma(a));
       // Golpe no letal (pasivas.ts): solo cuerpo a cuerpo, y se decide aquí para que valga aunque luego cambie el interruptor
       const noLetal = a.ranura !== 'distancia' && (!a.alcancePies || a.alcancePies.cuerpo !== undefined) && pasivaActiva(p, 'no-letal', edicionPj(estado, p));
       return tirarYAnotar(t, { ataque: { ...refDe(p, a), ...(paga === 'cleave' ? { sinMod: true as const } : {}) }, objeto: a.objeto.nombre, ...(efectos ? { efectos } : {}), ...(a.alcance ? { alcance: a.alcance } : {}), ...(noLetal ? { noLetal } : {}), ...extra }).then((x) => {

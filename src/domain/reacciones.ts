@@ -25,6 +25,7 @@ import { bonosDeHoja } from './lanzamiento';
 import { hoja } from './hoja';
 import { tiradaDeValor } from './ataques';
 import { noGastaSiFalla, pruebaDeConjuro } from './disipar';
+import { vigilante } from './pasivasNivel';
 import { primerNombre } from './reglas';
 import { tirarSalvacion } from './salvaciones';
 import { condicionDe, reglaDe } from './condiciones';
@@ -242,7 +243,7 @@ export function usarContrahechizo(e: Estado, personajeId: string, habilidadId: s
 export function puedeAtaqueOportunidad(e: Estado, actorId: string, objetivoId?: string): boolean {
   if (objetivoId && !leVe(e, actorId, objetivoId, { mapa: false })) return false;
   const a = actorDe(e, actorId);
-  if (!a || a.pvActual <= 0 || agotadoRecurso(e, actorId, 'reaccion') || nuncaReacciona(e, actorId, 'oportunidad')) return false;
+  if (!a || a.pvActual <= 0 || (agotadoRecurso(e, actorId, 'reaccion') && !vigilante(e, actorId)) || nuncaReacciona(e, actorId, 'oportunidad')) return false;
   // [2024] Shocking Grasp: sin ataques de oportunidad, aunque le quede la reacción
   if (a.efectos.some((ef) => ef.modificadores.some((m) => m.objetivo === 'sinOportunidad'))) return false;
   const ed = edicionDeActor(e, actorId);

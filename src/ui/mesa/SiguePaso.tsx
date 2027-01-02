@@ -19,6 +19,7 @@ import { BotonesAplicar } from '../Aplicar';
 import { useChat } from '../chatCtx';
 import { conUnaVez } from '../../domain/unaVez';
 import { ataqueDeRef, formulaSiguiente, useTirarArma, useTirarSiguiente } from '../TirarArma';
+import { vigilante } from '../../domain/pasivasNivel';
 import { armasOportunidad, ataquesOportunidad, oportunidadesPendientes, type Oportunidad } from '../../domain/oportunidad';
 import { useAvisar } from '../avisos';
 import { motivoSalvarEfecto } from '../../domain/trasGolpe';
@@ -186,8 +187,9 @@ export function TarjetaOportunidad({ x, onQuitar }: { x: Oportunidad; onQuitar: 
   const atacar = useAtaqueOportunidad();
   const objetivo = nombres(estado, [x.objetivo]), atacante = nombres(estado, [x.atacante]);
   const p = estado.personajes.find((y) => y.id === x.atacante);
+  const libre = !!p && vigilante(estado, p.id);
   const golpes = p
-    ? armasOportunidad(estado, p).map((a) => ({ nombre: a.objeto.nombre, dar: () => atacar(p, a, x.objetivo) }))
+    ? armasOportunidad(estado, p).map((a) => ({ nombre: a.objeto.nombre, dar: () => atacar(p, a, x.objetivo, libre) }))
     : ataquesOportunidad(estado, x.atacante).map((h) => ({
       nombre: h.nombre ?? 'Ataque',
       dar: () => {
@@ -199,7 +201,7 @@ export function TarjetaOportunidad({ x, onQuitar }: { x: Oportunidad; onQuitar: 
     }));
   if (!golpes.length) return null;
   return (
-    <Tarjeta titulo={`${objetivo} se te escapa`} que={p ? 'Ataque de oportunidad · gasta tu reacción' : `Ataque de oportunidad de ${atacante} · gasta su reacción`} onQuitar={() => onQuitar(x.id)}>
+    <Tarjeta titulo={`${objetivo} se te escapa`} que={p ? `Ataque de oportunidad · ${libre ? 'sin gastar tu reacción' : 'gasta tu reacción'}` : `Ataque de oportunidad de ${atacante} · gasta su reacción`} onQuitar={() => onQuitar(x.id)}>
       {golpes.slice(0, 2).map((g, i) => (
         <button key={i} type="button" className={i ? 'btn sec peq' : 'btn-oro'} title={`Atacar a ${objetivo} con ${g.nombre}`} onClick={() => { onQuitar(x.id); g.dar(); }}>{g.nombre}</button>
       ))}
