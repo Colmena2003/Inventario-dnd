@@ -46,6 +46,7 @@ import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
 import { anotar } from './registro';
 import { aplicarCorrosion, corroeDe, corroidoDe, dichoCorrosion } from './corrosion';
+import { seApagaAlAtacar } from './defensaCriatura';
 import { gastarRepresalia, represaliasContra } from './devolverGolpe';
 import { golpeADoble, romperDobles } from './dobles';
 import { ayudaDeCriatura, type AyudaCriatura } from './ayudaCriatura';
@@ -509,7 +510,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const turno = e.encuentro?.activo ? e.encuentro.turnoDesde : undefined;
   let salvaEmbestida: DatosAccionCriatura['salvacion'];
   /** El daño del golpe contra ese objetivo, con lo que toca ahora. */
-  const partesDelGolpe = (id: string, objetivo: Actor, modo: Modo | undefined): { partes: ParteResuelta[]; cambios: string[]; embiste: boolean } => {
+  const partesDelGolpe = (id: string, objetivo: Actor, modo: Modo | undefined): { partes: ParteResuelta[]; cambios: string[]; embiste: boolean; /** Cuál de las partes se gana además como PV temporales (Skewer). */ conTemporales?: number } => {
+    let conTemporales: number | undefined;
     const partes = [...d.danos], cambios: string[] = [], suTipo = d.danos[0]?.tipo ? { tipo: d.danos[0].tipo } : {};
     const mitad = (a: Pick<Actor, 'pvActual' | 'pvMax'>) => a.pvActual * 2 <= a.pvMax;
     const tiene = (x: IdCondicion) => objetivo.condiciones.some((y) => condicionDe(y) === x);
@@ -524,16 +526,17 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     for (const x of d.condicional ?? []) if (pasa[x.cuando]()) { poner(x); cambios.push(x.sustituye ? `Daño ${x.formula}` : `+${x.formula}`); }
     for (const x of deRasgo) {
       if (x.unaVez && (plan.unaVez?.includes(x.id) || (turno !== undefined && i.turnoHecho?.[`extra:${x.id}`] === turno))) continue;
-      const vale = x.con === 'sorprendido' ? turno !== undefined && e.encuentro!.ronda === 1 && !!sorpresaDe(e, id)?.sorprendido : x.con === 'herido' ? d.cac && yo.pvActual <= x.hasta! : x.con === 'aliado' ? aliadoPegado(e, i.id, id) : modo !== 'desventaja' && (modo === 'ventaja' || aliadoPegado(e, i.id, id));
+      const vale = x.con === 'sorprendido' ? turno !== undefined && e.encuentro!.ronda === 1 && !!sorpresaDe(e, id)?.sorprendido : x.con === 'herido' ? d.cac && yo.pvActual <= x.hasta! : x.con === 'arma' ? d.cac && (h.nombre ?? '').toLowerCase().includes(x.arma!) : x.con === 'aliado' ? aliadoPegado(e, i.id, id) : modo !== 'desventaja' && (modo === 'ventaja' || aliadoPegado(e, i.id, id));
       if (!vale) continue;
       poner(x);
       cambios.push(`${x.nombre}: +${x.formula}`);
+      if (x.temporales) conTemporales = partes.length - 1;
       if (x.unaVez) (plan.unaVez ??= []).push(x.id);
     }
     const cabe = !embestida?.tamanoMax || !objetivo.tamano || TAMANOS.indexOf(objetivo.tamano) <= TAMANOS.indexOf(embestida.tamanoMax);
     const embiste = !!embestida && cabe && piesDeEmbestida(e, i.id, id) >= embestida.pies;
     if (embiste) { if (embestida.dano) poner(embestida.dano); cambios.push(`${embestida.nombre}: ${embestida.pies} pies en línea recta${embestida.dano && !embestida.dano.sustituye ? `, +${embestida.dano.formula}` : ''}`); }
-    return { partes, cambios, embiste };
+    return { partes, cambios, embiste, ...(conTemporales !== undefined ? { conTemporales } : {}) };
   };
 
   const sinEncanto = !!yo.inmuneCondiciones?.includes('hechizado') || yo.condiciones.some((x) => condicionDe(x) === 'ensordecido');
@@ -611,6 +614,10 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // Ray of Enfeeblement de 2014: «deals only half damage with weapon attacks that use Strength». Del total, hacia abajo
       const aMedias = (ns: number[]) => (conFuerza && debilitada(i) ? mitadDelTotal(ns) : ns);
       const totales = aMedias(tirados.map(({ t }) => Math.max(0, total(t)))), sinCrit = aMedias(tirados.map(({ t, normal }) => Math.max(0, normal ?? total(t))));
+      if (golpe.conTemporales !== undefined && totales[golpe.conTemporales]) {
+        (plan.temporales ??= []).push({ actorId: i.id, n: totales[golpe.conTemporales] });
+        res(i.id).cambios.push(`Hasta ${totales[golpe.conTemporales]} PV temporales`);
+      }
       if (conFuerza && debilitada(i)) res(id).cambios.push('Ray of Enfeeblement: la mitad de daño');
       for (const [k, { tipo, normal }] of tirados.entries()) {
         // Heavy Armor Master quita antes de las resistencias, y una vez por golpe (pasivasDote.ts)
@@ -883,8 +890,10 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
     return anotar(aplicarResultado(sin, i.id, plan.danos, plan.curas, plan.estados, entrada.fecha), entrada);
   }
   const r = drenar(aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha), plan.instanciaId, plan.detalle);
+  // Diabolic Ward: al atacar deja de protegerle hasta su siguiente turno (defensaCriatura.ts)
+  const sinGuarda = plan.detalle.some((x) => x.ataque) ? seApagaAlAtacar(e, i.id) : null;
   const conTemp = (plan.temporales ?? []).reduce((x, { actorId, n }) => ((actorDe(x, actorId)?.pvTemporales ?? n) < n ? fijarPvTemporalesActor(x, actorId, n) : x), r);
-  const animados = (plan.animos ?? []).reduce((x, { actorId, efecto }) => (actorDe(x, actorId) ? aplicarEfecto(x, [actorId], efecto) : x), conTemp);
+  const animados = (plan.animos ?? []).reduce((x, { actorId, efecto }) => (actorDe(x, actorId) ? aplicarEfecto(x, [actorId], efecto) : x), sinGuarda ? aplicarEfecto(conTemp, [i.id], sinGuarda) : conTemp);
   return anotar(usarCaPropia(usarInvisible(animados, i.id, h), i.id, h, plan.tarjeta.objetivos[0]?.personajeId), entrada);
 }
 

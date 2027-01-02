@@ -58,6 +58,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 164 del repaso general: lo que protege a las criaturas.** Once criaturas tenían rasgos pasivos que solo se leían. `domain/defensaCriatura.ts`
+  lee del texto la desventaja de quien las ataca (Displacement, Blurred Movement, Diabolic Ward, Antimagic Shell; `contraObjetivo`), con lo que la apaga, y los conjuros de un
+  personaje que no les hacen nada (Limited Magic Immunity, Reflective Carapace, Aura of Invulnerability, Greater Magic Resistance; `inmuneA` en `lanzamiento.ts`). También Skewer,
+  Rolling Charge (`golpeTexto.ts`) y Freeze (`trasHerida`). Si a ningún elegido le afecta, la tarjeta lo dice y no pide el daño. A mano: el conjuro que refleja el tarrasque (6 en
+  1d6), los aliados dentro del aura del Hollyphant, apagar esa aura, lo que suelta la concha del Flail Snail, y Displacement si quien le da es otra criatura. Sin SQL.
 - **2027-01-03 · Ronda 163 del repaso general: la magia que una criatura de 2024 lanza con una acción suya.** «Hellfire Spellcasting (Recharge 4–6)», «Magic
   of the Spider Queen», el Charm del vampiro, el Slow del gólem… venían como rasgo y sus conjuros no llegaban a la ficha (11 criaturas); Divine Aid (3/Day) y Protective Magic daban
   sus usos a cada conjuro en vez de al total, y Divine Aid costaba lo que tarda el conjuro y no la adicional. `magiaConAccion.ts` dice qué gasta cada una (cotejado con las fichas de 2025 en aidedd.org; Deva, Solar, Priest Acolyte,

@@ -29,6 +29,7 @@ import { incapaz } from './pruebasActor';
 import { BALUARTE_MORTAL, DE_OTRO_PLANO, PUREZA, rasgoDe, sinVentajaContra } from './pasivasNivel';
 import { tiroSinEstorbos } from './pasivas';
 import { activosDe } from './efectos';
+import { atacadoConDesventaja } from './defensaCriatura';
 import { ELEMENTALES, esDesplazamiento, idApagada, modsDeObjeto } from './pasivasObjeto';
 import { alertaSinVer, doteDe } from './pasivasDote';
 import { reglasMesaDe } from './reglasMesa';
@@ -212,6 +213,9 @@ export function contraObjetivo(e: Estado, objetivoId: string, o: { cac: boolean;
   // Ring of Elemental Command (2024): «Elementals… have Disadvantage on attack rolls against you». Los de 2014, solo los de su plano: nota
   const anillo = pj && activosDe(e, pj.id).find((x) => modsDeObjeto(x).some((m) => m.objetivo === 'nota' && m.texto === ELEMENTALES && protegeDe(e, ELEMENTALES, o.atacante)));
   if (anillo) r.desv.push(anillo.nombre);
+  // Displacement, Blurred Movement, Diabolic Ward: los de una criatura (defensaCriatura.ts)
+  const borrosa = atacadoConDesventaja(e, objetivoId, !!o.conjuro);
+  if (borrosa) r.desv.push(borrosa);
   // Cloak of Displacement: hasta que recibe daño; no si no puede moverse
   const capa = pj && !['incapacitado', 'paralizado', 'aturdido', 'inconsciente', 'petrificado', 'apresado', 'agarrado'].some((c) => ids.has(c as IdCondicion)) && !a.efectos.some((ef) => ef.id === idApagada(pj.id)) ? activosDe(e, pj.id).find(esDesplazamiento) : undefined;
   if (capa) r.desv.push(capa.nombre);

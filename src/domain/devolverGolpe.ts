@@ -5,6 +5,7 @@
 
 import { actorDe, ajustarDano, instancia, plantillaDe, tipoDano } from './actor';
 import { crearTirada, estiloDe, parsearFormula, total } from './dados';
+import { seApagaAlGolpe } from './defensaCriatura';
 import { hoja } from './hoja';
 import { fichaDeActor } from './fichas';
 import { disparosDe } from './fichaCriatura';
@@ -70,5 +71,8 @@ export function conRepresalias(e: Estado, x: EntradaRegistro, generar?: (caras: 
     const dano = ajustarDano(actorDe(e, yo.id)!, n, r.tipo, true).dano;
     return [{ nombre: r.nombre, alAtacante: true, ...(r.gasta ? { gasta: r.gasta } : {}), consecuencia: { dano, cambios: [`Recibe ${dano} de daño${r.tipo ? ` de ${r.tipo}` : ''} (${r.dados})`] } }];
   });
+  // Displacement (2014): el golpe que le da la deja a la vista
+  const apaga = seApagaAlGolpe(e, x.objetivos[0]);
+  if (apaga) l.push({ nombre: apaga.nombre, consecuencia: { efectos: [apaga.efecto], cambios: ['Se le ve hasta el final de su próximo turno'] } });
   return l.length ? { ...x, alImpactar: [...(x.alImpactar ?? []), ...l] } : x;
 }
