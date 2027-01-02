@@ -106,7 +106,7 @@ function leerClausula(l: Lectura, c0: string): HuecoMultiataque[] | null {
   if (!m) return null;
   const n = NUMERO[m[1].toLowerCase()], resto = m[2];
   // «two attacks, only one of which can be a bite attack»
-  const solo = resto.match(/^(.*?)attacks?, (?:but can use|only one of which can be)(?: with)? (.+?)(?: attacks?)?(?: only once each)?$/i);
+  const solo = resto.match(/^(.*?)attacks?, (?:but can(?: use)?|only one of which can be)(?: with)? (.+?)(?: attacks?)?(?: only once(?: each)?)?$/i);
   if (solo) {
     const una = idsDe(l.acciones, solo[2]), todos = deClase(l, solo[1]);
     if (!una || !todos.length) return null;
@@ -118,6 +118,9 @@ function leerClausula(l: Lectura, c0: string): HuecoMultiataque[] | null {
   }
   if (/^unarmed strikes?$/i.test(resto)) { const ids = idsDe(l.acciones, 'unarmed strike'); return ids && huecos(n, ids, opcional); }
   // «two attacks with its claws», «one with its bite», «one to constrict», «two attacks, using Claw or Tail in any combination»
+  // «two bite attacks using its snake arms» (el Malison de tipo 2): lo que va detrás no es otro ataque
+  const nombrado = /^(?!(?:melee|ranged)\b)(\S.*?)\s+attacks?\s+(?:with|using)\b/i.exec(resto), suyos = nombrado && idsDe(l.acciones, nombrado[1]);
+  if (suyos) return huecos(n, suyos, opcional);
   const con = resto.match(/^(.*?)(?:attacks?)?,?\s*(?:either |each of which can be )?(?:with|using|to|each of which can be)\s+(.+)$/i);
   if (con && (/attack/i.test(resto) || !con[1].trim())) {
     if (/different weapon/i.test(con[2])) return huecos(n, deClase(l, con[1]), opcional);

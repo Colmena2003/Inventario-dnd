@@ -32,7 +32,7 @@ it('cuáles son y con qué responden', () => {
       "Pirate Captain 2024 · Riposte: Rapier gratis",
       "Rust Monster 2024 · Reflexive Antennae: Antennae",
       "Tanarukk 2014 · Unbridled Fury: Bite con ventaja | Greatsword con ventaja",
-      "Warrior Commander 2024 · Counterattack: Longbow gratis",
+      "Warrior Commander 2024 · Counterattack: Greatsword: Sap gratis | Greatsword: Maneuver gratis | Longbow gratis",
       "White Abishai 2014 · Vicious Reprisal: Bite al azar a 5",
     ]
   `);
