@@ -113,7 +113,7 @@ const TABLA: Record<string, Entrada> = {
   // Otros libros
   'potion of advantage': efecto('Ventaja guardada', HORA, nota('Ventaja en un ataque, prueba o salvación: quítalo al usarlo')),
   'potion of aqueous form': efecto('Forma acuosa', 10 * MIN, { objetivo: 'vel:nadar', valor: 30, fijar: true }, { objetivo: 'ventaja', texto: 'salvaciones de FUE, DES y CON', aplicaA: FISICAS }, nota('Resistencia al daño no mágico; no puede atacar ni lanzar')),
-  'potion of giant size': { ...efecto('Tamaño de gigante', DIA, { objetivo: 'car:fue', valor: 25, fijar: true }, nota('Eres Enorme: +5 pies de alcance cuerpo a cuerpo y tus armas tiran el triple de dados')), doblaPv: true },
+  'potion of giant size': { ...efecto('Tamaño de gigante', DIA, { objetivo: 'car:fue', valor: 25, fijar: true }, nota('Eres Enorme: tus armas tiran el triple de dados')), doblaPv: true },
   'potion of maximum power': efecto('Poder máximo', MIN, nota('Tu primer conjuro de daño de nivel 4 o menos hace el máximo en vez de tirar')),
   'potion of mind control (beast)': dominar('Beast'),
   'potion of mind control (humanoid)': dominar('Person'),

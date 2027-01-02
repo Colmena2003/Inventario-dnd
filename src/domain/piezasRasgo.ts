@@ -5,6 +5,10 @@ import type { Parche } from './efectosRasgo';
 import { efectoHeroica } from './inspiracionHeroica';
 import type { Caracteristica, Duracion, Modificador, ObjetivoMod, Personaje, PlantillaEfecto } from './tipos';
 
+/** Nombres de efectos que la hoja reconoce (hoja.ts): el Bladesong, y las disciplinas que alargan el golpe desarmado. */
+export const CANTO = 'Canto de la hoja';
+export const SERPIENTE = 'Colmillos de fuego';
+
 export const nota = (texto: string): Modificador => ({ objetivo: 'nota', texto });
 export const ventaja = (texto: string, ...aplicaA: ObjetivoMod[]): Modificador => ({ objetivo: 'ventaja', texto, aplicaA });
 export const desventaja = (texto: string, ...aplicaA: ObjetivoMod[]): Modificador => ({ objetivo: 'desventaja', texto, aplicaA });

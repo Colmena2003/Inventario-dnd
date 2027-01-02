@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 140 del repaso: notas que ahora hacen su número
+
+- **Alcance** (`ALARGA` y `ALARGA_PUNOS` en `hoja.ts`): Dreadnaught, Lunging Attack 2014, Potion of Giant Size y, solo desarmado (`punos`), Elemental Attunement 2024 y Fangs of the Fire Snake. Este último, en dos opciones de 1 de ki. El golpe desarmado enseña su alcance.
+- **Bladesong**: `salv:concentracion`, y en 2024 INT para atacar con armas en las que se es competente.
+- **Golpe desarmado**: `NO_SON_ARMA` (`desarmado.ts`), dos rasgos con «fang» en el nombre que le cambiaban el dado.
+- **Objetos** (`pasivasObjeto.ts`): `conArmasDeObjeto`, `competentePorObjeto`, `usaCarisma`, `esArmaduraDemonio`, `esGuantesLadron` y el anillo elemental de 2024 (`apuntar.ts`). Forzar cerraduras: `alForzar` en `pedidas.ts`.
+- **Carga**: Peerless Athlete y Enhance Ability de Fuerza, las dos de 2014 (`reglas.ts`).
+- Siguen en nota: +CD de ki del Dragonhide Belt, resistencia del Shield of Missile Attraction, +3 de la Mace of Smiting a constructos y los anillos elementales de 2014 (solo «los de su plano»). Prueba: `notasConNumero.test.ts`.
+
 ### 2027-01-03 · Ronda 138 del repaso: conjuros que solo dejaban una nota
 
 - **Glibness**: `minimoD20` con `aplicaA` vale solo para esa característica y sus habilidades (`hoja.ts`).
