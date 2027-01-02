@@ -886,6 +886,14 @@ export interface OpcionesAnadir extends Eleccion {
   dotes?: readonly EntradaDote[];
 }
 
+/** Un objeto del compendio, ya con su base, como objeto de alguien (sin id). */
+export const objetoDeEntrada = (x: EntradaObjeto, propietario: Propietario): Objeto => ({
+  ...(x.objeto as Objeto), ...(x.categoria === 'magico' && x.descripcion ? { descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
+  edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
+  // El tipo de arma, para la maestría (2024): aunque luego le cambien el nombre
+  ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.objeto.armaBase ?? x.nombre } : {}),
+});
+
 /**
  * Añade una entrada a un personaje. Pura y repetible. Una raza sustituye a la anterior del compendio y deja
  * en la ficha su nombre, velocidad y tamaño; lo demás de la hoja se calcula de sus modificadores. Una clase se
@@ -898,12 +906,7 @@ export function anadirEntrada(e: Estado, pjId: string, x: EntradaCompendio, op: 
     if (x.bases?.length) throw new Error(`Elige sobre qué objeto va ${x.nombre}`);
     if (x.eligeConjuro) throw new Error(`Elige qué conjuro lleva ${x.nombre}`);
     const propietario: Propietario = op.propietario ?? { tipo: 'personaje', id: pjId };
-    const datos: Objeto = {
-      ...(x.objeto as Objeto), ...(x.categoria === 'magico' && x.descripcion ? { descripcion: x.descripcion.slice(0, DESCRIPCION_MAX) } : {}), ...(x.objeto.cargasMax ? { cargas: x.objeto.cargasMax } : {}),
-      edicion: x.version, imagenUrl: x.iconoUrl ?? x.objeto.imagenUrl, id: '', cantidad: 1, propietario, equipadoEn: null,
-      // El tipo de arma, para la maestría (2024): aunque luego le cambien el nombre
-      ...(x.maestria && x.objeto.tipoArma ? { armaBase: x.objeto.armaBase ?? x.nombre } : {}),
-    };
+    const datos = objetoDeEntrada(x, propietario);
     const motivo = validarObjeto(e, datos);
     if (motivo) throw new Error(motivo);
     let r = crearObjeto(e, datos, op.actor);

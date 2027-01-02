@@ -9,7 +9,7 @@
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
 import type { PagoDote } from './pagosDote';
-import { infundir, infusionesAlDia, motivoInfundir, quitarInfusion } from './infusiones';
+import { crearDePlano, infundir, infusionesAlDia, motivoCrear, motivoInfundir, quitarInfusion } from './infusiones';
 import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
@@ -120,8 +120,8 @@ export type CuerpoAccion =
   | { tipo: 'luz-mano'; personajeId: string; objetoId: string; modo: ModoLuz; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'crear-objeto'; objeto: Objeto }
   /** `campos` y `quitar`: solo lo que se ha tocado (objetos.ts, cambiosObjeto); sin ellos, `objeto` entero (las de antes). */
-  /** Una infusión del artífice de 2014 (infusiones.ts) en un objeto; sin `habilidadId`, acaba la que tiene. */
-  | { tipo: 'infundir'; personajeId: string; objetoId: string; habilidadId?: string; dano?: string; entrada?: EntradaRegistro }
+  /** Una infusión del artífice (infusiones.ts) en un objeto, o el objeto que hace uno de sus planos (`crea`); sin `habilidadId`, acaba la que tiene. */
+  | { tipo: 'infundir'; personajeId: string; objetoId: string; habilidadId?: string; dano?: string; crea?: Objeto; entrada?: EntradaRegistro }
   | { tipo: 'editar-objeto'; objeto: Objeto; campos?: Partial<Objeto>; quitar?: (keyof Objeto)[] }
   | { tipo: 'eliminar-objeto'; objetoId: string; contenido?: QueHacerContenido }
   | { tipo: 'vaciar-bolsa'; bolsaId: string }
@@ -406,7 +406,8 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
       const m = pj(a.personajeId) ?? obj(a.objetoId);
       const p = e.personajes.find((x) => x.id === a.personajeId);
       if (m || !a.habilidadId) return m;
-      return p ? motivoInfundir(e, p, p.habilidades?.find((h) => h.id === a.habilidadId), a.objetoId, esDm(rol), a.dano) : 'Ese personaje ya no está';
+      const h = p?.habilidades?.find((x) => x.id === a.habilidadId);
+      return !p ? 'Ese personaje ya no está' : a.crea ? motivoCrear(e, p, h, esDm(rol)) : motivoInfundir(e, p, h, a.objetoId, esDm(rol), a.dano);
     }
     case 'luz-mano': {
       const m = pj(a.personajeId) ?? obj(a.objetoId);
@@ -663,7 +664,9 @@ function reducir(e: Estado, a: Accion): Estado {
     case 'infundir': {
       const p = personaje(e, a.personajeId), h = p?.habilidades?.find((x) => x.id === a.habilidadId);
       if (a.habilidadId && (!p || !h)) throw new ErrorAccion('Esa infusión ya no está en la ficha');
-      const x = p && h ? infundir(e, p, h, a.objetoId, a.fecha, a.dano) : quitarInfusion(e, a.objetoId);
+      const mal = a.crea && validarObjeto(e, a.crea);
+      if (mal) throw new ErrorAccion(mal);
+      const x = p && h && a.crea ? registrarEnBiblioteca(crearDePlano(e, p, h, a.crea, a.fecha, actor), a.crea.id) : p && h ? infundir(e, p, h, a.objetoId, a.fecha, a.dano) : quitarInfusion(e, a.objetoId);
       return a.entrada ? anotar(x, a.entrada) : x;
     }
     case 'luz-mano': {

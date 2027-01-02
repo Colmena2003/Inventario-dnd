@@ -48,6 +48,14 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 125 del repaso: el artífice crea los objetos de sus planos
+
+- **Replicate Magic Item, 2014 y 2024:** cada plano de la ficha hace su objeto del compendio y lo deja en el inventario (`planoDe` y
+  `crearDePlano` en `domain/infusiones.ts`, acción `infundir` con `crea`, sin SQL). Si va sobre un arma o una armadura, se elige cuál.
+- Cuentan en el mismo máximo que las infusiones: al pasarse desaparece el más antiguo, y lo que hubiera dentro de una bolsa se queda
+  con quien la llevaba. También desaparece el de un plano que se cambia por otro.
+- A mano: gastar el objeto corriente en 2014, Charge, Drain y Transmute Magic Item (2024), y el 1d4 de días tras morir.
+
 ### 2027-01-03 · Ronda 124 del repaso: las infusiones del artífice de 2014
 
 - **14 de las 16 infusiones** solo dejaban una nota («ponlo en el editor del objeto»). Ahora se usan desde la ficha: la ventana
@@ -55,8 +63,8 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
   cargas, sus poderes y su sintonía (`domain/infusiones.ts`, acción `infundir`, sin SQL).
 - Cada una, en un solo objeto; al pasar del máximo de su nivel acaba la más antigua. Al acabar, el objeto vuelve a como era y a
   su pila. Con el nivel 10 sube a +2, y la que se deja de conocer al subir desaparece.
-- A mano: los guanteletes de Arcane Propulsion Armor (van como nota), la luz de Radiant Weapon, contar el homúnculo y los objetos
-  replicados en el máximo, y los días que duran tras morir. Una infusión que lleva otro la acaba él o el Máster.
+- A mano: los guanteletes de Arcane Propulsion Armor (van como nota), la luz de Radiant Weapon, contar el homúnculo en el
+  máximo, y los días que duran tras morir. Una infusión que lleva otro la acaba él o el Máster.
 
 ### 2027-01-02 · Ronda 123 del repaso: opciones que no hacían nada
 

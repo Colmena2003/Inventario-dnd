@@ -3,7 +3,11 @@ import opciones from '../data/compendio/opciones.json';
 import { aplicarAccion, type CuerpoAccion } from './acciones';
 import { hoja } from './hoja';
 import { heroe } from './heroePrueba';
-import { infundidosDe, infusionDe, objetosParaInfundir } from './infusiones';
+import { infundidosDe, infusionDe, maxInfundidos, objetosParaInfundir, planoDe } from './infusiones';
+import { objetoDeEntrada, type EntradaClase, type EntradaObjeto } from './compendio';
+import { conPlanos } from './planesArtifice';
+import clases from '../data/compendio/clases.json';
+import magicos from '../data/compendio/magicos.json';
 import { recetaDe } from './rasgosAuto';
 import type { Estado, HabilidadPj, Objeto } from './tipos';
 import type { Rol } from './roles';
@@ -84,5 +88,35 @@ describe('infusiones del artífice de 2014 (TCE)', () => {
     const r = infunde(infunde(e, 'Radiant Weapon', 'a'), 'Enhanced Arcane Focus', 'v');
     expect(de(r, 'a')).toMatchObject({ cargas: 4, habilidades: [{ salvacion: { car: 'con', cd: antes.cd.total } }, {}] });
     expect(hoja(r, r.personajes[0]).conjuros!.ataque.total).toBe(antes.ataque.total + 1);
+  });
+});
+
+describe.each(['2014', '2024'] as const)('Replicate Magic Item (%s): hace el objeto del plano', (ed) => {
+  const id = ed === '2014' ? 'clase:artificer' : 'clase:artificer-2024';
+  const lista = (magicos as unknown as EntradaObjeto[]).filter((x) => x.version === ed);
+  const planos = conPlanos((clases as unknown as EntradaClase[]).find((c) => c.id === id)!, lista).elecciones!.flatMap((x) => x.opciones ?? []).filter((o) => o.enFicha);
+  const plano = (nombre: string): HabilidadPj => ({ id: `p-${nombre}`, nombre, tipo: 'clase', mecanica: 'texto', descripcion: planos.find((o) => o.nombre === nombre)!.enFicha });
+  const con = (nivel: number, nombres: string[]): Estado => { const e = heroe(id, nivel), p = e.personajes[0]; return { ...e, objetos: [], personajes: [{ ...p, habilidades: [...p.habilidades!, ...nombres.map(plano)] }, ...e.personajes.slice(1)] }; };
+  const crea = (e: Estado, nombre: string, oid = `o-${nombre}`) => hacer(e, { tipo: 'infundir', personajeId: e.personajes[0].id, habilidadId: `p-${nombre}`, objetoId: oid, crea: { ...objetoDeEntrada(lista.find((x) => x.nombre === nombre)!, { tipo: 'alijo' }), id: oid } });
+
+  it('todos los planos encuentran su objeto', () => {
+    expect(planos.length).toBeGreaterThan(20);
+    expect(planos.filter((o) => { const x = planoDe({ descripcion: o.enFicha }); return x?.edicion !== ed || !lista.some((y) => y.nombre === x.objeto); }).map((o) => o.nombre)).toEqual([]);
+  });
+
+  it('con el máximo del nivel, desaparece el más antiguo y lo que guardaba se queda fuera', () => {
+    const quiere = ['Bag of Holding', 'Alchemy Jug', 'Goggles of Night'];
+    let e = crea(con(2, quiere), 'Bag of Holding');
+    expect(maxInfundidos(e.personajes[0])).toBe(2);
+    expect(de(e, 'o-Bag of Holding')).toMatchObject({ propietario: { tipo: 'personaje', id: e.personajes[0].id }, infusion: { creado: true } });
+    e = { ...e, objetos: [...e.objetos, objeto('dentro', 'Rope', { propietario: { tipo: 'personaje', id: e.personajes[0].id }, dentroDe: 'o-Bag of Holding' })] };
+    e = crea(crea(e, 'Alchemy Jug'), 'Goggles of Night');
+    expect(e.objetos.map((o) => o.nombre).sort()).toEqual(['Alchemy Jug', 'Goggles of Night', 'Rope']);
+    expect(de(e, 'dentro').dentroDe).toBeUndefined();
+    // «If you replace a plan you know with a new plan, any magic item created with the replaced plan immediately vanishes»
+    const p = e.personajes[0];
+    e = hacer(e, { tipo: 'cambiar-ficha', personajeId: p.id, campos: { habilidades: p.habilidades!.filter((h) => h.nombre !== 'Alchemy Jug') } });
+    expect(e.objetos.map((o) => o.nombre).sort()).toEqual(['Goggles of Night', 'Rope']);
+    expect(() => crea(e, 'Alchemy Jug', 'otro')).toThrow(/ya no está/);
   });
 });
