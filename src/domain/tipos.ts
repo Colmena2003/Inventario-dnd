@@ -2026,6 +2026,8 @@ export type EntradaRegistro = {
     masCa?: Record<string, number>;
     /** En un ataque: si impacta es crítico, sea cual sea el dado (paralizado o inconsciente a 5 pies). */
     criticoSiImpacta?: true;
+    /** Es la salvación de concentración en ese conjuro, fallada, y quien la tiró aún puede evitarlo (concentracionFallada.ts). */
+    concentracion?: { conjuro: string; cd: number };
     /** En un ataque: la ayuda de un aliado que ha aprovechado (Economia.ayuda). */
     ayuda?: string;
     /** En un ataque: hasta dónde llega el arma o el conjuro («5 pies», «80/320 pies»), en pequeño en el mensaje. */

@@ -64,6 +64,7 @@ import { golpesDe, type EsperaRespuesta } from '../domain/ventanaRespuesta';
 import { AtajosTirada } from './mesa/AtajosTirada';
 import { instancia } from '../domain/actor';
 import { puedeResistir, resistenciaLegendaria } from '../domain/resistenciaLegendaria';
+import { ConcentracionEnEspera } from './ConcentracionFallada';
 import { Imagen } from './Imagen';
 import { ventanaDiferida } from './pantallaDiferida';
 import { EntradaNumero } from './EntradaNumero';
@@ -607,7 +608,7 @@ function TarjetaTirada({ l, p, danos }: { l: Extract<LineaChat, { tipo: 'tirada'
         extra={l.local ? <span className="tj-oculta">Oculta</span> : undefined}
       />
       <Resultado t={t} alcance={l.alcance} />
-      {!l.local && <AtajosTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}
+      {l.concentracion && l.quien ? <ConcentracionEnEspera entradaId={l.id} personajeId={l.quien} /> : !l.local && <AtajosTirada entradaId={l.id} t={t} de={l.quien ?? QUIEN_DM} />}
       {!esD20 && t.dados.length > 0 && <BotonesAplicar t={t} respondeA={l.id} />}
       {(crit === 'exito' || (esCrit && resol?.impacta)) && <div className="tj-sello exito">¡Crítico!</div>}
       {crit === 'pifia' && <div className="tj-sello pifia">Pifia</div>}

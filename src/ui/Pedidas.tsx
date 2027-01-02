@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import { ABREV_CAR, HABILIDADES } from '../domain/catalogo';
 import { QUIEN_DM } from '../domain/dados';
+import { concentracionFallada } from '../domain/concentracionFallada';
+import { ConcentracionEnEspera } from './ConcentracionFallada';
 import { danoPorSalvacion, resultadoPedida, textoQue, type Pedida } from '../domain/pedidas';
 import { TIPOS_DANO } from './vidaCombate';
 import { primerNombre } from '../domain/reglas';
@@ -170,8 +172,9 @@ export function TarjetaPedida({ l }: { l: Pedida }) {
       )}
       {esDm && r.grupo !== null && <p className={`ped-grupo ${r.grupo ? 'supera' : 'falla'}`}>El grupo {r.grupo ? 'la supera' : 'falla'}</p>}
       {l.concentracion && l.a.map((id) => r.supera[id] === null ? null : (
-        <p key={id} className={`ped-grupo ${r.supera[id] ? 'supera' : 'falla'}`}>{r.supera[id] ? `Mantiene ${l.concentracion}` : `Pierde la concentración en ${l.concentracion}`}</p>
+        <p key={id} className={`ped-grupo ${r.supera[id] ? 'supera' : 'falla'}`}>{r.supera[id] ? `Mantiene ${l.concentracion}` : concentracionFallada(estado, id)?.entradaId === l.id ? `Aún puede evitar perder ${l.concentracion}` : `Pierde la concentración en ${l.concentracion}`}</p>
       ))}
+      {l.concentracion && <ConcentracionEnEspera entradaId={l.id} personajeId={l.a[0]} />}
       {esDm && !l.concentracion && l.que.tipo === 'salvacion' && l.cd !== undefined && r.faltan.length < l.a.length && <DanoDeSalvacion l={l} />}
     </article>
   );

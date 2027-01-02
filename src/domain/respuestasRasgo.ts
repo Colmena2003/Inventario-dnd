@@ -211,6 +211,8 @@ const TABLA: Def[] = [
   // Objetos mágicos
   // «When you fail a Dexterity saving throw while wearing it, you can use your reaction to expend 1 of its charges to succeed»
   { nombre: /^ring of evasion$/, cars: ['des'], da: (x) => conReaccion(supera(x)) },
+  // «When you fail a Constitution saving throw to maintain Concentration, you can take a Reaction… to succeed instead»
+  { nombre: /^(?:mind sharpener|single-minded focus)$/, si: (x) => !!x.c.salvacion?.concentracion, da: (x) => conReaccion(supera(x)) },
   // «against a necromancy spell or a harmful effect originating from an undead creature»: la app no siempre lo sabe
   { nombre: /^(?:scarab of protection|preservation)$/, da: (x) => conReaccion(supera(x, 'contra un conjuro de nigromancia o algo de un muerto viviente')) },
   // [2024] Staff of Charming: «an Enchantment spell that targets only you»

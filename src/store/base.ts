@@ -35,6 +35,8 @@ export type ExtraTirada = {
   ayuda?: string;
   /** Hasta dónde llega el ataque: sale en pequeño en su mensaje. */
   alcance?: string;
+  /** La salvación de concentración fallada que aún puede evitarse. */
+  concentracion?: { conjuro: string; cd: number };
   /** Cuerpo a cuerpo y sin intención de matar (pasivas.ts). */
   noLetal?: true;
 };
