@@ -27,7 +27,7 @@ import { TIPOS_DANO } from './catalogo';
 import { edicionDe, edicionPj } from './ediciones';
 import { reaccionesDe, usarReaccion } from './reacciones';
 import { primerNombre } from './reglas';
-import type { DetalleCondicion, EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
+import type { DetalleCondicion, EfectoTemporal, EntradaRegistro, Estado, GolpeObjetivo, PlantillaEfecto, TarjetaLanzamiento } from './tipos';
 import type { Consecuencia, PendienteObjetivo } from './salvacionesPendientes';
 import { conTurno } from './turnos';
 import { rasgoDe } from './pasivasNivel';
@@ -88,6 +88,8 @@ export interface DetalleGolpe {
   devuelto?: number;
   /** Le drena (drenaje.ts): con el daño que al final le llegue. */
   drena?: Drenaje & { nombre: string };
+  /** Lo que le deja hasta un turno (secuelas.ts): lo del impacto y lo que no depende de él (la salvación ya tirada). */
+  secuelas?: { impacta?: EfectoTemporal[]; otras?: EfectoTemporal[] };
 }
 
 /** Un estado que pone el ataque; `deImpacto`, si solo es porque impacta. */

@@ -164,10 +164,11 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
     for (const [k, v] of Object.entries(h.velocidad) as [Movimiento5e, { total: number }][]) if (v.total > 0 || k === 'caminar') velocidad[k] = v.total;
     // En forma salvaje (formaSalvaje.ts): el token de la bestia, y sus defensas además de las suyas
     const f = p.forma?.ficha;
-    const inmunesForma = (f?.inmuneCondiciones ?? []).map((x) => condicionDe(x) ?? norm(x));
+    // Las suyas (Aura of Courage, su raza, un objeto) y las de la bestia
+    const inmunes = [...new Set([...h.inmuneCondiciones.map((x) => x.texto), ...(f?.inmuneCondiciones ?? [])].map((x) => condicionDe(x) ?? norm(x)))];
     return {
       tipo: 'personaje', id, nombre: p.nombre, imagenUrl: p.imagenUrl, tokenUrl: f?.tokenUrl ?? p.tokenUrl,
-      ...(inmunesForma.length ? { inmuneCondiciones: inmunesForma } : {}),
+      ...(inmunes.length ? { inmuneCondiciones: inmunes } : {}),
       pvActual: h.pvActual, pvMax: h.pvMax.total, pvTemporales: p.pvTemporales ?? 0, ca: h.ca.total, ...(h.caDistancia ? { caDistancia: h.caDistancia.valor } : {}),
       condiciones: p.condiciones, detalleCondiciones: p.detalleCondiciones ?? {}, agotamiento: p.agotamiento ?? 0, efectos: p.efectos ?? [], ...(p.turnoHecho ? { turnoHecho: p.turnoHecho } : {}),
       salvaciones: Object.fromEntries(CARS.map((k) => [k, h.salvaciones[k].total])), velocidad,
