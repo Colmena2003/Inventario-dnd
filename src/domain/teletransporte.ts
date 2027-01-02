@@ -5,7 +5,7 @@
 
 import { casillasDe, fichaDeActor, fichasVivas } from './fichas';
 import { piesEntreCasillas, reglasMesaDe } from './reglasMesa';
-import type { Estado, HabilidadCriatura } from './tipos';
+import type { Estado, HabilidadCriatura, Movimiento5e } from './tipos';
 
 export interface Teletransporte {
   pies: number;
@@ -54,6 +54,38 @@ export function saltoDeCriatura(h: Pick<HabilidadCriatura, 'tipo' | 'descripcion
   // «Along with a willing creature within 5 feet of it, up to 30 feet»: la distancia es la mayor
   const pies = [...(resto ?? '').matchAll(/\b(?:up to|within) (\d+) feet/gi)].map((m) => Number(m[1]));
   return pies.length ? Math.max(...pies) : null;
+}
+
+export interface MovimientoCriatura {
+  pies: number;
+  /** Antes de lo que haga con la acción («moves up to half its Speed, and it makes one Bite attack») o después («can then fly»). */
+  cuando: 'antes' | 'despues';
+  /** Lo que conviene saber al moverla: si provoca, si va en línea recta, lo que gasta. */
+  aviso: string;
+}
+
+const SE_MUEVE = /\b(?:moves?|fl(?:y|ies)|jumps?|swims?|springs?)(?: a distance)? up to (?:(\d+) feet|(half )?its (?:(fly|swim|burrow|climb|walking)(?:ing|ming)? )?speed)/i;
+const MODO: Record<string, Movimiento5e> = { fly: 'volar', swim: 'nadar', burrow: 'excavar', climb: 'trepar' };
+
+/**
+ * Los pies que se mueve una criatura con esa acción, aparte de su movimiento del turno: la legendaria de un vampiro («moves up to its
+ * speed without provoking opportunity attacks»), Charge, Rampage, el Wing Attack de un dragón. null si no lo dice o si se mueve otro.
+ */
+export function movimientoDeCriatura(h: Pick<HabilidadCriatura, 'tipo' | 'descripcion' | 'ataque'>, velocidad: Partial<Record<Movimiento5e, number>>): MovimientoCriatura | null {
+  const t = h.descripcion ?? '', m = SE_MUEVE.exec(t);
+  // En un ataque, solo si empieza moviéndose (el Pounce de un dragón): lo de después del golpe lo mueve el Máster
+  if (h.tipo === 'rasgo' || !m || (h.ataque?.tirada && !/^the [\w' -]+?(?: can)? $/i.test(t.slice(0, m.index)))) return null;
+  const antes = t.slice(0, m.index), frase = antes.slice(antes.lastIndexOf('.') + 1);
+  // Lo que mueve a otro (una cuerda, una espada que vuela) o solo pasa si no hay nadie a quien pegar
+  if (/\bcommands?\b|\bif no creature is within reach\b|\bor the spirit\b/i.test(frase)) return null;
+  const con = m[3] && MODO[m[3].toLowerCase()], base = (con && velocidad[con]) || velocidad.caminar || Math.max(0, ...Object.values(velocidad));
+  const pies = m[1] ? Number(m[1]) : m[2] ? Math.floor(base / 2) : base;
+  if (!pies) return null;
+  const gasta = /\bby spending (\d+) feet of movement/i.exec(t)?.[1];
+  return {
+    pies, cuando: /\b(?:then|and it can)\s*$/i.test(antes) ? 'despues' : 'antes',
+    aviso: [gasta ? `gasta ${gasta} pies de su movimiento` : /provok(?:e|ing) opportunity attacks/i.test(t) || h.tipo === 'reaccion' ? '' : 'provoca ataques de oportunidad', /\bstraight (?:toward|line)|\bin a straight line/i.test(t) ? 'en línea recta' : ''].filter(Boolean).join(' · '),
+  };
 }
 
 /** Cuánto hay de su ficha a esa casilla y quién la ocupa. */

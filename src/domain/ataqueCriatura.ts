@@ -331,7 +331,7 @@ export type HabilidadConOtra = HabilidadCriatura & { con: string };
 export function conOtra(h: HabilidadCriatura, otra: HabilidadCriatura): HabilidadConOtra {
   const { recarga: _r, recargaGrupo: _g, coste: _c, usosMax: _u, ...hace } = otra;
   return {
-    ...hace, id: h.id, con: otra.id, nombre: `${h.nombre}: ${otra.nombre}`, tipo: 'legendaria', gasto: 'legendaria', gastoLegendario: costeLegendario(h),
+    ...hace, id: h.id, con: otra.id, nombre: `${h.nombre}: ${otra.nombre}`, ...(gastoDe(h) === 'adicional' ? { tipo: 'accion' as const, gasto: 'adicional' as const } : { tipo: 'legendaria' as const, gasto: 'legendaria' as const, gastoLegendario: costeLegendario(h) }),
     ...(unaVezPorRonda(h) ? { descripcion: `${otra.descripcion ?? ''} ${h.descripcion}` } : {}),
   };
 }
