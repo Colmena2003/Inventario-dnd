@@ -569,7 +569,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   // No queda ningún enemigo en pie: al Máster le sale terminar el combate, sin buscarlo en la cinta
   const claveGanado = esDm && sinEnemigos(estado) ? `${estado.encuentro?.orden.map((p) => p.id).join()}` : null;
   const [seguimos, setSeguimos] = useState<string | null>(null);
-  const ganado = !!claveGanado && claveGanado !== seguimos && !sigue.pasos.length && !sigue.propuestas.length;
+  const ganado = !!claveGanado && claveGanado !== seguimos && !sigue.pasos.length && !sigue.propuestas.length && !sigue.reacciones.length;
   // D: el primer botón de lo que toca (tirar el daño, aplicarlo, la salvación, la iniciativa), sin ir a buscarlo
   const raiz = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -589,7 +589,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     raiz.current?.querySelectorAll('[data-tecla-d]').forEach((x) => { if (x !== b) x.removeAttribute('data-tecla-d'); });
     b?.setAttribute('data-tecla-d', '');
   });
-  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !ganado) return null;
+  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !sigue.reacciones.length && !ganado) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
