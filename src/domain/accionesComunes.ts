@@ -13,6 +13,7 @@ import { aplicarForcejeo, soltarPresas, type PlanForcejeo } from './forcejeo';
 import { anotar } from './registro';
 import type { Economia, EntradaRegistro, Estado } from './tipos';
 import { norm } from './texto';
+import { luzDondeEsta } from './visionMesa';
 
 export type IdComun =
   | 'correr' | 'retirarse' | 'esquivar' | 'esconderse' | 'ayudar' | 'empujar' | 'derribar' | 'agarrar' | 'soltarse' | 'soltar' | 'dejarse-ver' | 'hacer-preparada'
@@ -71,11 +72,14 @@ export const comunesDe = (e: Estado, actorId: string): AccionComun[] => {
 };
 
 const normal = norm;
+const SOMBRAS = /^shadow stealth$/;
 /** Qué rasgos dejan hacer cuáles como acción adicional. Acción astuta (pícaro): correr, retirarse, esconderse. */
 const ADICIONAL: { re: RegExp; ids: IdComun[]; texto?: RegExp }[] = [
   { re: /^(cunning action|accion astuta)\b/, ids: ['correr', 'retirarse', 'esconderse'] },
   { re: /^(nimble escape|huida agil|escape agil)\b/, ids: ['retirarse', 'esconderse'] },
   { re: /^vanish$/, ids: ['esconderse'] },
+  // «While in dim light or darkness, the shadow can take the Hide action as a bonus action»: la luz se mira en adicionalDe; sin la visión de la escena encendida, lo decide la mesa
+  { re: SOMBRAS, ids: ['esconderse'] },
   { re: /^master of tactics$/, ids: ['ayudar'] },
   // [2024] Las dotes de 2014 con el mismo nombre no lo dan
   { re: /^keen mind$/, ids: ['estudiar'], texto: /study action as a bonus action/i },
@@ -96,7 +100,8 @@ export function adicionalDe(e: Estado, actorId: string, id: IdComun): boolean {
   const p = e.personajes.find((x) => x.id === actorId);
   if (id === 'correr' && (p ?? instancia(e, actorId))?.efectos?.some((ef) => CORRE.test(ef.nombre) && ef.modificadores.some((m) => /^Correr como acción adicional/.test(m.texto ?? '')))) return true;
   const i = p ? undefined : instancia(e, actorId);
-  return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id));
+  return (p?.habilidades ?? (i ? plantillaDe(e, i)?.habilidades : undefined) ?? []).some((h) => daAdicional(h, id)
+    && !(SOMBRAS.test(normal(h.nombre ?? '')) && luzDondeEsta(e, actorId) === 'brillante'));
 }
 
 /** A cuántos pies puede estar el enemigo contra el que se ayuda: 5, o 30 con Master of Tactics («rather than within 5 feet of you»). */

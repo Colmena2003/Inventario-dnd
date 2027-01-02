@@ -64,7 +64,7 @@ describe('a pleno sol', () => {
     const mio = { x: 5, y: 5, ancho: 1, alto: 1 }, suyo = { x: 6, y: 5, ancho: 4, alto: 4 };
     expect(desv(cambiar(sol, { sombra: [mio] }), yo, 'i1')).toHaveLength(1);
     expect(desv(cambiar(sol, { sombra: [mio, suyo] }), yo, 'i1')).toEqual([]);
-    expect(percepcionAlSol(cambiar(sol, { sombra: [suyo] }), yo)).toBe('Sunlight Sensitivity');
+    expect(percepcionAlSol(cambiar(sol, { sombra: [suyo] }), yo)).toBe('Sunlight Sensitivity: a pleno sol');
     expect(percepcionAlSol(cambiar(sol, { sombra: [mio] }), yo)).toBeNull();
     const bicho = bichos.find((c) => /While in sunlight, the [^.]*as well as on Wisdom \(Perception\)/.test(JSON.stringify(c.habilidades)))!;
     const b = cambiar(mesa(bicho), { sol: true });

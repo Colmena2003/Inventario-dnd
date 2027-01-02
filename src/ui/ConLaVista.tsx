@@ -3,9 +3,9 @@
 
 export function ConLaVista({ si, onCambio }: { si: boolean; onCambio: (si: boolean) => void }) {
   return (
-    <label className="con-la-vista" title="Sensible al sol: a pleno sol, la Percepción que depende de la vista va con desventaja">
+    <label className="con-la-vista" title="Sensible al sol o a la luz: con ella, la Percepción que depende de la vista va con desventaja">
       <input type="checkbox" checked={si} onChange={(e) => onCambio(e.target.checked)} />
-      <span>Con la vista, a pleno sol: desventaja</span>
+      <span>Con la vista y esta luz: desventaja</span>
     </label>
   );
 }

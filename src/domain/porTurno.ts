@@ -16,6 +16,7 @@ import { SIN_REGENERAR } from './rasgosCriatura';
 import { anotar } from './registro';
 import { temporalesGanados } from './pasivasDote';
 import { primerNombre } from './reglas';
+import { estaAlSol, quemaElSol } from './sol';
 import type { EntradaRegistro, Estado, HabilidadCriatura, Instancia, Personaje } from './tipos';
 
 export type MomentoTurno = 'inicio' | 'fin';
@@ -104,7 +105,8 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
   const i = instancia(e, actorId);
   if (i) {
     (i.porTurno ?? []).forEach((x, n) => r.push({ tipo: 'por-turno', actorId, clave: `dm:${n}`, nombre: x.texto ?? 'Marcado por el DM', efecto: x }));
-    const c = plantillaDe(e, i);
+    const c = plantillaDe(e, i), sol = quemaElSol(e, actorId);
+    if (sol) r.push({ tipo: 'por-turno', actorId, clave: `sol:${sol.habilidadId}`, nombre: 'Empieza al sol', efecto: { momento: 'inicio', formula: sol.formula, tipoDano: 'radiante' } });
     for (const h of c?.habilidades ?? []) {
       if (h.tipo === 'rasgo') {
         // Una pasiva automática de la ficha (fichaCriatura.ts) dice ella misma qué hace al empezar o acabar su turno
@@ -119,7 +121,9 @@ export function pendientesPorTurno(e: Estado, actorId: string, turnoDesde?: numb
         }));
         const x = disparos.length ? null : porTurnoDeTexto(`${h.nombre ?? ''}. ${h.descripcion ?? ''}`);
         // «If it has at least 1 hit point», y el trol quemado, que no regenera en su próximo turno (rasgosCriatura.ts)
-        const frenada = (a.pvActual <= 0 && /at least 1 hit point/i.test(h.descripcion ?? '')) || (i.efectos ?? []).some((ef) => ef.id === SIN_REGENERAR);
+        const frenada = (a.pvActual <= 0 && /at least 1 hit point/i.test(h.descripcion ?? '')) || (i.efectos ?? []).some((ef) => ef.id === SIN_REGENERAR)
+          // «…and isn't in sunlight»: el vampiro de 2014
+          || (/isn't in sunlight/i.test(h.descripcion ?? '') && estaAlSol(e, actorId));
         if (x?.cura && !frenada) r.push({ tipo: 'por-turno', actorId, clave: `rasgo:${h.id}`, nombre: h.nombre ?? 'Regeneración', efecto: x });
       }
       const min = recargaDe(h);

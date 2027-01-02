@@ -7,7 +7,8 @@ import { escena as escenaPorId, type Escena } from './escenas';
 import { escenaOMomentoDe } from './momentos';
 import { dentroDePoligono, tramoBloqueado, type Caja, type Punto } from './muros';
 import { piesEntre } from './pasivasClase';
-import { campoDeVision, conLuzMovida, fichaVista, sentidosDe, vistoEn, type Campo, type EscenaVision, type FichaQueVe } from './vision';
+import { campoDeVision, conLuzMovida, fichaVista, luzEn, nivelAmbiente, PIES_CASILLA, RADIO_LUZ_MAX, sentidosDe, vistoEn, type Campo, type EscenaVision, type FichaQueVe, type Nivel } from './vision';
+import { segundosDe } from './reloj';
 import type { Estado } from './tipos';
 import { actorDe } from './actor';
 import { efectosCondiciones } from './condiciones';
@@ -77,6 +78,23 @@ export function veA(e: Estado, observadorId: string, objetivoId: string, escenaI
   }
   return null;
 }
+
+/** La luz que le da a ese actor en esa escena; null si la escena no tiene la visión encendida o no está en ella. Con que una de sus casillas esté más clara, vale esa. */
+export function luzDe(e: Estado, actorId: string, escenaId: string | undefined): Nivel | null {
+  const f = escenaId ? fichaDeActor(e, escenaId, actorId) : undefined, ev = f && visionDe(escenaPorId(e, escenaId!));
+  if (!f || !ev) return null;
+  if (nivelAmbiente(ev.ambiente, segundosDe(e)) === 'brillante') return 'brillante';
+  const { ancho, alto } = casillasDe(e, f), m = RADIO_LUZ_MAX / PIES_CASILLA;
+  const caja = { x0: Math.floor(f.x - m), y0: Math.floor(f.y - m), x1: Math.ceil(f.x + m), y1: Math.ceil(f.y + m) };
+  const campo = campoDeVision(e, ev, caja, [], fichasConActor(e, escenaId).map((x) => queVe(e, x)));
+  const niveles: Nivel[] = [];
+  for (let x = 0; x < Math.max(1, ancho); x++) for (let y = 0; y < Math.max(1, alto); y++) niveles.push(luzEn(campo, ev, { x: f.x + x + 0.5, y: f.y + y + 0.5 }));
+  return (['brillante', 'tenue'] as const).find((n) => niveles.includes(n)) ?? 'oscuridad';
+}
+
+/** La luz que le da donde está: en la escena activa o, si no está en ella, en la suya. */
+export const luzDondeEsta = (e: Estado, actorId: string): Nivel | null =>
+  luzDe(e, actorId, (e.fichas?.find((f) => f.actorId === actorId && f.escenaId === e.mesa?.activa) ?? e.fichas?.find((f) => f.actorId === actorId))?.escenaId);
 
 /** A cuántos pies están en el mapa; 0 si no están los dos. */
 function piesEnMapa(e: Estado, observadorId: string, objetivoId: string, escenaId?: string): number {

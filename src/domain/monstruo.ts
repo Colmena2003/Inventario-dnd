@@ -17,6 +17,7 @@ import { crearTirada, ESTILO_DM, QUIEN_DM, azar, CASEROS, parsearFormula, type T
 import { edicionDe } from './ediciones';
 import { aplicar, sumar, valor, type Valor } from './efectos';
 import { criaturaAlSol } from './sol';
+import { luzDondeEsta } from './visionMesa';
 import type { Caracteristica, Estado, Habilidad, HabilidadCriatura, Instancia, ObjetivoMod, SiguienteDano } from './tipos';
 
 export interface DatosAccion extends AtaqueEscrito {
@@ -151,6 +152,9 @@ export function pruebasDelToken(e: Estado, i: Instancia, tipo: 'habilidad' | 'sa
   }
   // Con la ficha estructurada, sus números; si no, los del texto
   const bonos = c?.habilidadesFicha ? Object.fromEntries(HABILIDADES.map(([id]) => [id, bonoHabilidadFicha(c, id)!])) as Partial<Record<Habilidad, number>> : leerPericias(c?.pericias);
+  // Shadow Stealth (2014): «While in dim light or darkness… its stealth bonus is also improved to +6»
+  const sombra = c?.habilidades?.map((h) => /in dim light or darkness[\s\S]*stealth bonus is also improved to \+(\d+)/i.exec(h.descripcion ?? '')?.[1]).find(Boolean);
+  if (sombra && !['brillante', null].includes(luzDondeEsta(e, i.id))) bonos.sigilo = Math.max(bonos.sigilo ?? 0, Number(sombra));
   return HABILIDADES.map(([id, nombre, car]) => conBono(car, id, nombre, bonos[id], ['pruebas:todas', `prueba:${car}`, `hab:${id}`]));
 }
 
