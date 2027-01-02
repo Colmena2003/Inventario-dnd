@@ -114,10 +114,12 @@
 .mesa-tv.compacta .mesa-ronda b { font-size: 17px; }
 .mesa-tv.compacta .ini-btn { width: 40px; height: 40px; }
 .mesa-tv.compacta .ini-btn.texto { width: auto; }
-/* En un móvil no caben en una fila: los retratos arriba y los mandos del Máster debajo */
-.mesa-tv.estrecha .mesa-tv-ini { flex-wrap: wrap; justify-content: center; }
-.mesa-tv.estrecha .ini-lista { flex: 1 1 0; min-width: 150px; }
-.mesa-tv.estrecha .ini-mando { order: 3; }
+/* En vertical no caben en una fila: los retratos arriba y los mandos del Máster debajo */
+.mesa-tv.sin-lado .mesa-tv-ini { flex-wrap: wrap; justify-content: center; }
+.mesa-tv.sin-lado .ini-lista { flex: 1 1 0; min-width: 150px; }
+.mesa-tv.sin-lado:not(.estrecha):has(.ini-mando) .mesa-tv-ini { width: max-content; max-width: calc(100% - 100px - var(--riel, 0px)); }
+.mesa-tv.sin-lado:not(.estrecha):has(.ini-mando) .ini-lista { min-width: 400px; }
+.mesa-tv.sin-lado .ini-mando { order: 3; }
 
 /* ── «Tu turno»: un letrero que cruza rápido el centro de la pantalla, solo para quien le toca ── */
 .mesa-tu-turno {
@@ -202,8 +204,11 @@
 
 /* Móvil apaisado: las pestañas de los bordes, encima de la barra y de los estados que van sobre ella */
 .mesa-tv.compacta.apaisada .hud-pestana { top: 200px; }
-/* …y con el registro abierto, la iniciativa y el paso siguiente se corren a lo que queda libre */
-.lienzo:has(.chat) .mesa-tv.compacta.apaisada :is(.mesa-tv-ini, .mesa-tv-encima) { left: calc((100% + var(--riel) - 440px) / 2); max-width: calc(100% - var(--riel) - 456px); }
+/* …y con el registro abierto (también en una tableta tumbada), la iniciativa y el paso siguiente se corren a lo que queda libre */
+.lienzo:has(.chat) .mesa-tv.compacta:not(.sin-lado) :is(.mesa-tv-ini, .mesa-tv-encima) { left: calc((100% + var(--riel) - 440px) / 2); max-width: calc(100% - var(--riel) - 456px); }
+/* …igual que la tira de apuntar un conjuro (sus niveles quedaban debajo) y los avisos */
+.lienzo:has(.chat) .mesa-tv.compacta:not(.sin-lado, .apaisada) .lz-tira { left: calc(var(--riel) + 46px); translate: none; max-width: calc(100% - var(--riel) - 492px); }
+.lienzo.compacto:has(.chat):has(.mesa-tv:not(.sin-lado)) .avisos-flot.abajo { right: 448px; }
 .lienzo.compacto:has(.mesa-tv.apaisada) .chat-pestana { top: 210px; }
 
 /* ── El botón de viaje (cofre ↔ tablero): siempre en la esquina de abajo a la izquierda ── */

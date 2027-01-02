@@ -111,6 +111,8 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   const { compacto, ancho } = lienzo;
   // El móvil en vertical: no cabe la primera fila de la barra entera
   const estrecha = compacto && ancho < 620;
+  // Una tableta en vertical: la barra cabe entera, pero no el Registro al lado del mapa (ui/PanelChat.tsx no lo abre solo)
+  const sinLado = compacto && ancho < 900;
   // Y apaisado: ancho de sobra y muy poco alto, así que la barra va en una sola fila
   const apaisada = esApaisado(lienzo);
   const quien = useQuienBarra(esDm);
@@ -296,7 +298,7 @@ export function EsqueletoMesa({ esDm, preparar, consulta, sistema, onCofre, onVe
   return (
     <InfoHudProvider>
     <AreaMesaProvider control={control} escenaId={tablero.escena?.id} g={{ px: vista.pxCasilla, ox: vista.rejilla?.dx ?? 0, oy: vista.rejilla?.dy ?? 0 }}>
-    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''} ${apaisada ? 'apaisada' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
+    <section className={`mesa-tv ${compacto ? 'compacta' : ''} ${estrecha ? 'estrecha' : ''} ${sinLado ? 'sin-lado' : ''} ${apaisada ? 'apaisada' : ''}`} aria-label="Tablero virtual" style={{ '--barra': `${barra}px` } as CSSProperties}>
       <div className={`mesa-tv-mapa ${soltar.encima ? 'soltando' : ''} ${alineando ? 'alineando' : ''} ${conMano ? 'con-mano' : ''}`} {...propsSoltar}>
         {!fallo && (
           <TableroLienzo vista={vista} esDm={esDm && !tablero.comoJugador} cuadricula={paneles.cuadricula} control={control} onFallo={setFallo} onSinMapa={setSinMapa}

@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 134 del repaso general: un combate desde la tableta.** Nueva clase `sin-lado` en `.mesa-tv` (compacto y menos de
+  900 de ancho; incluye a `estrecha`): el Registro no se abre solo, los mandos del turno van debajo de los retratos y los letreros,
+  debajo de ellos. En tableta tumbada con el Registro abierto se corren la iniciativa, el paso siguiente, la tira del conjuro y los
+  avisos (`hud.css`). Jugado con pantalla táctil emulada: Fireball, Fire Bolt, Misty Step y el mordisco de una criatura.
 - **2027-01-03 · Ronda 133 del repaso general: los avisos en compacto.** `.avisos-flot.abajo` tenía el ancho de escritorio (1180 px desde
   la izquierda): a 390 px caía entero fuera de la pantalla y a 820 se cortaba. Ahora, en `.lienzo.compacto`, va centrado en el mapa y en
   las líneas que pida (`monedas.css`). Jugado un turno con el dedo (apuntar, mover, mantener pulsado) a 820 y 390 sin más fallos.
