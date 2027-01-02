@@ -58,6 +58,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 152 del repaso general: los PV máximos de las criaturas.** `maximoCriatura.ts`: después de cada acción, el campo `pvMax`
+  de la criatura se pone al día con lo que le dan sus efectos (Aid, Heroes' Feast, drenajes, Harm) y `pvMaxEfectos` recuerda lo ya
+  contado, así que lo que el Máster le ponga a mano se queda. Ray of Enfeeblement de 2014 deja a la mitad el daño de sus armas de
+  Fuerza (en un personaje sigue como nota). Lo de «hasta un descanso» acaba también en las criaturas. Antes, 60 subclases, unos 95
+  conjuros y clics al azar como jugadora contra el servidor local: ningún rechazo. Queda a mano: un ataque de conjuro con
+  concentración que falla deja su marca en el objetivo hasta que quien lo lanzó deje de concentrarse.
 - **2027-01-03 · Ronda 151 del repaso general: cualquier acción de un jugador se parte.** `ajenas.ts` ya no lleva una lista de cinco acciones: parte todas las que no están en
   `tablas_tocan_otros`, salvo las que mueven monedas u objetos (`ENTERAS`). Faltaba, por ejemplo, caerse o pisar un área al moverse y quedar a 0 con un conjuro mantenido en
   una criatura: se rechazaba el movimiento entero. Con dos navegadores y el servidor delante, una jugadora ayuda, esquiva, empuja, derriba, agarra, da una poción, prepara y

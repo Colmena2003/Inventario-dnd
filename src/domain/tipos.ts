@@ -1559,6 +1559,8 @@ export interface Instancia {
   numero?: number;
   pvActual: number;
   pvMax: number;
+  /** Lo que ya va en `pvMax` por sus efectos (Aid, el mordisco de un vampiro): maximoCriatura.ts. */
+  pvMaxEfectos?: number;
   pvTemporales?: number;
   /** CA propia; si falta, la de la plantilla. */
   ca?: number;

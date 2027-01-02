@@ -597,7 +597,13 @@ export function descansarEfectos(e: Estado, ids: string[], descanso: Descanso): 
     });
     return { ...p, efectos };
   });
-  return { estado: recortarPv({ ...r.estado, personajes }, r.estado), terminados };
+  // Las criaturas: en un descanso largo, todas (pasan las mismas horas); en uno corto, las de quien descansa
+  const instancias = r.estado.instancias?.map((i) => {
+    if (!(descanso === 'largo' || (i.invocada && ids.includes(i.invocada.personajeId)))) return i;
+    const efectos = i.efectos?.filter((ef) => !(ef.duracion.tipo === 'descanso' && (descanso === 'largo' || ef.duracion.descanso === 'corto')));
+    return efectos?.length === i.efectos?.length ? i : { ...i, efectos };
+  });
+  return { estado: recortarPv({ ...r.estado, personajes, ...(instancias ? { instancias } : {}) }, r.estado), terminados };
 }
 
 // ── Efectos habituales para añadir con un clic ────────────────────
