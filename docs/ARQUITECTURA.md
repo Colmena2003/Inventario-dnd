@@ -71,7 +71,7 @@ los conjuros, con `piezasConjuros` (tarjeta, ficha y filtros), que comparten el 
 3. Su caso en el reductor: puro; los ids nuevos salen del de la acción (`conIdsDe`) o vienen dentro.
 4. `DESHACIBLES*` si un clic de más se puede deshacer.
 5. Función en su área del store.
-6. ¿Puede un jugador cambiar con ella algo de otro? `tablas_tocan_otros`, con SQL; o sin SQL, se parte en dos (`SE_PARTEN` de `ajenas.ts`).
+6. ¿Puede un jugador cambiar con ella algo de otro? Sus efectos, vida y estados van solos detrás (`ajenas.ts`); cualquier otra cosa, `tablas_tocan_otros`, con SQL.
 7. Prueba: lo hace, no lo hace quien no puede, y repetirla da lo mismo.
 
 **Un rasgo, una dote, una raza o un conjuro que haga algo**: skill `automatizar-reglas`

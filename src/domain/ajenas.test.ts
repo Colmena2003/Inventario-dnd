@@ -90,6 +90,17 @@ describe('lo que un jugador le hace a otro', () => {
     expect(lleva(r.e.personajes[1])).toEqual(['Protección']);
   });
 
+  it('caerse al moverse y quedar a 0 acaba lo que mantenía en una criatura, y su ficha se mueve', () => {
+    const e0 = mesa('wizard-2024', 5), yo = e0.personajes[0].id;
+    const e = { ...enOrco(e0, efecto('Hold Person', { lanzadorId: yo, lanzamientoId: 'l1', concentracion: true })), escenas: [{ id: 's', nombre: 'S', visible: true, cuadricula: { px: 50 }, creada: 1, actualizada: 1 }], mesa: { activa: 's' },
+      fichas: [{ id: 'f1', escenaId: 's', actorId: yo, x: 2, y: 2, altura: 100, creada: 1, actualizada: 1 }] } as unknown as Estado;
+    const plan = { fichaId: 'f1', actorId: yo, pies: 100, opcion: 'caer', dano: 200, tarjeta: {} };
+    const r = juega(e, { tipo: 'mover-fichas', movs: [{ fichaId: 'f1', x: 2, y: 2, altura: null }], caida: { plan, entrada: { id: 'c', fecha: 200, autor: 'P', tipo: 'mensaje', texto: 'cae' } } });
+    expect(r.e.personajes[0].pvActual).toBe(0);
+    expect(r.e.fichas![0].altura).toBeUndefined();
+    expect(r.detras).toEqual(['quitar-efecto']);
+  });
+
   it('caer por una salvación acaba lo que mantenía en una criatura', () => {
     const e0 = mesa('wizard', 5), yo = e0.personajes[0].id;
     const sujeto = efecto('Hold Person', { lanzadorId: yo, lanzamientoId: 'l1', concentracion: true });

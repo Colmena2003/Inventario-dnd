@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 151 del repaso general: cualquier acción de un jugador se parte.** `ajenas.ts` ya no lleva una lista de cinco acciones: parte todas las que no están en
+  `tablas_tocan_otros`, salvo las que mueven monedas u objetos (`ENTERAS`). Faltaba, por ejemplo, caerse o pisar un área al moverse y quedar a 0 con un conjuro mantenido en
+  una criatura: se rechazaba el movimiento entero. Con dos navegadores y el servidor delante, una jugadora ayuda, esquiva, empuja, derriba, agarra, da una poción, prepara y
+  acaba su turno sin ningún rechazo. Sin SQL.
 - **2027-01-03 · Ronda 150 del repaso general: lo que un jugador mueve con otra acción.** Repasadas las acciones de las pruebas del dominio contra los permisos del servidor
   (como jugador, comparando las filas que cambia cada una). Salió otro hueco: un jugador solo mueve su ficha con `mover-fichas`, así que cambiarse con el eco
   (`cambiar-con-invocada`) o con el familiar (`usar-rasgo`, Tag Team) se rechazaba entero. Ahora su ficha va detrás con `mover-fichas` (`ajenas.ts`), igual que la altura de
