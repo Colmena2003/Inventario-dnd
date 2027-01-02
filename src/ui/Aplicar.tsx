@@ -247,7 +247,7 @@ export function TarjetaAplicacion({ l }: { l: Aplicacion }) {
           <li key={o.id}>
             <span>{o.nombre}{o.salvacion && <small className={`apl-salvo ${o.salvacion.supera ? 'supera' : 'falla'}`}> {ABREV_CAR[o.salvacion.car]} {o.salvacion.total} {o.salvacion.supera ? '✓' : '✗'}</small>}</span>
             {l.estado === 'propuesta' || o.hecho === undefined ? (
-              <b>{l.cura ? '+' : '−'}{o.cantidad}</b>
+              <b>{l.cura ? '+' : '−'}{o.cantidad}{!l.cura && avisoReaccion(estado, [o.id], l.respondeA) && <i> ({avisoReaccion(estado, [o.id], l.respondeA)})</i>}</b>
             ) : (
               <b>
                 {l.cura ? '+' : '−'}{o.hecho}{o.defensa && <i> ({TEXTO_DEFENSA[o.defensa]})</i>}{textoDefensas(o.partes) && <i> ({textoDefensas(o.partes)})</i>}{o.guarda && o.guarda[0] > o.guarda[1] && <i> (su escudo para {o.guarda[0] - o.guarda[1]})</i>}{o.noqueado && <i> · inconsciente</i>}

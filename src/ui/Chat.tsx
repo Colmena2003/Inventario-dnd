@@ -52,7 +52,7 @@ import { BotonesMejora, useSalvarPendiente } from './SalvarPendiente';
 import { faltanParaDano } from '../domain/salvacionesPendientes';
 import { motivoSalvarEfecto, salvacionPedida } from '../domain/trasGolpe';
 import { contraCa } from '../domain/objetivos';
-import { Contrahechizos, Reacciones } from './Reacciones';
+import { Contrahechizos, Reacciones, ReaccionesCriaturas } from './Reacciones';
 import { TarjetaPedida } from './Pedidas';
 import { BotonCambioSitio } from './BotonCambioSitio';
 import { BotonEmpuje } from './BotonEmpuje';
@@ -389,7 +389,8 @@ function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; pue
       ))}
     </p>
   );
-  if (resol?.como === 'critico') return lineaContra || null;
+  const aunReacciona = contra.length > 0 && <ReaccionesCriaturas ids={contra.map((c) => c.id)} disparo="te-atacan" ataque={l} impactado />;
+  if (resol?.como === 'critico') return <>{lineaContra}{aunReacciona}</>;
   if (resol?.como === 'pifia') {
     return <>{lineaContra}{puedo && l.quien && estado.personajes.some((p) => p.id === l.quien) && <BotonesMejora entradaId={l.id} personajeId={l.quien} pifia />}</>;
   }
@@ -401,6 +402,7 @@ function FilaImpacto({ l, resol, puedo }: { l: LineaChat; resol: Resolucion; pue
           <b>{resol.impacta ? 'Impacta' : 'Falla'}</b>
           <span>{resol.como === 'dano' ? 'se ha tirado el daño' : 'confirmado'}</span>
         </p>
+        {resol.impacta && aunReacciona}
       </>
     );
   }

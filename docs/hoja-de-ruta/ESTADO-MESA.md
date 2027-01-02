@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 147 del repaso general: la reacción de la criatura, a tiempo.** Jugando como jugadora salió que, al confirmar «Impacta» (o con un
+  crítico), al Máster se le iba el botón de la reacción. `sirveTrasImpactar` (`reacciones.ts`) la deja hasta que entra el daño; la que sube la CA o da desventaja,
+  hasta que se tira. `golpesParaReaccionar` la saca también encima de la barra (`TarjetaReaccion`, `SiguePaso.tsx`), sin botón dorado para que la tecla D no la gaste.
+  La propuesta de daño de un jugador dice lo que quitará la reacción. Sin SQL. Sin probar con dos navegadores a la vez.
 - **2027-01-03 · Ronda 146 del repaso general: reacciones de criaturas que cambian el golpe.** `cambioDeGolpe` (`reacciones.ts`) lee del bloque si una
   reacción parte el daño (Uncanny Dodge de Performer, Scout Captain y Giant Dragonfly; Toxic Escape), le resta un dado (Deflect Missile del Stone Giant 2024) o da
   desventaja (Limited Foresight). Lo que quita va en el ataque (`menosDano`) y lo cuenta `aplicar.ts`; el botón de daño avisa (`avisoReaccion`). El dado viaja en la

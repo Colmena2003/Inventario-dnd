@@ -34,7 +34,7 @@ import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
-import { TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, useSiguePaso } from './SiguePaso';
+import { TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, TarjetaReaccion, useSiguePaso } from './SiguePaso';
 import { fotoTurno, resumenTurno, type Foto, type ParteResumen } from '../../domain/resumenTurno';
 import { enManoActual } from '../../store/enMano';
 import { propsSenalar } from '../../store/senalado';
@@ -616,6 +616,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
         </div>
       ))}
       {sigue.oportunidades.map((x) => <TarjetaOportunidad key={x.id} x={x} onQuitar={sigue.quitar} />)}
+      {sigue.reacciones.map((x) => <TarjetaReaccion key={`${x.ataqueId}:${x.instanciaId}`} x={x} onQuitar={sigue.quitar} />)}
       {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
       {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} alSalir={x.paso === 'conjuro' && esSeguido(x.id, false)} />)}
       {pendientes.map((p) => (
