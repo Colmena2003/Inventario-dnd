@@ -314,7 +314,7 @@
 | **Telepathic** | XPHB, General | Nivel 4 | característica |  |  | conjuros en la ficha; `pasivasDote` | Completa |  |
 | **Thrown Weapon Fighting** | XPHB, Estilo de combate | Rasgo Estilo de combate |  |  |  | `estilosCombate` | Completa |  |
 | **Tireless Reveler** | ABH, Origen |  |  | 3 a 6, descanso corto | Tireless Reveler | `efectosDotes` | Completa |  |
-| **Touch of Death** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `alCaer` `pasivasDote` | Completa |  |
+| **Touch of Death** | RHW, Don oscuro | Campaña de Ravenloft | característica de lanzamiento |  |  | conjuros en la ficha; `alCaer` `efectosSueltos` `pasivasDote` | Completa |  |
 | **Tough** | XPHB, Origen |  |  |  |  | pvNivel | Completa |  |
 | **Transmutation Adept** | AU, General | Nivel 4, Poder lanzar conjuros | característica |  | Transmutation Adept | conjuros en la ficha; `efectosDotes` | Completa |  |
 | **Transmuted Anatomy** | AU, Origen |  |  | 3 a 6, descanso largo | Transmuted Anatomy | vel:caminar, ventaja; `efectosDotes` `respuestasRasgo` | Completa |  |
