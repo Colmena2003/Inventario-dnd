@@ -118,6 +118,9 @@ export function marcar(v: Valor, tipo: 'vent' | 'desv', motivo: string): Valor {
   return { ...v, [tipo]: [...(v[tipo] ?? []), motivo] };
 }
 
+/** [5e] Beacon of Hope, en los dos manuales: «regains the maximum number of hit points possible from any healing». */
+export const curaAlMaximo = (q: { efectos?: readonly { nombre: string }[] }) => !!q.efectos?.some((ef) => ef.nombre === 'Beacon of Hope');
+
 /** Con esa ventaja, si la hay. */
 export const conVentaja = (v: Valor, motivo: string | undefined): Valor => (motivo ? marcar(v, 'vent', motivo) : v);
 

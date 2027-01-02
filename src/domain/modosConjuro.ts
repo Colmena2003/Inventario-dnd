@@ -98,10 +98,16 @@ function alterado(h: HabilidadPj): HabilidadPj {
     return mods ? { ...m, conjuro: { ...m.conjuro, efecto: { ...m.conjuro!.efecto!, modificadores: mods } } } : m;
   }) } };
 }
+/** Enlarge/Reduce: «the target's attacks with them deal 1d4 less damage»; el compendio lo cuenta en una nota. */
+const reducido = (h: HabilidadPj): HabilidadPj => ({ ...h, conjuro: { ...h.conjuro!, modos: h.conjuro!.modos!.map((m) => {
+  const ef = m.nombre === 'Reducir' ? m.conjuro?.efecto : undefined;
+  return ef ? { ...m, conjuro: { ...m.conjuro, efecto: { ...ef, modificadores: [...ef.modificadores.filter((x) => x.objetivo !== 'nota' && !x.dado), { objetivo: 'dano:cac', dado: '-1d4' }, { objetivo: 'dano:dist', dado: '-1d4' }] } } } : m;
+}) } });
+const CAMBIADOS: Record<string, (h: HabilidadPj) => HabilidadPj> = { 'alter self': alterado, 'enlarge/reduce': reducido };
 const conFormas = (h0: HabilidadPj): HabilidadPj => {
   const h = conTransformacion(h0), clave = h.nombre.trim().toLowerCase();
   const modos = h.conjuro && !h.conjuro.modos ? FORMAS[clave] ?? SEGUN_TEXTO[clave]?.(h.descripcion ?? '') : undefined;
-  if (!modos) return clave === 'alter self' && h.conjuro?.modos ? alterado(h) : h;
+  if (!modos) return h.conjuro?.modos && CAMBIADOS[clave] ? CAMBIADOS[clave](h) : h;
   const conjuro = { ...h.conjuro!, modos };
   // Si cada forma dice lo suyo (o nada), lo que quedaba a mano sobra ya antes de elegir
   if (modos.every((m) => m.conjuro && 'pendiente' in m.conjuro)) delete conjuro.pendiente;

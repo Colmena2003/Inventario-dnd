@@ -25,7 +25,7 @@ import { comoAccion, leerRafaga } from './rafagaTexto';
 import { conTurno } from './duracionTurno';
 import { danoDelGolpe, danosDeRasgo, embestidaDe, type DanoCondicional } from './golpeTexto';
 import { sorpresaDe, aliadoPegado, apuntarArma, bonoCobertura, caPorAlcance, contraObjetivo, textoContra } from './apuntar';
-import { tiradaDeValor } from './ataques';
+import { conDadosDe, dadosQueRestan, minimoConResta, tiradaDeValor } from './ataques';
 import { cdPorDano } from './automatizacion';
 import { represaliasDe } from './pasivasNivel';
 import { ABREV_CAR } from './catalogo';
@@ -351,15 +351,17 @@ function formulaCritica(formula: string, extra?: string, mesa: ReglaCritico = 'd
 /** Lo que habría salido sin el crítico: los primeros dados de cada tipo, los que son del golpe normal, y lo fijo. */
 function sinCritico(t: Tirada, formula: string): number {
   const f = parsearFormula(formula, CASEROS);
-  if (!f) return Math.max(0, Number(formula) || 0);
-  const dados = Object.entries(f.seleccion).flatMap(([tipo, n]) => t.dados.filter((x) => x.tipo === tipo).slice(0, n ?? 0));
-  return Math.max(0, dados.reduce((s, x) => s + x.valor, f.modificador));
+  const dados = Object.entries(f?.seleccion ?? {}).flatMap(([tipo, n]) => t.dados.filter((x) => x.valor > 0 && x.tipo === tipo).slice(0, n ?? 0));
+  // Lo que le resta un efecto no se dobla: cuenta entero también sin el crítico
+  return Math.max(t.minimo ?? 0, [...dados, ...t.dados.filter((x) => x.valor < 0)].reduce((s, x) => s + x.valor, f ? f.modificador : Number(formula) || 0));
 }
 
 /** Tira una fórmula (con mínimo 0) y la deja lista para la mesa. */
-function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (caras: number) => number): Tirada | null {
-  const f = parsearFormula(formula, CASEROS);
-  if (f) return crearTirada({ quien: QUIEN_DM, nombre: i.nombre, estilo: ESTILO_DM, seleccion: f.seleccion, modificador: f.modificador, minimo: 0, motivo: motivo.slice(0, 120), ...(i.oculta ? { privada: true } : {}) }, generar);
+function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (caras: number) => number, restan: { dado: string; origen: string }[] = []): Tirada | null {
+  const f0 = parsearFormula(formula, CASEROS) ?? (restan.length && Number.isFinite(Number(formula)) ? { seleccion: {} as Seleccion, modificador: Number(formula) } : null);
+  const r = f0 && conDadosDe(f0.seleccion, { dados: restan });
+  const f = f0 && r && { seleccion: r.seleccion, modificador: f0.modificador + r.modificador };
+  if (f) return crearTirada({ quien: QUIEN_DM, nombre: i.nombre, estilo: ESTILO_DM, seleccion: f.seleccion, modificador: f.modificador, minimo: minimoConResta(restan), motivo: motivo.slice(0, 120), ...(i.oculta ? { privada: true } : {}) }, generar);
   const n = Number(formula);
   return Number.isFinite(n) ? crearTirada({ quien: QUIEN_DM, nombre: i.nombre, estilo: ESTILO_DM, seleccion: {} as Seleccion, modificador: n, minimo: 0, motivo: motivo.slice(0, 120), ...(i.oculta ? { privada: true } : {}) }, generar) : null;
 }
@@ -428,14 +430,25 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const objetivosAtq: ObjetivoMod[] = ['ataque', d.cac ? 'ataque:cac' : 'ataque:dist', ...(d.conjuro ? ['ataque:conjuro' as const] : [])];
   const objetivosDano: ObjetivoMod[] = ['dano', d.cac ? 'dano:cac' : 'dano:dist'];
   const bonoDano = todosMods.filter((m) => objetivosDano.includes(m.objetivo) && typeof m.valor === 'number').reduce((s, m) => s + (m.valor ?? 0), 0);
-  const extrasDano = todosMods.filter((m) => m.objetivo === 'danoExtra' && m.dado).map((m) => ({ formula: m.dado!, ...(m.texto ? { tipo: tipoDano(m.texto) } : {}) }));
+  // El daño de más va en el texto («1d4 fuego» de un efecto: Enlarge) o, en una ficha, en su dado. Como en un personaje: con
+  // armas, no con conjuros, y sin los que esperan a un solo golpe de quien los lanzó
+  const conArma = d.ataque !== undefined && !d.conjuro;
+  const deUnGolpe = new Set((i.efectos ?? []).filter((ef) => ef.golpe).map((ef) => `efecto:${ef.id}`));
+  const extrasDano = todosMods.filter((m) => m.objetivo === 'danoExtra').flatMap((m) => {
+    if (m.dado) return [{ formula: m.dado, ...(m.texto ? { tipo: tipoDano(m.texto) } : {}) }];
+    const [formula, ...tipo] = m.texto?.trim().split(/\s+/) ?? [];
+    if (!conArma || !formula || m.condicion || deUnGolpe.has(m.objetoId) || m.aplicaA?.includes(d.cac ? 'dano:dist' : 'dano:cac')) return [];
+    return [{ formula, ...(tipo.length ? { tipo: tipoDano(tipo.join(' ')) } : d.danos[0]?.tipo ? { tipo: d.danos[0].tipo } : {}) }];
+  });
+  /** Los dados que le quitan al daño: de todas sus tiradas (Ray of Enfeeblement) o solo de las de sus armas (Reducir). */
+  const restan = dadosQueRestan(todosMods.filter((m) => m.dado && (m.objetivo === 'dano' || (conArma && objetivosDano.includes(m.objetivo)))).map((m) => ({ dado: m.dado!, origen: m.origen })));
   const alImpactar = disparosDe(c, 'al-impactar');
   const misCond = efectosCondiciones(yo, edicionDe(e), yo.inmuneCondiciones);
 
   const tirarDanos = (partes: ParteResuelta[], critico: boolean, etiqueta: string) => partes.map((p, k) => {
     const formula = critico ? formulaCritica(p.formula, p.critExtra, reglasMesaDe(e).critico) : p.formula;
     const conBono = k === 0 && bonoDano ? `${formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : formula;
-    const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar);
+    const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar, k === 0 ? restan : []);
     return t ? { t, tipo: p.tipo, ...(critico ? { normal: sinCritico(t, k === 0 && bonoDano ? `${p.formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : p.formula) } : {}) } : null;
   }).filter((x) => !!x);
   /**
@@ -508,9 +521,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       // Con las fichas en el mapa, lo mismo que a un personaje: alcance largo, un enemigo pegado y la cobertura. En un ataque
       // de oportunidad el objetivo ya se ha ido: cuenta como a su alcance
       const alc = d.alcance && { ...(d.alcance.cuerpo !== undefined ? { cuerpo: d.alcance.cuerpo } : {}), ...(d.alcance.distancia !== undefined ? { normal: d.alcance.distancia } : {}), ...(d.alcance.largo !== undefined ? { largo: d.alcance.largo } : {}) };
-      const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc);
+      const ap = el.reaccion || !alc ? null : apuntarArma(e, e.mesa?.activa, i.id, id, alc, undefined, d.conjuro);
       const contra = ap ? { vent: ap.vent, desv: ap.motivos, autoCrit: !!ap.autoCrit, ayuda: ap.ayuda }
-        : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
+        : contraObjetivo(e, id, { cac: d.cac, atacante: i.id, ...(d.conjuro ? { conjuro: true as const } : {}), ...(el.objetivosA5?.includes(id) ? { pies: 5 } : el.reaccion ? { pies: alc?.cuerpo ?? 5 } : {}) });
       const quienHuye = el.reaccion ? e.personajes.find((q) => q.id === id) : undefined;
       const veloz = esquivaOportunidad(quienHuye) ?? esquivaAlIrse(e, quienHuye);
       if (veloz) contra.desv = [...contra.desv, `${veloz}: ataque de oportunidad`];

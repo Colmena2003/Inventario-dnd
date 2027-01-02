@@ -454,7 +454,7 @@ export function MesaDados() {
             {t.dados.length > 1 || t.modificador ? (
               <span className="dt-desglose">
                 {t.dados.map((d, i) => (
-                  <span key={i}>{i > 0 && (fuera.has(i) || fuera.has(i - 1) ? ' · ' : d.valor < 0 ? ' − ' : ' + ')}{fuera.has(i) ? <s>{d.valor}</s> : Math.abs(d.valor)}</span>
+                  <span key={i}>{i === 0 ? d.valor < 0 && !fuera.has(0) && '−' : (fuera.has(i) || fuera.has(i - 1) ? ' · ' : d.valor < 0 ? ' − ' : ' + ')}{fuera.has(i) ? <s>{d.valor}</s> : Math.abs(d.valor)}</span>
                 ))}
                 {t.modificador ? (t.modificador > 0 ? ` + ${t.modificador}` : ` − ${-t.modificador}`) : ''}
               </span>
