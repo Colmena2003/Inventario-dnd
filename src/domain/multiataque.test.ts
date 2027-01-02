@@ -47,15 +47,19 @@ describe('qué ataques combina', () => {
     ['Vampire Spawn', '2014', ['Bite/Claws + Claws']],
     ['Tarrasque', '2024', ['Bite + Claw/Tail + Claw/Tail + Claw/Tail']],
     ['Roper', '2014', ['Tendril + Tendril + Tendril + Tendril + Reel + Bite']],
+    // «two bite attacks using its snake arms»: lo que va detrás no es otro ataque
+    ['Yuan-ti Malison (Type 2)', '2014', ['Bite + Bite']],
+    // «but can constrict only once»
+    ['Yuan-ti Malison (Type 3)', '2014', ['Longbow (Yuan-ti Form Only) + Longbow (Yuan-ti Form Only)', 'Constrict/Bite (Snake Form Only)/Scimitar (Yuan-ti Form Only) + Bite (Snake Form Only)/Scimitar (Yuan-ti Form Only)']],
+    ['Warrior Commander', '2024', Array.from({ length: 1 }, () => Array(3).fill('Greatsword: Sap/Greatsword: Maneuver/Longbow').join(' + '))],
     // Cambia un ataque, no el Engulf, que no lo es
     ['Blob of Annihilation', '2024', ['Pseudopod + Pseudopod + Engulf', 'Pseudopod + Engulf + Restraining Glob']],
   ] as const)('%s (%s)', (nombre, ed, esperado) => { expect(maneras(ficha(nombre, ed))).toEqual(esperado); });
 
-  it('se entiende en todo el compendio, menos lo que se sabe; y el número de su ficha es el suyo', () => {
+  it('se entiende en todo el compendio; y el número de su ficha es el suyo', () => {
     const con = todas.filter((x) => !x.invocacion && x.ficha.habilidades.some(esMultiataque));
     const sin = con.filter((x) => !recetaMultiataque(x.ficha)).map((x) => `${x.ficha.nombre} ${x.edicion}`);
-    // Su ataque (Poison Burst) no está en su ficha del compendio
-    expect([...new Set(sin)]).toEqual(['Yuan-ti Malison (Type 3) 2024']);
+    expect([...new Set(sin)]).toEqual([]);
     for (const x of con) { const r = recetaMultiataque(x.ficha); if (r && r.total > 1) expect(x.ficha.ataquesPorAccion, x.ficha.nombre).toBe(r.total); }
   });
 

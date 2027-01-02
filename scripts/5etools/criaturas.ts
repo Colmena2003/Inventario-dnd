@@ -675,7 +675,8 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
     if (!x0.name) continue;
     let x = x0;
     const solo = x.name.match(/\s*\(([^);]+?) Only(?:;\s*([^)]*))?\)/);
-    if (solo && version) {
+    // «(Yuan-ti Form Only)» no es una versión: la de «Yuan-ti Malison (Type 1)» también es suya
+    if (solo && version && !/\bform$/i.test(solo[1])) {
       if (solo[1].toLowerCase() !== version.toLowerCase()) continue;
       x = { ...x, name: x.name.replace(solo[0], solo[2] ? ` (${solo[2]})` : '') };
     }
@@ -718,8 +719,12 @@ function habilidadesDe(ctx: Contexto, campo: string, tipo: TipoHabilidad, gasto?
     const opciones = lista?.items.filter((y) => y.name && (y.entry || y.entries)) ?? [];
     if (lista && opciones.length > 1 && /one of the following/i.test(String(entradas[0]))) {
       const grupo = `recarga-${nc.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      const primera = String(entradas[0]);
+      const cabecera = /\{@(?:atkr?|actSave|dc)\b/.test(primera) ? `${primera.replace(/\{@atkr?[^]*$/, (t) => t.replace(/[,.;]\s*[^,.;]*one of the following[^]*$/i, ''))}.`.replace(/:?\.$/, '.') : '';
       for (const y of opciones) {
-        const crudoY = (y.entry ? [y.entry] : y.entries) as unknown[];
+        const suyo = (y.entry ? [y.entry] : y.entries) as unknown[];
+        // «Melee Attack Roll: +9… Hit: 19 Slashing damage, and one of the following effects:»: cada una lleva el golpe entero delante
+        const crudoY = cabecera && typeof suyo[0] === 'string' ? [`${cabecera} ${suyo[0]}`, ...suyo.slice(1)] : suyo;
         const nombreY = `${nc.nombre}: ${limpiar(y.name!).replace(/\.$/, '')}`;
         const hY: HabilidadCriatura = { ...base, id: idHab(String(++contador), tipo, nombreY), nombre: nombreY, descripcion: aTexto(crudoY as never), recargaGrupo: grupo };
         const a = ataqueDe(ctx, crudoY);

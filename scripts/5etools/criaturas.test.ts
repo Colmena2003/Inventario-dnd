@@ -57,6 +57,21 @@ const comoCriatura = (f: ReturnType<typeof criaturaDe5e>['ficha']) => ({ ...f, i
 const accion = (f: ReturnType<typeof criaturaDe5e>['ficha'], nombre: string) => f.habilidades.find((h) => h.nombre === nombre)!;
 
 describe('criaturas de 5etools', () => {
+  it('un golpe que además elige un efecto: cada efecto lleva el golpe entero, y el aliento que solo elige, no', () => {
+    const { ficha } = criaturaDe5e({ ...lobo2024, action: [
+      { name: 'Bite', entries: ['{@atkr m} {@hit 4}, reach 5 ft. {@h}5 ({@damage 1d6 + 2}) Piercing damage, and one of the following effects:', { type: 'list', items: [{ type: 'item', name: 'Sap', entries: ['It has Disadvantage.'] }, { type: 'item', name: 'Poison', entries: ['The target has the {@condition Poisoned|XPHB} condition.'] }] }] },
+      { name: 'Howl', entries: ['The wolf uses one of the following howls:', { type: 'list', items: [{ type: 'item', name: 'Loud', entries: ['Loud.'] }, { type: 'item', name: 'Low', entries: ['Low.'] }] }] },
+    ] }, '2024');
+    expect(accion(ficha, 'Bite: Sap').descripcion).toBe('Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage. It has Disadvantage.');
+    expect(accion(ficha, 'Bite: Sap').ataque?.danos).toHaveLength(1);
+    expect(accion(ficha, 'Bite: Poison').ataque?.impacto?.[0].condicion).toBe('envenenado');
+    expect(accion(ficha, 'Howl: Loud').descripcion).toBe('Loud.');
+  });
+  it('«(Yuan-ti Form Only)» no es de otra versión; «(Fiend Only)», sí', () => {
+    const a = { entries: ['{@atkr m} {@hit 4}, reach 5 ft. {@h}5 ({@damage 1d6 + 2}) Piercing damage.'] };
+    const { ficha } = criaturaDe5e({ ...lobo2024, name: 'Wolf (Type 1)', action: [{ name: 'Ray (Yuan-ti Form Only)', ...a }, { name: 'Claw (Type 1 Only)', ...a }, { name: 'Kick (Fiend Only)', ...a }] }, '2024');
+    expect(ficha.habilidades.map((h) => h.nombre)).toEqual(['Ray (Yuan-ti Form Only)', 'Claw']);
+  });
   it('el lobo de 2014: cabecera en castellano, competencias y el mordisco con su salvación para derribar', () => {
     const { ficha } = criaturaDe5e(lobo2014, '2014');
     expect(ficha).toMatchObject({
