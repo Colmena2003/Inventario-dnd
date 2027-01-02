@@ -4,7 +4,7 @@
 // este navegador, directamente al estado.
 
 import { useMemo, useRef } from 'react';
-import { accion, aplicarAccion, ErrorAccion, motivoAccion, type Accion, type CuerpoAccion, type Quien } from '../domain/acciones';
+import { accion, aplicarAccion, ErrorAccion, motivoAccion, secuelasDe, type Accion, type CuerpoAccion, type Quien } from '../domain/acciones';
 import { QUIEN_DM } from '../domain/dados';
 import { primerNombre } from '../domain/reglas';
 import { motivoSinPermiso, soloMirar, type Rol } from '../domain/roles';
@@ -106,6 +106,8 @@ export function useBase(
         return motivo;
       }
       mandar(a);
+      // Lo que le toca a otro por esto va detrás, en acciones que el servidor deja hacer a un jugador (ajenas.ts)
+      for (const c of secuelasDe(v.estado, a)) mandar(nueva(c));
       v.alHacer?.(a, v.estado, despues);
       return null;
     };

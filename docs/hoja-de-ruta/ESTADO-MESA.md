@@ -58,6 +58,12 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 149 del repaso general: lo que un jugador hace y toca a otro.** El servidor solo deja a un jugador escribir en lo ajeno con las acciones de
+  `tablas_tocan_otros`, y `anotar-tirada` no está: su ataque a alguien con una marca de un solo uso (Vex, Guiding Bolt), un crítico con Vex, Sap o Slow o un 1 con
+  Studied Attacks se rechazaba entero y desaparecía. Igual Protection de 2024 (`ajustar-tirada`) y una salvación que le cortaba la concentración
+  (`salvar-pendiente`). `ajenas.ts` parte esas acciones: la suya, y detrás lo del otro con acciones que el servidor admite. Sin SQL. Pruebas: `ajenas.test.ts`
+  (compara la lista con el SQL) y `e2e/mesa-lo-ajeno.e2e.ts`. Además, la tarjeta del ataque de una criatura invocada decía «+0» antes de lanzarlo.
+  A mano: un conjuro de un jugador que levanta la ficha de otro con «cada uno tira su salvación» apagado (las fichas solo las mueve el Máster).
 - **2027-01-03 · Ronda 148 del repaso general: Máster y jugadora a la vez.** `e2e/mesa-reaccion-criatura.e2e.ts` juega con dos navegadores lo de las rondas 146 y 147:
   ella ataca y confirma, el Máster usa Uncanny Dodge, el daño propuesto entra a la mitad, y su Steel Defender da desventaja al golpe de vuelta. Sacó un fallo de la
   147: `CombateMesa` no pintaba `TarjetaReaccion` si no había otra tarjeta. Arreglado. Sin SQL.

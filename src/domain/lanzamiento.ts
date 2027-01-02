@@ -288,7 +288,8 @@ export function vistaLanzamiento(e: Estado, p: Personaje, h0: HabilidadPj, nivel
   for (const l of conPasivas.tiradas) {
     const t = l;
     if (t.tipo === 'ataque') {
-      const b = t.bonoConjuros ? bonos.ataque ?? 0 : 0;
+      // El de una criatura invocada o el de un rasgo lleva el número en su fórmula: «1d20+8»
+      const b = (t.bonoConjuros ? bonos.ataque ?? 0 : 0) + (parsearFormula(t.formula, CASEROS)?.modificador ?? 0);
       lineas.push(`${n > 1 ? `${n} ataques` : 'Ataque'} ${b >= 0 ? '+' : '−'}${Math.abs(b)}`);
     } else lineas.push(`${t.tipo === 'curacion' ? 'Curación' : t.tipo === 'dano' ? 'Daño' : 'Tirada'} ${formulaConMod(l, bonos)}${l.etiqueta ? ` ${l.etiqueta}` : ''}`);
   }

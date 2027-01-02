@@ -8,6 +8,7 @@
 // `aplicarAccion` es el reductor: comprueba el permiso (`motivoAccion`) sobre el estado al que se aplica y llama a
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
+import { secuelas, soloLoSuyo } from './ajenas';
 import type { PagoDote } from './pagosDote';
 import { crearDePlano, infundir, infusionesAlDia, motivoCrear, motivoInfundir, quitarInfusion } from './infusiones';
 import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
@@ -1130,6 +1131,17 @@ const incapacitaForma: Incapacita = (p, ed) => p.condiciones.some((c) => {
 const CON_DEFENSAS: ReadonlySet<string> = new Set(['crear-instancias', 'editar-criatura', 'poner-fichas', 'duplicar-fichas', 'reglas-mesa']);
 
 export function aplicarAccion(e: Estado, a: Accion): Estado {
+  return soloLoSuyo(e, aplicarEntera(e, a), a);
+}
+
+/** Lo que le llega a otros por lo que ha hecho un jugador, en acciones que el servidor le deja (ajenas.ts). Van detrás de la suya. */
+export const secuelasDe = (e: Estado, a: Accion): CuerpoAccion[] => {
+  const entera = aplicarEntera(e, a), partida = soloLoSuyo(e, entera, a);
+  return entera === partida ? [] : secuelas(a, entera, partida, (x, c, n) => probarAccion(x, { ...c, id: `${a.id}-${n}`, fecha: a.fecha, quien: a.quien } as Accion));
+};
+
+/** La acción con todo lo que hace, también a quien no lleva quien la manda. */
+function aplicarEntera(e: Estado, a: Accion): Estado {
   const motivo = motivoAccion(e, a);
   if (motivo) throw new ErrorAccion(motivo, true);
   try {
