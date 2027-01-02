@@ -47,6 +47,7 @@ import { conAreaDeEspacio } from '../domain/espacioMayor';
 import { textoEnPies } from '../domain/distancias';
 import { gastoAPreguntar } from '../domain/economia';
 import { Esquinas, Icono } from './piezas';
+import { inspiracionAlLanzar } from '../domain/inspiracionMagica';
 import { gratisDeDote } from '../domain/conjurosDeDote';
 import { alcanceConDotes } from '../domain/pasivasDote';
 import { edicionPj } from '../domain/ediciones';
@@ -118,6 +119,9 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
   // Metamagia (metamagia.ts): chips discretos, solo los que valen aquí; Gemelo admite un objetivo más
   const [meta, setMeta] = useState<IdMetamagia[]>([]);
   const [transmutarA, setTransmutarA] = useState<string | undefined>();
+  // Magical Inspiration del bardo (inspiracionMagica.ts): el dado que lleva, para uno de los objetivos
+  const inspira = criatura || hechizo.conjuro?.repite ? null : inspiracionAlLanzar(p, hechizo);
+  const [conInspira, setConInspira] = useState(false);
   const metas = criatura ? [] : metamagiasPara(estado, p, hechizo, c.nivel ? nivel : 0);
   const puntos = metas.length ? puntosHechiceria(p)?.q ?? 0 : 0;
   const gratis = metas.length > 0 && metamagiaGratis(estado, p), caben = metas.length ? cuantasMetamagias(estado, p) : 1;
@@ -258,6 +262,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
     ...(puesta ? { area: { ...puesta, color: colorArea, ...(sigue ? { sigue: true } : {}) } } : {}),
     ...(tr ? { formas: suForma, ...(voluntarios.length ? { voluntarios } : {}) } : {}),
     ...(nRayos && rayos.length ? { rayos } : {}), ...(meta.length ? { metamagia: meta } : {}), ...(meta.includes('transmutado') && transmutarA ? { transmutarA } : {}),
+    ...(inspira && conInspira ? { inspiracion: true } : {}),
   };
 
   // ---- La tira: lanzar desde el mapa, sin ventana ----
@@ -428,6 +433,13 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
       })()}
     </div>
   );
+  const inspiracion = inspira && (
+    <div className="lz-meta" role="group" aria-label="Inspiración bárdica">
+      <button type="button" className={`lz-meta-chip ${conInspira ? 'on' : ''}`} aria-pressed={conInspira} title="Gasta la Inspiración bárdica que llevas: su dado se suma a uno de los objetivos" onClick={() => setConInspira(!conInspira)}>
+        Inspiración<b>+1d{inspira.caras}</b>
+      </button>
+    </div>
+  );
   const metamagia = metas.length > 0 && (
     <div className="lz-meta" role="group" aria-label="Metamagia">
       <span className="lz-meta-pts" title={gratis ? 'Puntos de hechicería; este turno, una opción es gratis' : 'Puntos de hechicería'}>{puntos - gastados}<small>/{puntos}</small></span>
@@ -468,6 +480,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         </div>
         {espacios}
         {metamagia}
+        {inspiracion}
         {gasto && <PreguntaGasto recurso={gasto} si={gastaSi} onCambiar={setGastaSi} />}
         <div className="lz-tira-bot">
           {!colocando && (conPlantilla
@@ -522,6 +535,7 @@ export function DialogoLanzar({ p, h, onCerrar, criatura }: {
         )}
 
         {metamagia}
+        {inspiracion}
 
         {c.elige && (
           <CartasEleccion titulo={c.elige.titulo} opciones={c.elige.opciones.map((o) => ({ valor: o }))} valor={elegido} onElegir={setElegido} />

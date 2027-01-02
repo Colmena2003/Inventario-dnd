@@ -40,6 +40,7 @@ import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
+import { magicaDe } from './inspiracionMagica';
 import { motaDe } from './mota';
 import { infundidosDe, infusionDe, planoDe, quitarInfusion } from './infusiones';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
@@ -639,7 +640,7 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
     return {
       id: 'inspiracion', objetivos: 'otro',
       lema: `Da ${dado} a otra criatura durante ${ed === '2014' ? '10 minutos' : '1 hora'}`, cambio: `Gana ${dado} de inspiración`,
-      efecto: { nombre: 'Inspiración bárdica', duracion: { tipo: 'tiempo', segundos: ed === '2014' ? 10 * MINUTO : HORA }, modificadores: [{ objetivo: 'nota', texto }, ...motaDe(e, p)] },
+      efecto: { nombre: 'Inspiración bárdica', duracion: { tipo: 'tiempo', segundos: ed === '2014' ? 10 * MINUTO : HORA }, modificadores: [{ objetivo: 'nota', texto }, ...motaDe(e, p), ...magicaDe(p)] },
       usos: nivelDe(p, BARDO) ? { max: Math.max(1, hoja(e, p).mod.car), recarga: n >= 5 ? 'Descanso corto' : 'Descanso largo' } : null,
     };
   }

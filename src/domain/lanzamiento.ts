@@ -60,6 +60,7 @@ import { objetivosDeRasgo } from './mejorasDeRasgo';
 import { salvacionRepetida } from './condicionesConjuro';
 import { accionesDe, montarAcciones } from './accionesActivas';
 import { botonesInvocada, controlInstantaneo, invocadaDe, traeCriaturas } from './invocaciones';
+import { inspiracionAlLanzar } from './inspiracionMagica';
 import { nivelEfectivo, subeNivel } from './nivelEfectivo';
 import { acabarConjuroEn, conjurosSobre, maldicionesDe, noGastaSiFalla, pruebaDeConjuro } from './disipar';
 import { conReglaConjuro, consecuenciaDe, dejaAlFallar, dejaAlImpactar, dejaAlSuperar, duracionDeja, reglaDeConjuro, type Deja, type LanzadoCon, type GolpeArea, type Rayo, type ReglaConjuro } from './efectosConjuro';
@@ -364,6 +365,8 @@ export interface EleccionLanzamiento {
   /** Metamagia elegida (metamagia.ts) y, con Transmutado, el tipo de daño nuevo. */
   metamagia?: IdMetamagia[];
   transmutarA?: string;
+  /** Gasta la Inspiración bárdica que lleva para sumar su dado a un objetivo (inspiracionMagica.ts). */
+  inspiracion?: boolean;
 }
 
 export interface AtaqueLanzado {
@@ -386,6 +389,8 @@ export interface PlanLanzamiento {
   dote?: PagoDote;
   /** El efecto que le sube el nivel y se gasta al lanzarlo (nivelEfectivo.ts). */
   subeNivel?: string;
+  /** La Inspiración bárdica que gasta al lanzarlo (inspiracionMagica.ts). */
+  inspiracion?: string;
   /** Los conjuros y maldiciones que acaba en cada uno (Dispel Magic, Remove Curse: disipar.ts). */
   disipa?: { personajeId: string; lanzamientoId?: string; efectoId?: string }[];
   /** El nivel del espacio que recupera al lanzarlo (Expert Divination: adivino.ts). */
@@ -611,6 +616,7 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   const curaPasiva = tiradas.some((t) => t.tipo === 'curacion') || c.curaFija ? pasivasCuracion(p, cx) : null;
   const conAtaque = tiradas.some((t) => t.tipo === 'ataque');
   const salv = h.salvacion;
+  const inspira = el.inspiracion && !activa ? inspiracionAlLanzar(p, h) : null;
   let cura = 0;
   // Círculo de mortalidad: lo que curarían los dados con su máximo, para quien esté a 0 PV
   let curaMaxima = 0;
@@ -689,13 +695,21 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   }
   if (cura > 0 && !fueraDeParty) {
     const destinatarios = [...new Set([...elegidos, ...(obj.tipo === 'aliado' ? otros : [])])];
+    const inspirar = (id: string) => {
+      if (!inspira || plan.inspiracion) return 0;
+      const tirada = crearTirada({ ...quien, seleccion: { [`d${inspira.caras}`]: 1 }, modificador: 0, motivo: `${h.nombre} · curación, inspiración`, sinCritico: true }, generar);
+      plan.dados.push(tirada);
+      tiradasTarjeta.push({ tipo: 'otra', etiqueta: `Inspiración, a ${nombreDe(id)}`, tirada });
+      plan.inspiracion = inspira.efectoId;
+      return total(tirada);
+    };
     for (const id of destinatarios) {
       const actor = actorDe(e, id);
       if (!actor) continue;
       const q = e.personajes.find((x) => x.id === id);
       if (c.curaFija?.soloCaidos && actor.pvActual > 0) { anotarCambio(id, 'Sigue en pie: no le hace efecto'); continue; }
       if (q && !c.curaFija?.soloCaidos && estaMuerto(q)) { anotarCambio(id, 'Ha muerto: una curación normal no le hace efecto'); continue; }
-      const n = curaPasiva?.maximizarCaidos && actor.pvActual <= 0 ? curaMaxima : cura;
+      const n = (curaPasiva?.maximizarCaidos && actor.pvActual <= 0 ? curaMaxima : cura) + inspirar(id);
       plan.curas.push({ personajeId: id, n, ...(c.curaFija?.soloCaidos ? { soloCaidos: true } : {}) });
       const max = q ? hoja(e, q).pvMax.total : actor.pvMax;
       anotarCambio(id, `PV ${actor.pvActual} → ${Math.max(actor.pvActual, Math.min(max, actor.pvActual + n))}`);
@@ -1083,6 +1097,16 @@ export function prepararLanzamiento(e: Estado, eleccion: EleccionLanzamiento, ge
   // Las criaturas (las del área o los enemigos elegidos) reciben el daño de la tarjeta según su salvación
   if (partes.length) for (const id of otros) if (!muertos.has(id)) atrapados.push({ personajeId: id, supera: salvaron.get(id) ?? false, ...(pend.has(id) ? { pendiente: true as const } : {}), ...(ilesos.has(id) ? { cuidado: true as const } : {}) });
 
+  // Magical Inspiration: el dado, una parte más del daño que solo le llega a uno (un enemigo, si lo hay)
+  const inspirado = inspira && partes.length ? atrapados.find((x) => !e.personajes.some((q) => q.id === x.personajeId)) ?? atrapados[0] : undefined;
+  if (inspira && inspirado) {
+    const todas = partes.map((_, i) => i);
+    for (const x of atrapados) soloPartes.set(x.personajeId, [...(soloPartes.get(x.personajeId) ?? todas), ...(x === inspirado ? [partes.length] : [])]);
+    partes.push({ formula: `1d${inspira.caras}`, ...(partes[0].etiqueta ? { etiqueta: partes[0].etiqueta } : {}), motivo: `${h.nombre} · daño${partes[0].etiqueta ? ` ${partes[0].etiqueta}` : ''}, inspiración a ${nombreDe(inspirado.personajeId)}`.slice(0, 120) });
+    plan.inspiracion = inspira.efectoId;
+    pasivas.push(`Inspiración mágica: +1d${inspira.caras} a ${nombreDe(inspirado.personajeId)}`);
+  }
+
   for (const x of atrapados) { const solo = soloPartes.get(x.personajeId); if (solo) x.solo = solo; }
 
   // Los ataques se tiran después de aplicar el lanzamiento, cada uno con su botón de daño
@@ -1431,6 +1455,7 @@ export function aplicarLanzamiento(e: Estado, plan: PlanLanzamiento): Estado {
 
   if (plan.daAtaques) r = darAtaques(r, plan.lanzadorId, plan.daAtaques);
   if (plan.subeNivel) r = quitarEfecto(r, plan.lanzadorId, plan.subeNivel);
+  if (plan.inspiracion) r = quitarEfecto(r, plan.lanzadorId, plan.inspiracion);
   for (const x of plan.disipa ?? []) r = x.lanzamientoId ? acabarConjuroEn(r, x.personajeId, x.lanzamientoId) : quitarEfecto(r, x.personajeId, x.efectoId!);
   for (const { personajeId, condicion, agotamiento } of plan.quitar) {
     r = conPj(r, personajeId, (p) => ({
