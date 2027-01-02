@@ -30,7 +30,7 @@ it('cuáles son y con qué responden', () => {
       "Maw of Yeenoghu 2014 · Fanged Rebuke: Bite al azar a 10",
       "Oread 2014 · Hellish Rebuke (2nd-Level Spell; 1/Day): Hellish Rebuke (2nd-Level Spell; 1/Day)",
       "Pirate Captain 2024 · Riposte: Rapier gratis",
-      "Rust Monster 2024 · Reflexive Antennae: Antennae",
+      "Rust Monster 2024 · Reflexive Antennae: Antennae: Armor | Antennae: Weapon",
       "Tanarukk 2014 · Unbridled Fury: Bite con ventaja | Greatsword con ventaja",
       "Warrior Commander 2024 · Counterattack: Greatsword: Sap gratis | Greatsword: Maneuver gratis | Longbow gratis",
       "White Abishai 2014 · Vicious Reprisal: Bite al azar a 5",
