@@ -2,7 +2,7 @@
 // alguien lanza un conjuro (Contrahechizo), a quien tiene una reacción del catálogo disponible le sale su botón. Solo lo
 // ven su jugador y el DM. Al DM, además, las reacciones del bloque de las criaturas en combate.
 
-import { espacioPara, pagoDeConjuro, reaccionesCriatura, reaccionesDe, sirveReaccionCriatura, lemaReaccion, type Disparo } from '../domain/reacciones';
+import { espacioPara, pagoDeConjuro, reaccionesCriatura, reaccionesDe, sirveReaccionCriatura, sirveTrasImpactar, lemaReaccion, type Disparo } from '../domain/reacciones';
 import { espaciosDeObjetos } from '../domain/conjurosObjeto';
 import { edicionPj } from '../domain/ediciones';
 import { primerNombre } from '../domain/reglas';
@@ -37,12 +37,12 @@ export function Reacciones({ ids, disparo, ataque }: { ids: string[]; disparo: E
 }
 
 /** Al DM: las reacciones del bloque de las criaturas en combate de esa lista (o de todas) que ese disparo despierta. */
-export function ReaccionesCriaturas({ ids, disparo, ataque }: { ids?: string[]; disparo: string; ataque?: EntradaRegistro }) {
+export function ReaccionesCriaturas({ ids, disparo, ataque, impactado }: { ids?: string[]; disparo: string; ataque?: EntradaRegistro; /** El ataque ya está confirmado o es crítico. */ impactado?: boolean }) {
   const { estado, rol, reaccionCriatura } = useCofre();
   if (rol?.tipo !== 'dm') return null;
   const quienes = (estado.instancias ?? []).filter((i) => !ids || ids.includes(i.id));
   const filas = quienes.flatMap((i) => reaccionesCriatura(estado, i.id, disparo)
-    .filter((r) => sirveReaccionCriatura(estado, i.id, r.habilidad, ataque)).map((r) => ({ i, r, lema: ataque ? lemaReaccion(r.habilidad) : '' })));
+    .filter((r) => (impactado && ataque ? sirveTrasImpactar : sirveReaccionCriatura)(estado, i.id, r.habilidad, ataque!)).map((r) => ({ i, r, lema: ataque ? lemaReaccion(r.habilidad) : '' })));
   if (!filas.length) return null;
   return (
     <div className="tj-reacciones">

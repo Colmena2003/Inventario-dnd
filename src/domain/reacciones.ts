@@ -19,7 +19,7 @@ import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
-import { ajustarEnRegistro, motivoNoAjustar } from './ajustesTirada';
+import { ajustarEnRegistro, esReciente, motivoNoAjustar } from './ajustesTirada';
 import { contraCa } from './objetivos';
 import { azar, criticoDe, crearTirada, estiloDe, QUIEN_DM, total, type Tirada } from './dados';
 import { bonosDeHoja } from './lanzamiento';
@@ -313,6 +313,16 @@ function danoYaPuesto(e: Estado, ataqueId: string, id: string): boolean {
   return lista.some((y) => y.tipo === 'aplicacion' && y.estado === 'hecha' && !y.cura && !!y.respondeA && suyas.has(y.respondeA) && y.objetivos.some((o) => o.id === id));
 }
 
+const conDanoTirado = (e: Estado, ataqueId: string) => (e.registro ?? []).some((y) => y.tipo === 'tirada' && y.respondeA === ataqueId && !y.efectoId);
+
+/**
+ * ¿Se puede usar aún cuando el ataque ya está dado por bueno? Quien ataca confirma «Impacta» en cuanto lo ve, y un crítico no
+ * pregunta: la criatura tiene su momento hasta que le entra el daño (o hasta que se tira, si lo que hace es que falle).
+ */
+export function sirveTrasImpactar(e: Estado, instanciaId: string, h: HabilidadCriatura, x: EntradaRegistro): boolean {
+  return esReciente(e, x.id) && !danoYaPuesto(e, x.id, instanciaId) && (!sumaCaDe(h) || !conDanoTirado(e, x.id)) && sirveReaccionCriatura(e, instanciaId, h, x);
+}
+
 /** ¿Le cambia algo a este ataque? La que sube la CA, solo si así pasa a fallar (un 20 natural impacta igual); las demás, siempre. */
 export function sirveReaccionCriatura(e: Estado, instanciaId: string, h: HabilidadCriatura, x: EntradaRegistro | undefined): boolean {
   const suma = sumaCaDe(h), cambio = cambioDeGolpe(h);
@@ -321,7 +331,8 @@ export function sirveReaccionCriatura(e: Estado, instanciaId: string, h: Habilid
     if (criticoDe(x.tirada) === 'pifia' || contraCa(e, x.tirada, [instanciaId], x.cobertura, x.masCa)[0]?.impacta === false && criticoDe(x.tirada) !== 'exito') return false;
     if (cambio.que === 'resta' && esCuerpo(x)) return false;
     if (cambio.que === 'desventaja' && x.tirada.modo === 'desventaja') return false;
-    return !motivoNoAjustar(e, x.id) && !danoYaPuesto(e, x.id, instanciaId);
+    // El daño tirado o propuesto aún se puede partir; una tirada de ataque, no: ya se ha dado por buena
+    return !danoYaPuesto(e, x.id, instanciaId) && (cambio.que !== 'desventaja' || (!motivoNoAjustar(e, x.id) && !conDanoTirado(e, x.id)));
   }
   if (!suma || x?.tipo !== 'tirada') return true;
   if (suma.cac && !esCuerpo(x)) return false;
@@ -385,4 +396,22 @@ export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId
     : cambio?.que === 'desventaja' ? ajustarEnRegistro(e, { entradaId: ataqueId!, ajuste: { tipo: 'modo', modo: 'desventaja', valor: dado! }, origen: r.habilidad.nombre ?? 'Reacción', autor: i.oculta ? 'Máster' : i.nombre ?? 'Criatura' })
       : cambio ? conMenosDano(e, instanciaId, ataqueId!, cambio.que === 'mitad' ? { mitad: true } : { resta: quita }) : e;
   return anotar(gastar(tras, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
+}
+
+/** El último golpe de un personaje a cada criatura que aún puede reaccionar a él: al Máster le sale encima de la barra, sin abrir el registro. */
+export interface GolpeParaReaccionar { ataqueId: string; instanciaId: string; habilidades: HabilidadCriatura[] }
+export function golpesParaReaccionar(e: Estado, ahora: number, vigencia: number): GolpeParaReaccionar[] {
+  const lista = e.registro ?? [], vistas = new Set<string>(), r: GolpeParaReaccionar[] = [];
+  for (const x of lista) {
+    if (ahora - x.fecha > vigencia || x.tipo !== 'tirada' || x.respondeA || !x.objetivos?.length || !(x.ataque || x.siguiente)) continue;
+    const fallado = criticoDe(x.tirada) === 'pifia' || lista.some((y) => y.tipo === 'impacto' && y.respondeA === x.id && !y.impacta);
+    for (const id of x.objetivos) {
+      if (vistas.has(id) || !instancia(e, id)) continue;
+      vistas.add(id);
+      if (fallado || (criticoDe(x.tirada) !== 'exito' && contraCa(e, x.tirada, [id], x.cobertura, x.masCa)[0]?.impacta === false)) continue;
+      const habilidades = reaccionesCriatura(e, id, 'te-atacan').map((y) => y.habilidad).filter((h) => sirveTrasImpactar(e, id, h, x));
+      if (habilidades.length) r.push({ ataqueId: x.id, instanciaId: id, habilidades });
+    }
+  }
+  return r;
 }

@@ -10,7 +10,7 @@ import { avisoReaccion, previa } from './aplicar';
 import { crearTirada, ESTILO_DM } from './dados';
 import { heroe } from './heroePrueba';
 import { contraCa } from './objetivos';
-import { cambioDeGolpe, caraDeReaccion, lemaReaccion, reaccionesCriatura, sirveReaccionCriatura } from './reacciones';
+import { cambioDeGolpe, caraDeReaccion, golpesParaReaccionar, lemaReaccion, reaccionesCriatura, sirveReaccionCriatura } from './reacciones';
 import type { Criatura, EntradaRegistro, Estado } from './tipos';
 
 const todas = ([manual, bestias, conjuradas, companeros] as unknown as { edicion: string; ficha: Criatura }[][]).flat();
@@ -72,9 +72,10 @@ it('Deflect Missile [2024, Stone Giant]: 1d10 + 6 menos, una vez, solo a distanc
 });
 
 it('Limited Foresight [2024, Cyclops Sentry]: desventaja al ataque', () => {
-  const g = golpe('Cyclops Sentry', '2024', 'Limited Foresight');
-  expect([caraDeReaccion(g.h), g.sirve(g.e)]).toEqual([20, true]);
-  const x = g.usar(g.e, 2), t = x.registro!.find((y) => y.id === 'atq') as Extract<EntradaRegistro, { tipo: 'tirada' }>;
+  const g = golpe('Cyclops Sentry', '2024', 'Limited Foresight'), e = { ...g.e, registro: g.e.registro!.filter((y) => y.id !== 'dano') };
+  // Con el daño ya tirado, el ataque se ha dado por bueno
+  expect([caraDeReaccion(g.h), g.sirve(e), g.sirve(g.e)]).toEqual([20, true, false]);
+  const x = g.usar(e, 2), t = x.registro!.find((y) => y.id === 'atq') as Extract<EntradaRegistro, { tipo: 'tirada' }>;
   expect(t.tirada.modo).toBe('desventaja');
   expect(contraCa(x, t.tirada, ['i1'])[0].impacta).toBe(22 >= actorDe(x, 'i1')!.ca!);
 });
@@ -89,4 +90,32 @@ it('las que suman CA cuentan lo que viene después', () => {
 
 it('la del Steel Defender es para los demás, no para él', () => {
   for (const ed of ['2014', '2024']) expect(cambioDeGolpe(golpe('Steel Defender', ed, 'Deflect Attack').h)).toBeNull();
+});
+
+describe('al Máster le sale aunque quien ataca ya haya dicho «Impacta»', () => {
+  const con = (g: ReturnType<typeof golpe>, o: { dano?: boolean; impacta?: boolean; nat?: number } = {}): Estado => ({
+    ...g.e, registro: [
+      ...(o.impacta === undefined ? [] : [{ id: 'imp', fecha: 3, autor: 'Héroe', tipo: 'impacto', respondeA: 'atq', impacta: o.impacta }]),
+      ...g.e.registro!.filter((x) => o.dano || x.id !== 'dano').map((x) => (x.id === 'atq' && x.tipo === 'tirada' ? { ...x, siguiente: { formula: '1d8', motivo: 'x' }, tirada: { ...x.tirada, dados: x.tirada.dados.map((d) => ({ ...d, valor: o.nat ?? d.valor })) } } : x)),
+    ] as EntradaRegistro[],
+  });
+  const salen = (e: Estado) => golpesParaReaccionar(e, 10, 1000).flatMap((x) => x.habilidades.map((h) => h.nombre));
+  it('Uncanny Dodge, hasta que le entra el daño y también en un crítico', () => {
+    const g = golpe('Scout Captain', '2024', 'Uncanny Dodge');
+    for (const o of [{}, { impacta: true }, { impacta: true, dano: true }, { nat: 20 }]) expect(salen(con(g, o))).toEqual(['Uncanny Dodge']);
+    expect(salen(con(g, { impacta: false }))).toEqual([]);
+    expect(salen(con(g, { nat: 1 }))).toEqual([]);
+    // Un jugador propone el daño y espera: aún está a tiempo
+    const e = con(g, { impacta: true, dano: true }), propone = aplicarAccion(e, accion({ tipo: 'proponer-aplicacion', entradaId: 'pr', peticion: { objetivos: [{ id: 'i1', cantidad: 15 }], tipoDano: 'fuerza', respondeA: 'dano' } }, dm));
+    expect(salen(propone)).toEqual(['Uncanny Dodge']);
+    expect(g.pierde(aplicarAccion(g.usar(propone), accion({ tipo: 'aplicar-dano', entradaId: 'pr' } as never, dm)))).toBe(7);
+    expect(salen(g.danar(e, 15))).toEqual([]);
+    expect(golpesParaReaccionar(con(g), 5000, 1000)).toEqual([]);
+  });
+  it('la que sube la CA, solo si así falla y antes de tirar el daño', () => {
+    const ca = 20, g = golpe('Pirate Admiral', '2024', 'Defensive Stance', { total: ca });
+    expect(salen(con(g, { impacta: true }))).toEqual(['Defensive Stance']);
+    expect(salen(con(g, { impacta: true, dano: true }))).toEqual([]);
+    expect(salen(con(g, { nat: 20 }))).toEqual([]);
+  });
 });
