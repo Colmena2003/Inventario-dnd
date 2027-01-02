@@ -35,7 +35,7 @@ test('la hoja se abre desde el mapa y desde la barra, se minimiza y tira', async
   await page.locator('[data-ficha="ficha-1"]').click();
   await page.getByRole('button', { name: `Abrir la hoja de ${pj.nombre}` }).click();
   await hoja.getByRole('tab', { name: 'Tiradas' }).click();
-  await expect(hoja.locator('.hm-hab')).toHaveCount(18);
+  await expect(hoja.locator('.hm-habs:not(.hm-herr) .hm-hab')).toHaveCount(18);
 
   // Quieta: la animación de salida la mueve un momento
   const sitio = async () => {

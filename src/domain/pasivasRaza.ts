@@ -113,7 +113,7 @@ const TABLA: Def[] = [
   { nombre: /^wild intuition$/, mods: () => mas1d4('tratoConAnimales', 'naturaleza') },
   { nombre: /^windwright's intuition$/, mods: () => [...mas1d4('acrobacias'), D4_CON('herramientas de navegante')] },
   // Vedalken: «with the chosen skill or tool, roll a d4». La elegida es la competencia que lleva el propio rasgo
-  { nombre: /^tireless precision$/, mods: ({ h }) => [...mas1d4(...PRECISION.filter((x) => h.modificadores?.some((m) => m.objetivo === 'compHab' && m.texto === x))), D4_CON('la herramienta elegida')] },
+  { nombre: /^tireless precision$/, mods: ({ h }) => [...mas1d4(...PRECISION.filter((x) => h.modificadores?.some((m) => m.objetivo === 'compHab' && m.texto === x))), D4_CON(h.modificadores?.map((m) => m.objetivo === 'nota' && m.texto?.match(/^Competencia con (?!\d)(.+)$/)?.[1]).find(Boolean) || 'la herramienta elegida')] },
   { nombre: /^incisive sense$/, mods: () => [ventaja('pruebas de Investigación y Perspicacia', 'hab:investigacion', 'hab:perspicacia')] },
   { nombre: /^surprise attack$/, mods: () => [{ objetivo: 'danoExtra', texto: '2d6', condicion: 'si aún no ha tenido un turno en este combate' }] },
   { nombre: /^long-limbed$/, mods: () => [nota('En su turno, sus ataques cuerpo a cuerpo llegan 5 pies más lejos')] },
