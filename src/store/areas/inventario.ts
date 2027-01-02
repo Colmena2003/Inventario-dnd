@@ -30,6 +30,7 @@ export interface AreaInventario {
   mover: (objetoId: string, destino: Destino, cantidad?: number, desde?: Propietario) => Validacion;
   /** Carga unas flechas, virotes o balas (o las descarga). Devuelve el motivo si no se puede. */
   cargarMunicion: (objetoId: string, si: boolean) => string | null;
+  recogerMunicion: (personajeId: string, dejar?: true) => string | null;
   sintonizar: (objetoId: string, sustituir?: string) => SinEstado<ResultadoSintonia>;
   /** Pone una infusión de artífice en un objeto, o acaba la que tiene (sin `habilidadId`). Devuelve el motivo si no se puede. */
   infundir: (personajeId: string, objetoId: string, habilidadId?: string, dano?: string) => string | null;
@@ -108,6 +109,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     };
 
     const cargarMunicion = (objetoId: string, si: boolean) => b.hacer({ tipo: 'cargar-municion', objetoId, si });
+    const recogerMunicion = (personajeId: string, dejar?: true) => b.hacer({ tipo: 'recoger-municion', personajeId, ...(dejar ? { dejar } : {}) });
 
     const infundir = (personajeId: string, objetoId: string, habilidadId?: string, dano?: string) => {
       const p = estado.personajes.find((x) => x.id === personajeId), o = estado.objetos.find((x) => x.id === objetoId);
@@ -261,7 +263,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     const cancelarPeticion = (id: string) => { b.hacer({ tipo: 'cancelar-peticion', peticionId: id }, { avisar: true }); };
 
     return {
-      validar, mover, cargarMunicion, sintonizar, infundir, crearDePlano, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
+      validar, mover, cargarMunicion, recogerMunicion, sintonizar, infundir, crearDePlano, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha, pedir, resolverPeticion, cancelarPeticion,
     };
   }, [b, lanzarDados]);

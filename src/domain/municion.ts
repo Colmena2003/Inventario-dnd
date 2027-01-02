@@ -75,9 +75,48 @@ export function conMunicionDe(e: Estado, r: RefAtaque): Estado {
   return { ...e, personajes, objetos: [...e.objetos.filter((o) => o.id !== copia.id), copia] };
 }
 
-/** El disparo gasta una. */
-export function gastarMunicion(e: Estado, r: RefAtaque | undefined): Estado {
-  const o = r?.municion && e.objetos.find((x) => x.id === r.municion!.id);
-  if (!o || o.tipo !== 'municion') return e;
+/** El disparo gasta una. En combate se apunta, para recoger después; la mágica no: «once it hits a target, the ammunition is no longer magical». */
+export function gastarMunicion(e0: Estado, r: RefAtaque | undefined): Estado {
+  const o = r?.municion && e0.objetos.find((x) => x.id === r.municion!.id);
+  if (!o || o.tipo !== 'municion') return e0;
+  const e = e0.encuentro?.activo && o.rareza === 'común' && !o.bonoMagico && !o.danosExtra?.length ? apuntarDisparo(e0, r!.personajeId, o) : e0;
   return { ...e, objetos: o.cantidad > 1 ? e.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: x.cantidad - 1 } : x)) : e.objetos.filter((x) => x.id !== o.id) };
+}
+
+const apuntarDisparo = (e: Estado, personajeId: string, o: Objeto): Estado => ({
+  ...e, personajes: e.personajes.map((p) => {
+    if (p.id !== personajeId) return p;
+    const l = p.disparada ?? [];
+    return { ...p, disparada: l.some((x) => x.objeto.id === o.id) ? l.map((x) => (x.objeto.id === o.id ? { ...x, n: x.n + 1 } : x)) : [...l, { objeto: { ...o, cantidad: 1 }, n: 1 }] };
+  }),
+});
+
+/**
+ * Lo que puede recoger al acabar el combate. [2014] «At the end of the battle, you can recover half your expended ammunition by
+ * taking a minute to search the battlefield»; [2024] igual, redondeando hacia abajo.
+ */
+export const porRecoger = (e: Pick<Estado, 'encuentro' | 'personajes'>, personajeId: string): { objeto: Objeto; n: number; de: number }[] =>
+  (e.encuentro?.activo ? [] : e.personajes.find((p) => p.id === personajeId)?.disparada ?? []).flatMap((x) => (x.n > 1 ? [{ objeto: x.objeto, n: Math.floor(x.n / 2), de: x.n }] : []));
+
+/** La recoge (vuelve a su montón; si ya no le quedaba ninguna, a su mochila y cargada) o la deja. */
+export function recogerMunicion(e: Estado, personajeId: string, dejar = false): Estado {
+  const p = e.personajes.find((x) => x.id === personajeId), l = dejar ? [] : porRecoger(e, personajeId);
+  if (!p?.disparada) return e;
+  const suya = (o: Objeto) => o.propietario.tipo === 'personaje' && o.propietario.id === personajeId;
+  let objetos = e.objetos;
+  const vuelven: string[] = [];
+  for (const { objeto: o, n } of l) {
+    const ya = objetos.find((x) => x.id === o.id), pila = ya && suya(ya) ? ya : undefined;
+    // Si el montón se lo ha dado a otro, las recogidas no se le cuelan: van aparte
+    const id = ya ? `${o.id}-recogida` : o.id;
+    if (!pila && objetos.some((x) => x.id === id)) continue;
+    if (!pila) { const { posicion: _p, dentroDe: _d, ...sin } = o; vuelven.push(id); objetos = [...objetos, { ...sin, id, cantidad: n, propietario: { tipo: 'personaje', id: personajeId } }]; }
+    else objetos = objetos.map((x) => (x.id === o.id ? { ...x, cantidad: x.cantidad + n } : x));
+  }
+  const r: Estado = { ...e, objetos, personajes: e.personajes.map((x) => { if (x.id !== personajeId) return x; const { disparada: _x, ...sin } = x; return sin; }) };
+  // La que se había quedado a cero estaba cargada; si entretanto ha cargado otra de su clase, manda la otra
+  return vuelven.reduce((y, id) => {
+    const o = y.objetos.find((x) => x.id === id)!, q = y.personajes.find((x) => x.id === personajeId)!;
+    return municionCargada(y, q).some((x) => x.id !== id && familiaDe(x.nombre) === familiaDe(o.nombre)) ? y : cargarMunicion(y, id, true);
+  }, r);
 }

@@ -34,7 +34,8 @@ import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
-import { TarjetaDivision, TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, TarjetaReaccion, TarjetaReplica, useSiguePaso } from './SiguePaso';
+import { TarjetaDivision, TarjetaMunicion, TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, TarjetaReaccion, TarjetaReplica, useSiguePaso } from './SiguePaso';
+import { porRecoger } from '../../domain/municion';
 import { fotoTurno, resumenTurno, type Foto, type ParteResumen } from '../../domain/resumenTurno';
 import { enManoActual } from '../../store/enMano';
 import { propsSenalar } from '../../store/senalado';
@@ -589,7 +590,8 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     raiz.current?.querySelectorAll('[data-tecla-d]').forEach((x) => { if (x !== b) x.removeAttribute('data-tecla-d'); });
     b?.setAttribute('data-tecla-d', '');
   });
-  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !sigue.reacciones.length && !sigue.divisiones.length && !sigue.replicas.length && !ganado) return null;
+  const recoger = personajes.filter((id) => porRecoger(estado, id).length);
+  if (!ventana && !recoger.length && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !sigue.reacciones.length && !sigue.divisiones.length && !sigue.replicas.length && !ganado) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -621,6 +623,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
       {sigue.reacciones.map((x) => <TarjetaReaccion key={`${x.ataqueId}:${x.instanciaId}`} x={x} onQuitar={sigue.quitar} />)}
       {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
       {sigue.pasos.map((x) => <TarjetaPaso key={`${x.id}:${x.paso}`} x={x} onQuitar={sigue.quitar} alSalir={x.paso === 'conjuro' && esSeguido(x.id, false)} />)}
+      {recoger.map((id) => <TarjetaMunicion key={`muni-${id}`} personajeId={id} />)}
       {pendientes.map((p) => (
         <TarjetaPendiente key={claveDe(p)} p={p} ocupado={!!ocupado}
           onTirar={(aplicar) => void hacer(claveDe(p), () => {

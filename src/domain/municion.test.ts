@@ -8,7 +8,7 @@ import type { EntradaObjeto } from './compendio';
 import type { Edicion } from './ediciones';
 import { heroe } from './heroePrueba';
 import { hoja } from './hoja';
-import { cargarMunicion, conMunicionDe, valeMunicion } from './municion';
+import { cargarMunicion, conMunicionDe, estaCargada, gastarMunicion, porRecoger, recogerMunicion, valeMunicion } from './municion';
 import { conBase } from './objetosMagicos';
 import type { EntradaRegistro, Estado, Objeto } from './tipos';
 
@@ -71,5 +71,34 @@ describe('Munición cargada', () => {
 
   it.each([['Walloping Ammunition', '2014', { condicion: 'Derribado' }], ['Walloping Ammunition', '2024', { condicion: 'Derribado' }], ['Arrow of Slaying', '2014', { formula: '6d10', etiqueta: 'perforante' }], ['Ammunition of Slaying', '2024', { formula: '6d10', etiqueta: 'fuerza' }], ['Goading Ammunition', '2024', { tipo: 'salvacion' }]] as const)('%s (%s) lleva su efecto al ataque', (n, ed, x) => {
     expect(arco(cargar(mesa(ed, flecha(n, ed)))).efectos).toContainEqual(expect.objectContaining(x));
+  });
+});
+
+describe('recoger lo disparado: «you can recover half your expended ammunition»', () => {
+  const flechas = (ed: Edicion, n: number, mas: Partial<Objeto> = {}) => cargar(mesa(ed, { ...COMUN.find((x) => x.id === DE[ed])!.objeto, nombre: 'Arrows', ...mas }, n));
+  const dispara = (e0: Estado, n: number, activo = true) => {
+    const id = e0.personajes[0].id, e = activo ? { ...e0, encuentro: { activo: true, orden: [] } } as unknown as Estado : e0;
+    return Array.from({ length: n }).reduce<Estado>((x) => gastarMunicion(x, { personajeId: id, objetoId: 'arco', ranura: 'distancia', indice: 0, municion: { id: 'muni', nombre: 'Arrows' } }), e);
+  };
+  const acaba = (e: Estado): Estado => ({ ...e, encuentro: undefined });
+  const quedan = (e: Estado) => e.objetos.find((o) => o.id === 'muni')?.cantidad ?? 0;
+  it.each(ED)('la mitad hacia abajo, al acabar, y una sola vez (%s)', (ed) => {
+    const e = dispara(flechas(ed, 20), 7), id = e.personajes[0].id;
+    expect([quedan(e), porRecoger(e, id)]).toEqual([13, []]);
+    const r = haz(acaba(e), { tipo: 'recoger-municion', personajeId: id });
+    expect([quedan(r), r.personajes[0].disparada, quedan(recogerMunicion(r, id))]).toEqual([16, undefined, 16]);
+    expect(quedan(haz(acaba(e), { tipo: 'recoger-municion', personajeId: id, dejar: true }))).toBe(13);
+  });
+  it('si las gastó todas, vuelven cargadas', () => {
+    const e = acaba(dispara(flechas('2014', 4), 4)), r = recogerMunicion(e, e.personajes[0].id), o = r.objetos.find((x) => x.id === 'muni')!;
+    expect([quedan(e), o.cantidad, estaCargada(r, o)]).toEqual([0, 2, true]);
+  });
+  it('ni las mágicas, ni lo disparado fuera de combate, ni una sola', () => {
+    for (const e of [dispara(flechas('2024', 9, { bonoMagico: 1 }), 4), dispara(flechas('2024', 9), 4, false), dispara(flechas('2024', 9), 1)]) expect(porRecoger(acaba(e), e.personajes[0].id)).toEqual([]);
+  });
+  it('si le ha dado el montón a otro, no se le cuelan', () => {
+    const e = acaba(dispara(flechas('2024', 9), 4)), dado = { ...e, objetos: e.objetos.map((o) => (o.id === 'muni' ? { ...o, propietario: { tipo: 'alijo' as const } } : o)) };
+    const r = recogerMunicion(dado, e.personajes[0].id);
+    expect([quedan(r), r.objetos.find((o) => o.id === 'muni-recogida')]).toMatchObject([5, { cantidad: 2, propietario: { tipo: 'personaje' } }]);
   });
 });
