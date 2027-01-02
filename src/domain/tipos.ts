@@ -169,6 +169,10 @@ export interface EfectoTemporal {
   devolvio?: number;
   /** Se va cuando a quien lo lleva se le acaba este otro efecto: las formas de la Furia salvaje de 2024, con la Furia (automatizacion.ts). */
   mientras?: string;
+  /** Se va cuando a quien lo lleva se le quita esta condición: «While Poisoned, the target can't regain Hit Points» (secuelas.ts). */
+  mientrasCondicion?: string;
+  /** Es una maldición aunque no lo diga su nombre (el Rotting Fist de una momia): la quita Remove Curse (disipar.ts). */
+  maldicion?: true;
   /** Se quita solo cuando quien lo lleva ataca, o cuando ataca o lanza un conjuro (Puntería firme, la invisibilidad de un rasgo). */
   acabaAl?: 'atacar' | 'atacar-o-lanzar';
   /** La salvación que repite quien lo lleva para librarse (turnos.ts); al superarla se va con las condiciones de su lanzamiento. */
