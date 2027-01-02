@@ -82,7 +82,11 @@ function burlarMuerte(x: ContextoRasgo): Parche[] {
   const con = (id: string, texto: string, l: typeof mios): Parche => ({
     ...cura(20 * l.length, `${listaCon(l.map((o) => o.nombre))} ${l.length > 1 ? 'desaparecen' : 'desaparece'} y te quedas con ${20 * l.length} PV`, enPie(x.p)), id, texto, sinAccion: true, objetos: { ids: l.map((o) => o.id), hace: 'acabar' },
   });
-  if (!mios.length) return [{ ...cura(20, 'Deshaces objetos creados con Replicate Magic Item: 20 PV por cada uno'), id: 'deshacer', sinAccion: true, bloqueo: 'No tiene a mano ningún objeto infrecuente o raro creado con Replicate Magic Item' }];
+  // Los que se apuntaron a mano, sin pasar por su plano, no se sabe cuáles son: los quita quien juega
+  if (!mios.length) return [1, 2, 3, 4, 5].map((n) => ({
+    ...cura(20 * n, `Deshaces ${n} ${n > 1 ? 'objetos creados' : 'objeto creado'} con Replicate Magic Item y te quedas con ${20 * n} PV`, enPie(x.p)), id: `deshacer-${n}`, texto: `Deshacer ${n}`, sinAccion: true,
+    pendiente: `se ${n > 1 ? `deshacen ${n} objetos infrecuentes o raros creados` : 'deshace un objeto infrecuente o raro creado'} con Replicate Magic Item: ${n > 1 ? 'quítalos' : 'quítalo'} de la ficha.`,
+  }));
   return [...mios.map((o) => con(`deshacer-${o.id}`, `Deshacer ${o.nombre}`, [o])), ...mios.slice(1).map((_, i) => con(`deshacer-${i + 2}`, `Deshacer ${i + 2}`, mios.slice(0, i + 2)))];
 }
 
@@ -125,7 +129,7 @@ export const REGLAS_SUELTAS: Regla[] = [
     nombre: /^soul of artifice$/, usos: () => null,
     pon: (x) => {
       if (x.ed === '2024') return burlarMuerte(x);
-      const puestas = aMano(x), con = (o?: (typeof puestas)[number]): Parche => ({ ...cura(1, `Acabas ${o ? `la infusión de ${o.nombre}` : 'una de tus infusiones'} y te quedas con 1 PV`, { recurso: 'reaccion', ...(o ? enPie(x.p) : { bloqueo: 'No tiene a mano ninguna infusión puesta' }) }) });
+      const puestas = aMano(x), con = (o?: (typeof puestas)[number]): Parche => ({ ...cura(1, `Acabas ${o ? `la infusión de ${o.nombre}` : 'una de tus infusiones'} y te quedas con 1 PV`, { recurso: 'reaccion', ...enPie(x.p), ...(o ? {} : { pendiente: 'se acaba una de tus infusiones: quítala de la ficha.' }) }) });
       return puestas.length ? puestas.map((o) => ({ ...con(o), id: `acabar-${o.id}`, texto: `Acabar la de ${o.nombre}`, objetos: { ids: [o.id], hace: 'acabar' as const } })) : con();
     },
   },
