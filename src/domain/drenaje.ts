@@ -44,11 +44,11 @@ export const lemaDrenaje = (d: Drenaje): string => {
   return [d.baja ? `Sus PV máximos bajan tanto como ${dano}` : '', d.cura ? `${d.baja ? 'y quien golpea' : 'Quien golpea'} ${d.cura === 'pv' ? 'lo recupera' : 'lo gana en PV temporales'}` : ''].filter(Boolean).join(', ');
 };
 
-/** Lo aplica después del daño. Los PV máximos bajan en los personajes; los de una criatura los cambia el Máster. */
+/** Lo aplica después del daño. A una criatura le baja el máximo su efecto, al acabar la acción (maximoCriatura.ts). */
 export function aplicarDrenaje(e: Estado, aQuien: string, d: DrenajeHecho): Estado {
   if (d.n <= 0) return e;
   let r = e;
-  const p = d.baja ? r.personajes.find((x) => x.id === aQuien) : undefined;
+  const p = d.baja ? [...r.personajes, ...(r.instancias ?? [])].find((x) => x.id === aQuien) : undefined;
   if (p) {
     // Un segundo mordisco se suma al primero: es el mismo efecto, con más
     const ya = (p.efectos ?? []).find((x) => x.nombre === d.nombre)?.modificadores.find((m) => m.objetivo === 'pvMax')?.valor ?? 0;

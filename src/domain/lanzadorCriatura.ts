@@ -12,6 +12,7 @@ import { gastar, gastarAtaque, recetaDeCriatura } from './economia';
 import { cabeEnMultiataque, idConjuro } from './multiataque';
 import { ataqueConjurosCriatura, cdConjurosCriatura, CARS, nivelLanzador } from './fichaCriatura';
 import { hoja } from './hoja';
+import { maximoDeEfectos } from './maximoCriatura';
 import { gastarCoste, motivoNoPuede } from './ataqueCriatura';
 import { aplicarLanzamiento, prepararLanzamiento, type EleccionLanzamiento, type PlanLanzamiento, type ResultadoLanzamiento } from './lanzamiento';
 import { tipoAccion } from './habilidades';
@@ -46,7 +47,7 @@ function sombraBase(c: Criatura, i: Instancia): Personaje {
   return {
     id: i.id, nombre: i.nombre, raza: c.tipo ?? 'Criatura',
     clases: [{ clase: 'Criatura', nivel: nivelLanzador(c) }],
-    pvActual: i.pvActual, pvMax: i.pvMax, ...(i.pvTemporales ? { pvTemporales: i.pvTemporales } : {}),
+    pvActual: i.pvActual, pvMax: i.pvMax - (i.pvMaxEfectos ?? 0), ...(i.pvTemporales ? { pvTemporales: i.pvTemporales } : {}),
     fue: car('fue'), des: car('des'), con: car('con'), int: car('int'), sab: car('sab'), car: car('car'),
     condiciones: i.condiciones, ...(i.detalleCondiciones ? { detalleCondiciones: i.detalleCondiciones } : {}),
     ...(i.agotamiento ? { agotamiento: i.agotamiento } : {}),
@@ -100,8 +101,10 @@ function volcarSombra(r: Estado, instanciaId: string): Estado {
       const n = (h.usosMax ?? 0) - (h.usos ?? h.usosMax ?? 0);
       if (n > 0) usosGastados[h.id] = n; else delete usosGastados[h.id];
     }
+    // Aid sobre sí misma ya ha subido los PV de la sombra: los de la criatura los sube `ajustarMaximos`
+    const subido = Math.max(0, maximoDeEfectos(efectos) - Math.max(0, i.pvMaxEfectos ?? 0));
     return {
-      ...resto, pvActual: Math.min(s.pvActual, i.pvMax), condiciones: s.condiciones,
+      ...resto, pvActual: Math.min(s.pvActual - (s.pvActual > i.pvActual ? Math.min(subido, s.pvActual - i.pvActual) : 0), i.pvMax), condiciones: s.condiciones,
       ...(Object.keys(usosGastados).length ? { usosGastados } : {}),
       ...(s.pvTemporales ? { pvTemporales: s.pvTemporales } : {}),
       ...(s.detalleCondiciones && Object.keys(s.detalleCondiciones).length ? { detalleCondiciones: s.detalleCondiciones } : {}),

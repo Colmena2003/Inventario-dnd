@@ -15,6 +15,7 @@ import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
+import { ajustarMaximos } from './maximoCriatura';
 import { cambiarForma, motivoCambio, sincronizarPolimorfos } from './polimorfar';
 import { cambiarPreferencias, motivoPreferencias, type Preferencias } from './preferencias';
 import { aplicarCanje, cambiarConocidas, cambiarUsosForma, motivoCanje, motivoConocidas, motivoNoForma, pagaConForma, permitirCambioForma, usosQuedan, usosQueGasta, type CanjeForma } from './formasDruida';
@@ -1150,12 +1151,14 @@ function aplicarEntera(e: Estado, a: Accion): Estado {
     return conHoraDe(a.fecha, () => conIdsDe(a.id, () => {
       const hecho = reducir(e, a);
       // Lo que mete, cambia o enseña criaturas pone al día lo que los jugadores ven de sus defensas (fichaCriatura.ts)
-      const despues = hecho !== e && CON_DEFENSAS.has(a.tipo) ? sincronizarDefensas(hecho) : hecho;
-      if (despues === e) return e;
+      const conDefensas = hecho !== e && CON_DEFENSAS.has(a.tipo) ? sincronizarDefensas(hecho) : hecho;
+      if (conDefensas === e) return e;
+      const despues = ajustarMaximos(conDefensas);
       // Quien está en forma salvaje y cae a 0, queda incapacitado o se le acaba la forma, vuelve a la suya antes de
       // que el 0 tenga consecuencias (en 2014 recupera sus PV: formaSalvaje.ts)
       const listo = sincronizarBiblioteca(repararContenedores(acabarLoQueDepende(acabarFuriaConPesada(reaccionarPv(e, sincronizarCirculos(e, sincronizarPolimorfos(e, sincronizarFormas(e, despues, incapacitaForma)), (p) => incapacitaForma(p, '2024')), a.tipo === 'deshacer')))), undefined, loSuyo(e, a.quien.rol));
-      return alCaer(e, ganarRecursos(e, listo, a), a);
+      // Otra vez: al acabar una concentración se va lo que daba el conjuro
+      return alCaer(e, ganarRecursos(e, ajustarMaximos(listo), a), a);
     }));
   } catch (err) {
     if (err instanceof ErrorAccion) throw err;

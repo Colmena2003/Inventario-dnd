@@ -386,6 +386,8 @@ function tirarFormula(i: Instancia, formula: string, motivo: string, generar: (c
   return Number.isFinite(n) ? crearTirada({ quien: QUIEN_DM, nombre: i.nombre, estilo: ESTILO_DM, seleccion: {} as Seleccion, modificador: n, minimo: 0, motivo: motivo.slice(0, 120), ...(i.oculta ? { privada: true } : {}) }, generar) : null;
 }
 
+/** Bajo Ray of Enfeeblement de 2014 (en 2024 resta 1d8, que va en sus modificadores). */
+const debilitada = (i: Pick<Instancia, 'efectos'>) => (i.efectos ?? []).some((ef) => ef.nombre === 'Ray of Enfeeblement' && ef.modificadores.some((m) => m.objetivo === 'nota' && /mitad de da/.test(m.texto ?? '')));
 const parteGolpe = (base: number, n: number, tipo?: string, magico?: boolean, plateada?: boolean) =>
   ({ base, n, ...(tipo ? { tipo } : {}), ...(magico ? { magico: true } : {}), ...(plateada ? { plateada: true } : {}) });
 /**
@@ -596,12 +598,17 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       if (golpe.embiste && embestida?.salvacion && !s) s = salvaEmbestida = { ...embestida.salvacion, alSuperar: 'nada', soloSiImpacta: true, condicion: 'derribado' };
       const partes = [...golpe.partes, ...extrasDano, ...alImpactar.filter((x) => x.formula && !x.cura).map((x) => ({ formula: x.formula!, ...(x.tipo ? { tipo: tipoDano(x.tipo) } : {}) }))];
       let suma = 0, frenado = 0;
-      for (const { t, tipo, normal } of danosContra(id, partes, critico)) {
+      const tirados = danosContra(id, partes, critico);
+      // Ray of Enfeeblement de 2014: «deals only half damage with weapon attacks that use Strength». Del total, hacia abajo
+      const aMedias = (ns: number[]) => (conFuerza && debilitada(i) ? mitadDelTotal(ns) : ns);
+      const totales = aMedias(tirados.map(({ t }) => Math.max(0, total(t)))), sinCrit = aMedias(tirados.map(({ t, normal }) => Math.max(0, normal ?? total(t))));
+      if (conFuerza && debilitada(i)) res(id).cambios.push('Ray of Enfeeblement: la mitad de daño');
+      for (const [k, { tipo, normal }] of tirados.entries()) {
         // Heavy Armor Master quita antes de las resistencias, y una vez por golpe (pasivasDote.ts)
         const quita = reduccionArmadura(e, id, tipo, magico);
-        const n = quita ? Math.min(quita.n - frenado, Math.max(0, total(t))) : 0;
+        const n = quita ? Math.min(quita.n - frenado, totales[k]) : 0;
         if (n > 0) { frenado += n; res(id).cambios.push(`${quita!.origen}: −${n} al daño`); }
-        const base = Math.max(0, total(t) - n), sinCritico = normal === undefined ? undefined : Math.max(0, normal - n);
+        const base = Math.max(0, totales[k] - n), sinCritico = normal === undefined ? undefined : Math.max(0, sinCrit[k] - n);
         const aj = ajustarDano(objetivo, base, tipo, magico, d.plateada);
         det.impacto.push(parteGolpe(base, aj.dano, tipo, magico, d.plateada));
         if (sinCritico !== undefined) (det.normal ??= []).push(parteGolpe(sinCritico, ajustarDano(objetivo, sinCritico, tipo, magico, d.plateada).dano, tipo, magico, d.plateada));
