@@ -246,7 +246,7 @@
 .area-cartel small { font: 600 11px var(--f-datos); letter-spacing: .06em; text-transform: uppercase; color: #8a7a5c; }
 /* Debajo del puesto de quien actúa, que asoma más en pequeño; con el dedo no hay clic derecho ni Esc: se cancela en la tira de lanzar */
 :is(.lienzo, body):has(.mesa-tv.compacta) .area-cartel { top: 118px; width: max-content; max-width: calc(100% - 140px); }
-:is(.lienzo, body):has(.mesa-tv.estrecha .ini-mando) .area-cartel { top: 186px; }
+:is(.lienzo, body):has(.mesa-tv.sin-lado .ini-mando) .area-cartel { top: 186px; }
 @media (hover: none) { .area-cartel small { display: none; } }
 .lz-area { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .lz-area p { margin: 0; }
