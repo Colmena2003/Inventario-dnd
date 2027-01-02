@@ -40,7 +40,7 @@ import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
-import { infusionDe } from './infusiones';
+import { infusionDe, planoDe } from './infusiones';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
 import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
@@ -476,6 +476,8 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // Se pone en un objeto al terminar un descanso largo: tiene su ventana (ui/Infundir.tsx)
   const inf = infusionDe(h);
   if (inf) return { id: 'infundir', objetivos: 'yo', lema: `Al terminar un descanso largo, en ${inf.en} sin magia`, usos: null, sinUso: true };
+  const plano = planoDe(h);
+  if (plano) return { id: 'infundir', objetivos: 'yo', lema: `Al terminar un descanso largo, hace ${plano.objeto}`, usos: null, sinUso: true };
   if (nombre.startsWith('imposicion de manos') || nombre.startsWith('lay on hands')) {
     const n = nivelDe(p, PALADIN);
     return {

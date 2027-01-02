@@ -33,6 +33,8 @@ export interface AreaInventario {
   sintonizar: (objetoId: string, sustituir?: string) => SinEstado<ResultadoSintonia>;
   /** Pone una infusión de artífice en un objeto, o acaba la que tiene (sin `habilidadId`). Devuelve el motivo si no se puede. */
   infundir: (personajeId: string, objetoId: string, habilidadId?: string, dano?: string) => string | null;
+  /** Hace el objeto de un plano del artífice (Replicate Magic Item). */
+  crearDePlano: (personajeId: string, habilidadId: string, objeto: Objeto) => string | null;
   monedas: (cambios: Cambio[], descripcion: string) => SinEstado<ResultadoMonedas>;
   /** Deja monedas de una bolsa en una casilla del mapa, y las coge de ella (cosasMapa.ts). */
   soltarMonedas: (bolsa: Bolsa, m: Monedas, sitio: SitioMapa) => SinEstado<ResultadoMonedas>;
@@ -111,9 +113,17 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
       const p = estado.personajes.find((x) => x.id === personajeId), o = estado.objetos.find((x) => x.id === objetoId);
       if (!p || !o) return 'Ya no está';
       const quien = primerNombre(p.nombre), h = p.habilidades?.find((x) => x.id === habilidadId);
-      const texto = h ? `${quien} infunde ${o.nombre} con ${h.nombre}${dano ? ` (${dano})` : ''}` : `${quien} acaba la infusión de ${o.nombre}`;
+      const texto = h ? `${quien} infunde ${o.nombre} con ${h.nombre}${dano ? ` (${dano})` : ''}` : `${quien} ${o.infusion?.creado ? 'deshace' : 'acaba la infusión de'} ${o.nombre}`;
       const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto, icono: 'efecto' });
       return b.hacer({ tipo: 'infundir', personajeId, objetoId, ...(habilidadId ? { habilidadId } : {}), ...(dano ? { dano } : {}), entrada }) || null;
+    };
+
+    const crearDePlano = (personajeId: string, habilidadId: string, objeto: Objeto) => {
+      const p = estado.personajes.find((x) => x.id === personajeId);
+      if (!p) return 'Ya no está';
+      const quien = primerNombre(p.nombre), crea = { ...objeto, id: nuevoId('o') };
+      const entrada = crearEntrada({ autor: quien, quien: p.id, tipo: 'accion', texto: `${quien} crea ${crea.nombre}`, icono: 'efecto' });
+      return b.hacer({ tipo: 'infundir', personajeId, objetoId: crea.id, habilidadId, crea, entrada }) || null;
     };
 
     const sintonizar = (objetoId: string, sustituir?: string) => {
@@ -251,7 +261,7 @@ export function useInventario(b: Base, lanzarDados: (t: Tirada) => void): AreaIn
     const cancelarPeticion = (id: string) => { b.hacer({ tipo: 'cancelar-peticion', peticionId: id }, { avisar: true }); };
 
     return {
-      validar, mover, cargarMunicion, sintonizar, infundir, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
+      validar, mover, cargarMunicion, sintonizar, infundir, crearDePlano, monedas, soltarMonedas, cogerMonedas, guardarObjeto, eliminarObjeto, vaciarBolsa, privada, ocultar, visibilidad, usar, comer, cambiarSaciedad, cantidad, ordenar,
       recuperarFicha: recuperar, olvidarFicha: olvidar, cambiarImagenFicha, pedir, resolverPeticion, cancelarPeticion,
     };
   }, [b, lanzarDados]);

@@ -1152,8 +1152,8 @@ export interface Objeto {
   posicion?: number;
   /** Es una bolsa: guarda otros objetos. */
   contenedor?: DatosContenedor;
-  /** Lo que le ha puesto un artífice de 2014 (infusiones.ts): qué, quién, cuándo y cómo era antes, para deshacerlo. */
-  infusion?: { nombre: string; de: string; fecha: number; dano?: string; antes: { campos: Partial<Objeto>; quitar?: (keyof Objeto)[] } };
+  /** Lo que le ha puesto un artífice (infusiones.ts): qué, quién, cuándo y cómo era antes, para deshacerlo. `creado`: lo ha hecho entero y al acabar desaparece. */
+  infusion?: { nombre: string; de: string; fecha: number; dano?: string; creado?: true; antes: { campos: Partial<Objeto>; quitar?: (keyof Objeto)[] } };
   /** Conjuros que enseña o que suma a la lista de quien lo lleva, mientras haga efecto (conjurosObjeto.ts). */
   conjuros?: ConjuroDeObjeto[];
   /** Espacios de conjuro de más que da mientras hace efecto, por nivel (índice 0 = nivel 1). */

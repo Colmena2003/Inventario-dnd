@@ -1,11 +1,16 @@
-// [5e] Las infusiones del artífice (TCE): «Whenever you finish a long rest, you can touch a nonmagical object and imbue it with
+// [5e] Las infusiones del artífice de 2014 (TCE): «Whenever you finish a long rest, you can touch a nonmagical object and imbue it with
 // one of your artificer infusions, turning it into a magic item». Aquí está qué objeto admite cada una, qué le pone y lo que se
 // deshace al acabar: el objeto guarda cómo era (`infusion.antes`). Cada infusión, en un solo objeto; si se pasa del máximo de
-// su nivel, acaba la más antigua. Homunculus Servant trae su compañero (companeros.ts) y Replicate Magic Item, un objeto entero
-// (planesArtifice.ts): no van aquí. Puro.
+// su nivel, acaba la más antigua. Homunculus Servant trae su compañero (companeros.ts): no va aquí.
+//
+// Replicate Magic Item (2014 y 2024) hace el objeto entero: cada plano de la ficha (planesArtifice.ts) crea el suyo, cuenta en el
+// mismo máximo («If you try to exceed your maximum number of magic items for this feature, the oldest item vanishes») y al
+// acabar desaparece. Puro.
 
 import { hoja } from './hoja';
-import { cambiosObjeto, conCambiosObjeto, juntarConSuPila } from './objetos';
+import { repararContenedores } from './contenedores';
+import type { Edicion } from './ediciones';
+import { cambiosObjeto, conCambiosObjeto, crearObjeto, juntarConSuPila } from './objetos';
 import { maxSintonizados } from './pasivasNivel';
 import { clasesDeRegla, nuevoId, sintonizadosDe } from './reglas';
 import { norm, sinAcentos } from './texto';
@@ -99,8 +104,14 @@ const deNombre = (n: string) => norm(n).replace(/^(?:infusion|infusiones): /, ''
 export const infusionDe = (h: Pick<HabilidadPj, 'nombre' | 'compendioId'>): Infusion | null =>
   (h.compendioId?.startsWith('opcion:') && h.compendioId.endsWith('-tce') ? TABLA[deNombre(h.nombre)] ?? null : null);
 
+/** El objeto que hace ese plano (2024) o esa réplica (2014) de la ficha; null si no es uno. Los escribe planesArtifice.ts. */
+export function planoDe(h: Pick<HabilidadPj, 'descripcion'>): { objeto: string; edicion: Edicion } | null {
+  const m = /^(?:Infusión|(Plano) de objeto mágico) \(Replicate Magic Item\)\. Sabes (?:replicar|crear) (.+?): al terminar/.exec(h.descripcion ?? '');
+  return m && { objeto: m[2], edicion: m[1] ? '2024' : '2014' };
+}
+
 const nivelArtifice = (p: Personaje) => clasesDeRegla(p).reduce((n, c) => (/^(?:artifice|artificer)$/.test(norm(c.clase)) ? n + c.nivel : n), 0);
-/** [5e] Columna «Infused Items» de la tabla del artífice. */
+/** [5e] Columna «Infused Items» de la tabla del artífice de 2014; en 2024, «Magic Items», con los mismos números. */
 export function maxInfundidos(p: Personaje): number {
   const n = nivelArtifice(p);
   return n >= 18 ? 6 : n >= 14 ? 5 : n >= 10 ? 4 : n >= 6 ? 3 : n >= 2 ? 2 : 0;
@@ -135,9 +146,19 @@ export function motivoInfundir(e: Estado, p: Personaje, h: HabilidadPj | undefin
   if (!maxInfundidos(p)) return 'Las infusiones empiezan en el nivel 2 de artífice';
   if (!objetosParaInfundir(e, p, h).some((o) => o.id === objetoId)) return `Tiene que ser ${inf.en} sin magia, tuyo o del alijo`;
   if (inf.eligeDano && !(DANOS_INFUSION as readonly string[]).includes(dano ?? '')) return 'Elige el tipo de daño';
+  return motivoAcabar(e, p, h, esDm);
+}
+
+function motivoAcabar(e: Estado, p: Personaje, h: HabilidadPj, esDm: boolean): string | null {
   const ajeno = !esDm && acabanAlInfundir(e, p, h).find((o) => o.propietario.tipo === 'personaje' && o.propietario.id !== p.id);
-  if (ajeno) return `Acabaría la infusión de ${ajeno.nombre}, que lleva ${e.personajes.find((x) => x.id === (ajeno.propietario as { id: string }).id)?.nombre ?? 'otro'}: que te lo devuelva antes`;
-  return null;
+  return ajeno ? `Acabaría ${ajeno.nombre}, que lleva ${e.personajes.find((x) => x.id === (ajeno.propietario as { id: string }).id)?.nombre ?? 'otro'}: que te lo devuelva antes` : null;
+}
+
+/** Lo mismo para hacer el objeto de un plano. */
+export function motivoCrear(e: Estado, p: Personaje, h: HabilidadPj | undefined, esDm: boolean): string | null {
+  if (!h || !planoDe(h)) return 'Ese plano ya no está en la ficha';
+  if (!maxInfundidos(p)) return 'Se hacen desde el nivel 2 de artífice';
+  return motivoAcabar(e, p, h, esDm);
 }
 
 const datosDe = (e: Estado, p: Personaje, dano = ''): Datos => {
@@ -168,7 +189,9 @@ export function sinInfusion(o: Objeto): Objeto {
   return r;
 }
 
-const acabar = (e: Estado, ids: readonly string[]): Estado => (ids.length ? { ...e, objetos: e.objetos.map((o) => (ids.includes(o.id) ? sinInfusion(o) : o)) } : e);
+/** Lo infundido vuelve a como era y lo creado desaparece: «its contents harmlessly appear in and around its space». */
+const acabar = (e: Estado, ids: readonly string[]): Estado => (ids.length
+  ? repararContenedores({ ...e, objetos: e.objetos.flatMap((o) => (!ids.includes(o.id) ? [o] : o.infusion?.creado ? [] : [sinInfusion(o)])) }) : e);
 /** El que se apartó de una pila para infundirlo vuelve con los suyos. */
 const apilar = (e: Estado, ids: readonly string[]): Estado => ids.reduce((x, id) => (x.objetos.some((o) => o.id === id) ? juntarConSuPila(x, id) : x), e);
 export const quitarInfusion = (e: Estado, objetoId: string): Estado => apilar(acabar(e, [objetoId]), [objetoId]);
@@ -187,6 +210,15 @@ export function infundir(e: Estado, p: Personaje, h: HabilidadPj, objetoId: stri
   return apilar({ ...r, objetos: suya === o ? r.objetos.map((x) => (x.id === o.id ? n : x)) : [...r.objetos.map((x) => (x.id === o.id ? { ...x, cantidad: x.cantidad - 1 } : x)), n] }, acaban);
 }
 
+/** Hace el objeto de un plano (`o`, del compendio y con su id) y acaba los que tocan. Si pide sintonía y le queda hueco, la coge ya. */
+export function crearDePlano(e: Estado, p: Personaje, h: HabilidadPj, o: Objeto, fecha: number, actor: string): Estado {
+  if (e.objetos.some((x) => x.id === o.id)) return e; // ya creado (la acción repetida)
+  const acaban = acabanAlInfundir(e, p, h).map((x) => x.id);
+  const r = crearObjeto(acabar(e, acaban), { ...o, propietario: { tipo: 'personaje', id: p.id }, infusion: { nombre: h.nombre, de: p.id, fecha, creado: true, antes: { campos: {} } } }, actor, o.id);
+  const ya = o.requiereSintonizacion && sintonizadosDe(r, p.id).length < maxSintonizados(r, p.id);
+  return apilar(ya ? { ...r, objetos: r.objetos.map((x) => (x.id === o.id ? { ...x, sintonizado: true } : x)) } : r, acaban);
+}
+
 /**
  * Al cambiar la ficha: acaban las que ya no conoce («The infusion also vanishes if you give up your knowledge of the infusion»)
  * y las demás suben con su nivel (+2 desde el 10). Solo las de lo que lleva él o el alijo: lo de otro no es suyo para tocarlo.
@@ -195,13 +227,13 @@ export function infusionesAlDia(e: Estado, pjId: string): Estado {
   const p = e.personajes.find((x) => x.id === pjId);
   const suyas = infundidosDe(e, pjId).filter((o) => o.propietario.tipo === 'alijo' || (o.propietario.tipo === 'personaje' && o.propietario.id === pjId));
   if (!p || !suyas.length) return e;
-  const d = datosDe(e, p);
+  const suya = (o: Objeto) => p.habilidades?.find((x) => x.nombre === o.infusion!.nombre && (o.infusion!.creado ? planoDe(x) : infusionDe(x)));
+  const d = datosDe(e, p), r = acabar(e, suyas.filter((o) => !suya(o)).map((o) => o.id));
   return {
-    ...e,
-    objetos: e.objetos.map((o) => {
-      if (!suyas.includes(o)) return o;
-      const h = p.habilidades?.find((x) => x.nombre === o.infusion!.nombre && infusionDe(x));
-      if (!h) return sinInfusion(o);
+    ...r,
+    objetos: r.objetos.map((o) => {
+      const h = suyas.includes(o) && !o.infusion!.creado && suya(o);
+      if (!h) return o;
       const pone = infusionDe(h)!.pone({ ...d, dano: o.infusion!.dano ?? '' }, sinInfusion(o));
       // Solo la mejora con el nivel: lo demás puede llevar cargas gastadas o retoques a mano
       if (pone.bonoMagico && o.bonoMagico && pone.bonoMagico > o.bonoMagico) return { ...o, bonoMagico: pone.bonoMagico };
