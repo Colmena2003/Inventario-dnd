@@ -13,7 +13,7 @@ import { fichasDe } from './fichas';
 import { conjurosQueInvocan, FICHAS_DE_CONJURO, invocaDe, opcionesInvocacion, tareasInvocacion, traeCriaturas } from './invocaciones';
 import { alcanceDe } from './alcances';
 import { hoja } from './hoja';
-import { aplicarLanzamiento, bonosDeHoja, contraConjuro, prepararLanzamiento } from './lanzamiento';
+import { aplicarLanzamiento, bonosDeHoja, contraConjuro, prepararLanzamiento, vistaLanzamiento } from './lanzamiento';
 import { hostiles } from './movimiento';
 import type { Estado, Personaje } from './tipos';
 import { terminarConcentracion } from './uso';
@@ -58,6 +58,15 @@ function vigia(e: Estado, fecha = 1000): Estado {
   }
   throw new Error('no acaba');
 }
+
+it('su ataque dice el bono con el que tira, no +0', () => {
+  for (const [ed, n, c] of [['2024', 'Summon Beast', 'Bestial Spirit (Land)'], ['2014', 'Conjure Animals', 'Wolf']] as const) {
+    const e = vigia(lanzar(ed, n, c, 3)), p = e.personajes[0], h = accionesActivas(p).find((x) => x.tiradas?.some((t) => t.tipo === 'ataque'))!;
+    const bono = h.tiradas!.find((t) => t.tipo === 'ataque')!.formula.replace('1d20', '');
+    expect(bono).not.toBe('');
+    expect(vistaLanzamiento(e, p, h, 0).lineas[0]).toContain(bono);
+  }
+});
 
 describe('qué trae cada conjuro', () => {
   it('todos están en el compendio y tienen alguna criatura que elegir', () => {
