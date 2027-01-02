@@ -1,0 +1,18 @@
+/* Infundir un objeto (ui/Infundir.tsx) */
+.panel.inf { width: 640px; }
+.inf-cuerpo { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow-y: auto; }
+.inf-objetos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.inf-obj, .inf-puestas li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid var(--borde-suave); background: rgba(0, 0, 0, .2); color: var(--texto); text-align: left; }
+.inf-obj { cursor: pointer; }
+.inf-obj:hover { border-color: var(--laton); }
+.inf-obj:focus-visible { outline: 2px solid var(--laton); outline-offset: 2px; }
+.inf-obj.on { border-color: var(--oro); background: rgba(224, 186, 98, .12); }
+.inf-img { flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--oro); }
+.inf-img img { width: 100%; height: 100%; object-fit: contain; }
+.inf-obj > span:last-child, .inf-puestas li > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.inf b { overflow-wrap: anywhere; font: 600 16px/1.2 var(--f-datos); }
+.inf-obj small, .inf-puestas small { font: 14px var(--f-datos); color: var(--texto-2); }
+.inf-puestas { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.inf-aviso { margin: 0; font: 15px var(--f-datos); color: var(--oro); }
+@media (max-width: 700px) { .panel.inf { width: calc(100% - 24px); } .inf-objetos { grid-template-columns: 1fr; } }
+.inf-puestas .btn { height: 32px; padding: 0 12px; font-size: 14px; }

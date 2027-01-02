@@ -9,6 +9,7 @@
 // las reglas del dominio, que no cambian. Si la acción ya no vale, lanza un ErrorAccion con el motivo.
 
 import type { PagoDote } from './pagosDote';
+import { infundir, infusionesAlDia, motivoInfundir, quitarInfusion } from './infusiones';
 import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
@@ -119,6 +120,8 @@ export type CuerpoAccion =
   | { tipo: 'luz-mano'; personajeId: string; objetoId: string; modo: ModoLuz; entrada?: EntradaRegistro; sinGasto?: true }
   | { tipo: 'crear-objeto'; objeto: Objeto }
   /** `campos` y `quitar`: solo lo que se ha tocado (objetos.ts, cambiosObjeto); sin ellos, `objeto` entero (las de antes). */
+  /** Una infusión del artífice de 2014 (infusiones.ts) en un objeto; sin `habilidadId`, acaba la que tiene. */
+  | { tipo: 'infundir'; personajeId: string; objetoId: string; habilidadId?: string; dano?: string; entrada?: EntradaRegistro }
   | { tipo: 'editar-objeto'; objeto: Objeto; campos?: Partial<Objeto>; quitar?: (keyof Objeto)[] }
   | { tipo: 'eliminar-objeto'; objetoId: string; contenido?: QueHacerContenido }
   | { tipo: 'vaciar-bolsa'; bolsaId: string }
@@ -399,6 +402,12 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     }
     case 'sintonizar': case 'cargar-municion': case 'cantidad': case 'eliminar-objeto':
       return obj(a.objetoId);
+    case 'infundir': {
+      const m = pj(a.personajeId) ?? obj(a.objetoId);
+      const p = e.personajes.find((x) => x.id === a.personajeId);
+      if (m || !a.habilidadId) return m;
+      return p ? motivoInfundir(e, p, p.habilidades?.find((h) => h.id === a.habilidadId), a.objetoId, esDm(rol), a.dano) : 'Ese personaje ya no está';
+    }
     case 'luz-mano': {
       const m = pj(a.personajeId) ?? obj(a.objetoId);
       return m ?? motivoLuz(e, a.personajeId, a.objetoId, a.modo);
@@ -651,6 +660,12 @@ function reducir(e: Estado, a: Accion): Estado {
       return cargarMunicion(e, a.objetoId, a.si);
     }
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
+    case 'infundir': {
+      const p = personaje(e, a.personajeId), h = p?.habilidades?.find((x) => x.id === a.habilidadId);
+      if (a.habilidadId && (!p || !h)) throw new ErrorAccion('Esa infusión ya no está en la ficha');
+      const x = p && h ? infundir(e, p, h, a.objetoId, a.fecha, a.dano) : quitarInfusion(e, a.objetoId);
+      return a.entrada ? anotar(x, a.entrada) : x;
+    }
     case 'luz-mano': {
       const x = aplicarLuz(e, a.personajeId, a.objetoId, a.modo, actor);
       // [5e] Encenderla (también al ponerla) gasta la acción (2014) o la adicional (2024) en combate; apagarla, nada
@@ -758,7 +773,7 @@ function reducir(e: Estado, a: Accion): Estado {
         const nuevo = conCampos(p, a.campos);
         const motivo = validarPersonaje(e, nuevo);
         if (motivo) throw new ErrorAccion(motivo);
-        r = guardarPersonaje(e, nuevo, false);
+        r = infusionesAlDia(guardarPersonaje(e, nuevo, false), p.id);
         // Al subir de nivel, las reservas que dependen de él (Imposición de manos…) se ponen al día
         if (a.ajustarUsos) r = ajustarUsosPorNivel(r, p.id);
       }

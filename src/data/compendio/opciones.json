@@ -139,7 +139,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +5 pies de velocidad y guanteletes de 1d8 de fuerza arrojadizos (20/60 pies)"
+    "texto": "En el objeto infundido: +5 pies de velocidad y guanteletes de 1d8 de fuerza arrojadizos (20/60 pies)"
    }
   ]
  },
@@ -190,7 +190,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): 6 cargas: suma INT a una prueba o salvación de FUE, o evita quedar derribado como reacción"
+    "texto": "En el objeto infundido: 6 cargas: suma INT a una prueba o salvación de FUE, o evita quedar derribado como reacción"
    }
   ]
  },
@@ -705,7 +705,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): acción adicional: se teletransporta hasta 15 pies a un espacio que haya ocupado este turno y pueda ver"
+    "texto": "En el objeto infundido: acción adicional: se teletransporta hasta 15 pies a un espacio que haya ocupado este turno y pueda ver"
    }
   ]
  },
@@ -1684,7 +1684,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a los ataques de conjuro (+2 a nivel 10 de artífice) e ignora la cobertura media"
+    "texto": "En el objeto infundido: +1 a los ataques de conjuro (+2 a nivel 10 de artífice) e ignora la cobertura media"
    }
   ]
  },
@@ -1709,7 +1709,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a la CA con esa armadura o escudo (+2 a nivel 10 de artífice)"
+    "texto": "En el objeto infundido: +1 a la CA con esa armadura o escudo (+2 a nivel 10 de artífice)"
    }
   ]
  },
@@ -1734,7 +1734,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño con esa arma (+2 a nivel 10 de artífice)"
+    "texto": "En el objeto infundido: +1 al ataque y al daño con esa arma (+2 a nivel 10 de artífice)"
    }
   ]
  },
@@ -2660,7 +2660,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): ventaja en la iniciativa; no puede ser sorprendido salvo incapacitado"
+    "texto": "En el objeto infundido: ventaja en la iniciativa; no puede ser sorprendido salvo incapacitado"
    }
   ]
  },
@@ -2720,7 +2720,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): crea un homúnculo servidor con su propio bloque de estadísticas"
+    "texto": "En el objeto infundido: crea un homúnculo servidor con su propio bloque de estadísticas"
    }
   ]
  },
@@ -3260,7 +3260,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): 4 cargas: como reacción, convierte en éxito una salvación de concentración fallida"
+    "texto": "En el objeto infundido: 4 cargas: como reacción, convierte en éxito una salvación de concentración fallida"
    }
   ]
  },
@@ -4056,7 +4056,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño; da luz; 4 cargas para cegar como reacción a quien le impacte (salvación de CON)"
+    "texto": "En el objeto infundido: +1 al ataque y al daño; da luz; 4 cargas para cegar como reacción a quien le impacte (salvación de CON)"
    }
   ]
  },
@@ -4169,7 +4169,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño a distancia, ignora «recarga» y crea su munición"
+    "texto": "En el objeto infundido: +1 al ataque y al daño a distancia, ignora «recarga» y crea su munición"
    }
   ]
  },
@@ -4301,7 +4301,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 a la CA; 4 cargas para empujar 15 pies como reacción a quien le impacte cuerpo a cuerpo"
+    "texto": "En el objeto infundido: +1 a la CA; 4 cargas para empujar 15 pies como reacción a quien le impacte cuerpo a cuerpo"
    }
   ]
  },
@@ -4326,7 +4326,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): resistencia a un tipo de daño elegido al infundirla"
+    "texto": "En el objeto infundido: resistencia a un tipo de daño elegido al infundirla"
    }
   ]
  },
@@ -4351,7 +4351,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): +1 al ataque y al daño, y vuelve a la mano al lanzarla"
+    "texto": "En el objeto infundido: +1 al ataque y al daño, y vuelve a la mano al lanzarla"
    }
   ]
  },
@@ -4760,7 +4760,7 @@
   "modificadores": [
    {
     "objetivo": "nota",
-    "texto": "En el objeto infundido (ponlo en el editor del objeto): una vez al día, como acción, recupera un espacio de conjuro de nivel 3 o menos"
+    "texto": "En el objeto infundido: una vez al día, como acción, recupera un espacio de conjuro de nivel 3 o menos"
    }
   ]
  },

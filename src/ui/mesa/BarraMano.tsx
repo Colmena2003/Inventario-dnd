@@ -344,7 +344,7 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
   const deForma = useMemo(() => (p.forma ? habilidadesDeForma(p.forma.ficha) : []), [p.forma]);
   // Polimorfado no tiene ni sus rasgos ni sus objetos (transformaciones.ts)
   const ajeno = sinRasgosPropios(p);
-  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? accionesActivas(p) : [...accionesActivas(p), ...deObjetos], ajeno ? [] : estado.objetos, p.id, (x) => !!recetaDe(estado, p, x), h.edicion), [h.edicion, p, estado, ajeno, habsObjetos, deForma, deObjetos]);
+  const cont = useMemo(() => contenidoBarra([...(ajeno ? [] : [...(p.habilidades ?? []), ...habsObjetos]), ...deForma], ajeno ? accionesActivas(p) : [...accionesActivas(p), ...deObjetos], ajeno ? [] : estado.objetos, p.id, (x) => { const r = recetaDe(estado, p, x); return !!r && r.id !== 'infundir'; }, h.edicion), [h.edicion, p, estado, ajeno, habsObjetos, deForma, deObjetos]);
   const vista = useVistaObjeto();
   const { niveles, pacto } = espaciosDe(p, extra, h.edicion);
   const [lanzando, setLanzando] = useState<HabilidadPj | null>(null);

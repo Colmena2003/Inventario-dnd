@@ -40,6 +40,7 @@ import { reglasMesaDe } from './reglasMesa';
 import { cambiarEdicion, edicionPj, type Edicion } from './ediciones';
 import { mecanicaDe, tiradasDe, prepararTiradaHab, type BonosConjuro } from './habilidades';
 import { hoja, type Hoja } from './hoja';
+import { infusionDe } from './infusiones';
 import { dadosGolpeDe, gastarDadoGolpe } from './descanso';
 import type { IdCompanero } from './companeros';
 import { darAtaques, enTurnoDeCombate, hacerComunes, moverse, pagarOrdenes, turnoDeMas, type ComunDeRasgo } from './economia';
@@ -66,7 +67,7 @@ import { conTurno } from './turnos';
 import { sinRasgosPropios } from './transformaciones';
 import type { GolpeObjetivo, ObjetivoMod, ResultadoObjetivo, SalvacionTirada } from './tipos';
 
-export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje' | 'circulo' | 'texto' | 'reserva';
+export type IdReceta = 'caparazon' | 'imposicion' | 'segundo-aliento' | 'oleada' | 'furia' | 'curacion' | 'castigo' | 'inspiracion' | 'canalizar' | 'furtivo' | 'ki' | 'hechiceria' | 'superioridad' | 'disparo-arcano' | 'revelacion' | 'temerario' | 'forma-salvaje' | 'circulo' | 'texto' | 'reserva' | 'infundir';
 
 /** Sobre quién: un aliado (o sí mismo), solo sobre sí, otro que no sea él, o un enemigo (lo aplica la mesa). */
 export type AlcanceRasgo = 'aliado' | 'yo' | 'otro' | 'enemigo';
@@ -472,6 +473,9 @@ export function recetaDe(e: Estado, p: Personaje, h: HabilidadPj): RecetaRasgo |
   // Los rasgos de clase son del personaje: cuentan con su edición (si no la trae, la de la campaña)
   const ed = edicionPj(e, p);
   const nombre = norm(h.nombre);
+  // Se pone en un objeto al terminar un descanso largo: tiene su ventana (ui/Infundir.tsx)
+  const inf = infusionDe(h);
+  if (inf) return { id: 'infundir', objetivos: 'yo', lema: `Al terminar un descanso largo, en ${inf.en} sin magia`, usos: null, sinUso: true };
   if (nombre.startsWith('imposicion de manos') || nombre.startsWith('lay on hands')) {
     const n = nivelDe(p, PALADIN);
     return {
