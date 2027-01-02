@@ -26,7 +26,9 @@
 .lienzo.compacto .tc { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; height: auto; padding: 14px 14px 12px; gap: 10px; }
 .lienzo.compacto .tc-cab { flex-wrap: wrap; gap: 8px 12px; }
 .lienzo.compacto .tc-cab h2 { font-size: 22px; }
-.lienzo.compacto .tc-cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+.lienzo.compacto .tc-cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.8fr) minmax(0, 1fr); gap: 10px; }
+/* En un móvil el relleno lateral de la casilla se comía el «10» */
+.lienzo.compacto .tc-cars input { padding-inline: 0; }
 .lienzo.compacto .tc-recursos, .lienzo.compacto .tc-conjuros, .lienzo.compacto .tc-tabla.dos { grid-template-columns: 1fr; }
 
 /* ── El editor ── */

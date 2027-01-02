@@ -97,6 +97,12 @@ for (const [nombre, width, height] of [['tableta', 1180, 820], ['tableta en vert
     await page.getByRole('button', { name: /Trol del puente/ }).click();
     const criatura = page.locator('.dialogo.cr');
     for (const s of ['.cr-ficha-cab h2', '.cr-combate', '.cr-encuentros']) await seVeEntera(criatura.locator(s));
+    // Los avisos llevaban el ancho de escritorio: en el móvil caían fuera de la pantalla y no se leía ninguno
+    await criatura.getByRole('button', { name: 'Encuentro' }).click();
+    await page.keyboard.press('Escape');
+    const aviso = await page.locator('.avisos-flot .aviso').evaluate((el) => { const r = el.getBoundingClientRect(); return { izq: r.left, dcha: innerWidth - r.right, ancho: r.width }; });
+    expect(aviso.ancho).toBeGreaterThan(0);
+    expect(Math.min(aviso.izq, aviso.dcha), 'el aviso dentro de la pantalla').toBeGreaterThanOrEqual(0);
     await page.reload();
 
     // Las herramientas de la campaña: ninguna carta cortada por la derecha

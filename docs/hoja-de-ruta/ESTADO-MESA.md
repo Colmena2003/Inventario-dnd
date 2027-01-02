@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 133 del repaso general: los avisos en compacto.** `.avisos-flot.abajo` tenía el ancho de escritorio (1180 px desde
+  la izquierda): a 390 px caía entero fuera de la pantalla y a 820 se cortaba. Ahora, en `.lienzo.compacto`, va centrado en el mapa y en
+  las líneas que pida (`monedas.css`). Jugado un turno con el dedo (apuntar, mover, mantener pulsado) a 820 y 390 sin más fallos.
+  Medidos también el taller de criaturas, las categorías de cofre, los encuentros y la hoja.
 - **2027-01-03 · Ronda 132 del repaso general: las pantallas del Máster en tableta y móvil.** `.dialogo.cr` (criatura y PNJ) tenía la
   imagen a 640 px fijos: ahora 36 % en compacto y miniatura arriba en vertical. Compendio de criaturas: la lista se queda con el hueco
   mientras no hay ninguna elegida; cofres, `fit-content(40%)`; bestiario, `auto-fill`. `.lienzo` lleva `overflow: clip`: con `hidden`
