@@ -7,12 +7,12 @@ import { useRef, useState } from 'react';
 import { objetosDeFicha } from '../domain/biblioteca';
 import { nombreReservado, puedeVerOculto } from '../domain/contenedores';
 import { estaCargada } from '../domain/municion';
-import { CLASE_RAREZA, nombreDe, pesoContenidoCargaKg, personajeDelJugador, primerNombre } from '../domain/reglas';
+import { CLASE_RAREZA, destruido, nombreDe, pesoContenidoCargaKg, personajeDelJugador, primerNombre } from '../domain/reglas';
 import { motivoCrearDeLaNada } from '../domain/roles';
 import { usable } from '../domain/uso';
 import type { FichaObjeto, HabilidadObjeto, Objeto, Propietario } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
-import { avisarUso } from './avisos';
+import { avisarUso, useAvisar } from './avisos';
 import { useEscape, useSintonia } from './Dialogos';
 import { AlDiaObjeto } from './AlDiaObjeto';
 import { useBolsas } from './bolsasCtx';
@@ -134,6 +134,7 @@ type Pestana = 'todo' | SeccionObjeto;
 /** Cabecera, pestañas y secciones; las habilidades, editables si es tuyo. */
 function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
   const { estado, guardarObjeto, sinPermiso } = useCofre();
+  const avisar = useAvisar();
   const ctx = contextoObjeto(estado, datos, objeto);
   const [pestana, setPestana] = useState<Pestana>('todo');
   const cuerpo = useRef<HTMLDivElement>(null);
@@ -155,6 +156,17 @@ function Datos({ datos, objeto }: { datos: Partial<Objeto>; objeto?: Objeto }) {
     <>
       <CabeceraObjeto datos={datos} objeto={objeto} dueno={ctx.dueno} sinIcono idTitulo="vo-t" />
       {datos.acceso && <p className="vo-acceso">{textoAcceso(datos)}</p>}
+      {datos.corrosion && (
+        <p className="vo-acceso vo-corroido">
+          <span>{destruido(datos as Objeto) ? 'Destruida por la corrosión: ya no se puede equipar.' : 'En 2024 la corrosión se quita con Mending; en 2014 es permanente.'}</span>
+          {editable && objeto && (
+            <button type="button" className="hab-mini" title="La deja como nueva"
+              onClick={() => { const { corrosion: _c, ...sana } = objeto; const m = guardarObjeto(sana, false, objeto); avisar(m ?? `${objeto.nombre}: sin corrosión`, !!m); }}>
+              Quitar la corrosión
+            </button>
+          )}
+        </p>
+      )}
       {pestanas.length > 0 && (
         <nav className="vo-pestanas" role="tablist" aria-label="Secciones del objeto">
           {pestanas.map((p) => (

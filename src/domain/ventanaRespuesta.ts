@@ -10,6 +10,7 @@
 // Lo que se guarda en la tarjeta (`TarjetaLanzamiento.espera`) son los números ya tirados de cada objetivo, separados
 // en lo que solo pasa si impacta y lo demás, para que cada respuesta los rehaga sin volver a tirar. Todo es puro.
 
+import type { CorrosionHecha } from './corrosion';
 import type { Drenaje } from './drenaje';
 import { actorDe, ajustarDano, curarActor, danarActor, tipoDano } from './actor';
 import { ajustarTirada } from './ajustesTirada';
@@ -88,6 +89,8 @@ export interface DetalleGolpe {
   devuelto?: number;
   /** Le drena (drenaje.ts): con el daño que al final le llegue. */
   drena?: Drenaje & { nombre: string };
+  /** Le corroe la armadura o el arma (corrosion.ts); `siempre`, aunque no haya un golpe que dé. */
+  corroe?: CorrosionHecha & { siempre?: true };
   /** Lo que le deja hasta un turno (secuelas.ts): lo del impacto y lo que no depende de él (la salvación ya tirada). */
   secuelas?: { impacta?: EfectoTemporal[]; otras?: EfectoTemporal[] };
 }

@@ -293,6 +293,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     }
   }
   if (armadura && magiaActiva(armadura)) ca = sumar(ca, `${armadura.nombre} (mágica)`, armadura.bonoMagico ?? 0);
+  if (armadura && datosArm && armadura.corrosion?.ca) ca = sumar(ca, `${armadura.nombre} (corroída)`, -armadura.corrosion.ca);
   for (const o of forma ? [] : activos) {
     if (escudos.includes(o)) continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
@@ -303,6 +304,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
   for (const o of escudos) {
     if (o === escudoAjeno && edicion === '2024') continue;
     if (o.bonoCa) ca = sumar(ca, o.nombre, o.bonoCa);
+    if (o.corrosion?.ca) ca = sumar(ca, `${o.nombre} (corroído)`, -o.corrosion.ca);
     if (!magiaActiva(o) || !o.bonoMagico) continue;
     if (soloADistancia(o)) caDistancia = { valor: (caDistancia?.valor ?? 0) + o.bonoMagico, origen: o.nombre };
     else ca = sumar(ca, `${o.nombre} (mágico)`, o.bonoMagico);
@@ -825,6 +827,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     bono = sumar(bono, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     bono = sumar(bono, o.nombre, o.bonoAtaque ?? 0);
   }
+  if (o.corrosion?.ataque) bono = sumar(bono, `${o.nombre} (corroída)`, -o.corrosion.ataque);
   // La munición cargada suma lo suyo además de lo del arma
   const carga = armaDist ? h.municion.find((x) => valeMunicion(o, x)) : undefined;
   const muni = carga && conPasivas(carga);
@@ -879,6 +882,7 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
     danoMod = sumar(danoMod, `${o.nombre} (mágica)`, o.bonoMagico ?? 0);
     danoMod = sumar(danoMod, o.nombre, o.bonoDano ?? 0);
   }
+  if (o.corrosion?.dano) danoMod = sumar(danoMod, `${o.nombre} (corroída)`, -o.corrosion.dano);
   if (muni) danoMod = sumar(danoMod, muni.nombre, muni.bonoMagico ?? 0);
   danoMod = aplicar(danoMod, h.mods, objetivosDano(distancia, car));
   // Giant's Havoc: lanzada con Fuerza y en Furia, suma también su bono (en 2014 la Furia solo lo da cuerpo a cuerpo)

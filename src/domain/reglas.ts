@@ -400,6 +400,14 @@ const fmtNum = (n: number) => conDecimales(Number.isInteger(n) ? 0 : 2).format(n
 
 // ── Objetos malditos ───────────────────────────────────────────────
 
+export const esArmadura = (o: Objeto) => !!o.armadura && o.armadura.tipo !== 'ropa';
+export const esEscudo = (o: Objeto) => !o.armadura && !!o.bonoCa && o.ranuraEquipo === 'cuerpoACuerpo';
+/** Corroído del todo (corrosion.ts): el arma, con −5; la armadura, cuando su CA baja a 10; el escudo, cuando no da nada. */
+export function destruido(o: Objeto): boolean {
+  const { ca = 0, ataque = 0, dano = 0 } = o.corrosion ?? {};
+  return ataque + dano >= 5 || (ca > 0 && (esArmadura(o) ? o.armadura!.caBase - ca <= 10 : ca >= (o.bonoCa ?? 0)));
+}
+
 /** Maldito y equipado: no se puede desequipar, mover, dar ni borrar hasta que se levante la maldición. */
 export const atrapado = (o: Objeto | undefined) => !!o?.maldito && !!o.equipadoEn;
 export const motivoMaldito = (o: Objeto) => `${o.nombre} está maldito: no se puede desequipar`;
@@ -426,6 +434,7 @@ export function validarMovimiento(e: Estado, objetoId: string, destino0: Destino
     if (ranuraDe(o) !== destino.equipar.ranura) {
       return { ok: false, motivo: `No se puede equipar en ${NOMBRE_RANURA[destino.equipar.ranura].toLowerCase()}` };
     }
+    if (!quieto && destruido(o)) return { ok: false, motivo: `${o.nombre} está destruida por la corrosión` };
     const { ranura, indice } = destino.equipar;
     // Tampoco se le puede quitar el sitio poniendo otro encima (ni soltando la otra mano con un arma a dos manos)
     const ocupante = equipadoEn(e, destino.propietario.id, ranura, indice);
@@ -477,7 +486,7 @@ export const apilables = (a: Objeto, b: Objeto) =>
   (a.dentroDe ?? null) === (b.dentroDe ?? null) && (a.ocultoPara ?? null) === (b.ocultoPara ?? null) &&
   // Lo oculto, lo sin identificar y lo de solo algunos no se apila (A1.3): cada uno se descubre por su lado
   !a.acceso && !b.acceso && !a.loVen?.length && !b.loVen?.length &&
-  (a.cargas ?? null) === (b.cargas ?? null) && CAMPOS_FICHA.every((k) => igualDatos(a[k] ?? null, b[k] ?? null));
+  (a.cargas ?? null) === (b.cargas ?? null) && igualDatos(a.corrosion ?? null, b.corrosion ?? null) && CAMPOS_FICHA.every((k) => igualDatos(a[k] ?? null, b[k] ?? null));
 
 /**
  * Id nuevo: prefijo, hora y una parte aleatoria. La hora deja los ids en orden de creación; la parte aleatoria evita
