@@ -31,7 +31,7 @@ import type { DetalleGolpe, ParteGolpe } from './ventanaRespuesta';
 export type IdProteccion =
   | 'espiritus' | 'intercepcion' | 'tentaculo' | 'campo-psi' | 'parada' | 'amortiguar' | 'umbral' | 'aura-guardian' | 'lealtad' | 'enganosas' | 'reprension'
   | 'cancion' | 'espectral' | 'cazador' | 'enjambre' | 'nubes' | 'dragon' | 'calma' | 'tunica' | 'deflectar' | 'proyectada' | 'ilusoria' | 'bastion' | 'vigilante' | 'dolor' | 'vitalidad' | 'nube' | 'maleficios' | 'cortantes' | 'instintivo' | 'chispa' | 'vinculados' | 'vinculo'
-  | 'proyectiles' | 'orbe' | 'emblema' | 'tatuaje' | 'sombra-tatuaje' | 'escapada' | 'paria' | 'reflejo';
+  | 'proyectiles' | 'orbe' | 'emblema' | 'tatuaje' | 'sombra-tatuaje' | 'escapada' | 'atlas' | 'paria' | 'reflejo';
 
 /** Qué le hace al golpe. `asume`: lo recibe quien protege. `guarda`: lo para su Arcane Ward. `normal`: le quita el crítico. `desvia`: va a otro. `inmune`: nada de ese tipo. */
 type Hace = 'resta' | 'mitad' | 'resistencia' | 'inmune' | 'asume' | 'guarda' | 'falla' | 'normal' | 'desvia';
@@ -153,6 +153,8 @@ const TABLA: Def[] = [
   { id: 'sombra-tatuaje', nombre: /^shadowy defense$/, objeto: true, a: 'mi', hace: 'mitad' },
   // [BMT] Jester's Mask: «You take no damage and instead teleport… within 30 feet»: el salto, a mano
   { id: 'escapada', nombre: /^marvelous escape$/, objeto: true, a: 'mi', hace: 'falla', ataque: true, aMano: 'muévete hasta 30 pies' },
+  // [TCE] «teleport up to 10 feet… If your new position is out of range of the attack, it misses you»: el salto, a mano
+  { id: 'atlas', nombre: /^atlas of endless horizons · reaccion/, objeto: true, a: 'mi', hace: 'falla', ataque: true, aMano: 'muévete hasta 10 pies, fuera de su alcance' },
   // [EGW] «When a creature you can see within 5 feet of you takes damage, you can use your reaction to take that damage»
   { id: 'paria', nombre: /^pariah's shield$/, objeto: true, a: 'aliado', pies: 5, hace: 'asume' },
   // [CRCotN] Ruidium Shield: «choose another creature… That creature takes the psychic damage you would have taken»: el otro, a mano

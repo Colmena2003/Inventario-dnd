@@ -39,7 +39,7 @@ import { aplicarEfecto, quitarEfecto } from './uso';
 
 export type IdAtajo =
   | 'inspiracion' | 'cortantes' | 'suerte' | 'puas' | 'doblar' | 'augurio' | 'indomable' | 'diamante' | 'pies' | 'presciencia'
-  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar' | 'medalla' | 'giro';
+  | 'destello' | 'sombra' | 'entropica' | 'proteccion' | 'duelista' | 'gloriosa' | 'alas' | 'grito' | 'cola' | 'segunda' | 'desvio' | 'maniobra' | 'runico' | 'buscador' | 'presagio' | 'heroica' | 'familiar' | 'medalla' | 'giro' | 'calaveras' | 'bengala';
 
 /** Lo que gasta: la marca (un efecto), usos o puntos de un rasgo, o un espacio para un conjuro. */
 export type GastoAtajo =
@@ -396,6 +396,16 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
       titulo: medalla ? 'Reacción: +5 a tu CA hasta tu próximo turno, también contra este ataque. Una sola vez: la medalla deja de ser mágica' : 'Reacción (una por descanso, en forma de bastón): +5 a tu CA contra este ataque',
       ajuste: () => sumar(-5),
       uso: { ...uso([{ tipo: 'usos', habilidadId: h.id, max: h.usosMax ?? 1 }], true), ...(medalla ? { deja: { id: p.id, efecto: { id: `ef-medalla-${c.t.id}`, nombre: h.nombre, duracion: hastaTurno('inicio', p.id), modificadores: [{ objetivo: 'ca' as const, valor: 5 }] } } } : {}) },
+    });
+  }
+  // Chattering (Staff of Skulls): desventaja al ataque contra cualquiera; Skyblinder Staff, al de una criatura voladora contra ti
+  for (const h of c.t.modo !== 'desventaja' ? deObjetos : []) {
+    const n = normalizar(h.nombre), calaveras = n === 'chattering';
+    if (!calaveras && !(contraMi && n.startsWith('skyblinder staff') && /disadvantage on the attack roll/i.test(h.descripcion ?? ''))) continue;
+    r.push({
+      id: calaveras ? 'calaveras' : 'bengala', nombre: calaveras ? 'Chattering' : 'Skyblinder Staff', etiqueta: calaveras ? 'Calaveras: desventaja' : 'Destello: desventaja',
+      titulo: calaveras ? `Reacción, si quien ataca está a 30 pies: desventaja al ataque ${aQuien}` : 'Reacción, si quien ataca vuela y está a 30 pies: desventaja a este ataque. Después salva CON CD 15 o queda cegado hasta su próximo turno (a mano)',
+      seleccion: { d20: 1 }, ajuste: desventaja, uso: uso([], true),
     });
   }
   // Maniobra protectora (Caballero, CON veces): +1d8 a la CA, a ti o a un aliado a 5 pies

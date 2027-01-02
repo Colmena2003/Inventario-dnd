@@ -124,6 +124,23 @@ describe('Objetos que responden a un golpe', () => {
     expect(ataca(mesa('Ruidium Shield', '2014')).quienes).toEqual([]);
   });
 
+  it('Atlas of Endless Horizons hace fallar el golpe y gasta una carga', () => {
+    const e = mesa('Atlas of Endless Horizons', '2014'), m = usa(ataca(e));
+    expect([m.pr.id, m.queda, yo(m.e).pvActual]).toEqual(['atlas', 0, 60]);
+    expect(obj(m.e).cargas).toBe(obj(e).cargas! - 1);
+  });
+
+  it('Chattering (a cualquiera) y Skyblinder Staff (a uno): desventaja al ataque', () => {
+    for (const [nombre, ed, id, aOtro] of [['Chattering Staff of Skulls', '2024', 'calaveras', 1], ['Pulverizing Staff of Skulls', '2024', 'calaveras', 1], ['Skyblinder Staff', '2014', 'bengala', 0]] as const) {
+      const e = mesa(nombre, ed);
+      for (const [quien, n] of [[yo(e).id, 1], [otro(e).id, aOtro]] as const) {
+        const x = ataca(e, quien, 12), l = atajosContraGolpe(x.e, yo(e).id, x.d).filter((y) => y.id === id);
+        expect(l, `${nombre} ${quien}`).toHaveLength(n);
+        if (l[0]) expect(l[0].ajuste(3)).toEqual({ tipo: 'modo', modo: 'desventaja', valor: 3 });
+      }
+    }
+  });
+
   it('Medal of the Horizonback y Quarterstaff of the Acrobat: +5 a la CA; el medallón dura hasta su turno', () => {
     for (const [nombre, ed, id, dura] of [['Medal of the Horizonback', '2014', 'medalla', 5], ['Quarterstaff of the Acrobat', '2024', 'giro', 0]] as const) {
       const e = mesa(nombre, ed), ca = hoja(e, yo(e)).ca.total;

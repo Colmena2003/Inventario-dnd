@@ -92,7 +92,7 @@ export function modsAgrupados(mods: Modificador[]): GrupoModsResumen[] {
   return r.sort((a, b) => orden.indexOf(a.grupo) - orden.indexOf(b.grupo));
 }
 
-const HASTA = { finSuyo: 'hasta el final de su próximo turno', inicioTuyo: 'hasta el inicio de tu próximo turno', finTuyo: 'hasta el final de tu próximo turno' };
+const HASTA = { inicioSuyo: 'hasta el inicio de su próximo turno', finSuyo: 'hasta el final de su próximo turno', inicioTuyo: 'hasta el inicio de tu próximo turno', finTuyo: 'hasta el final de tu próximo turno' };
 
 /** Lo que hace un efecto de ataque, en una frase corta. */
 export function detalleEfecto(ef: EfectoAtaque, cdConjuros?: number): string {

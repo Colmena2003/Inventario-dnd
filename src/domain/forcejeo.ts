@@ -149,7 +149,7 @@ export function prepararForcejeo(e: Estado, actorId: string, que: IdForcejeo, ob
     // Si puede elegir, con la que más le dé
     const mia = otras.reduce((m, x) => (esperado(pruebaDe(e, actorId, x)) > esperado(pruebaDe(e, actorId, m)) ? x : m), primera as PruebaForcejeo);
     const t = tirar(actorId, mia, 'para librarse'), cd = preso.zafar.cd, supera = total(t) >= cd;
-    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' || mia === 'investigacion' || mia === 'int' ? 'int' : mia === 'des' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
+    con({ cambios: [supera ? 'Se libra' : `Sigue ${preso.condicion.toLowerCase()}`], salvacion: salvacionDe(t, mia === 'arcanos' || mia === 'investigacion' || mia === 'int' ? 'int' : mia === 'des' || mia === 'acrobacias' ? 'des' : 'fue', cd, supera, NOMBRE_PRUEBA[mia]) });
     return supera ? { ok: true, plan: libre } : listo();
   }
   if (suelta) {

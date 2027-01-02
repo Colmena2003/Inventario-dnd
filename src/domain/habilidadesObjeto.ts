@@ -8,6 +8,7 @@ import { deIdConsumible, usosPorUnidad, usosQueQuedan } from './consumibles';
 import { describirMod } from './describir';
 import { activosDe } from './efectos';
 import { limpiarHabilidad, validarHabilidad } from './habilidades';
+import { comoLanzable, gastaElObjeto } from './poderesLanzables';
 import type { Estado, HabilidadObjeto, HabilidadPj, Objeto, Personaje } from './tipos';
 
 const PREFIJO = 'objh:';
@@ -29,7 +30,7 @@ export function deIdHabilidadObjeto(id: string): { objetoId: string; habId: stri
 /** Cuántas veces se puede usar ahora y como mucho: sus usos propios, o las cargas del objeto que gasta cada vez. */
 export function usosHabilidad(o: Pick<Objeto, 'cargas' | 'cargasMax'> & { cantidad?: number }, h: HabilidadObjeto): { usos: number; usosMax: number } | null {
   // Un pergamino: tantas veces como unidades queden
-  if (h.consume) return { usos: o.cantidad ?? 1, usosMax: o.cantidad ?? 1 };
+  if (gastaElObjeto(h)) return { usos: o.cantidad ?? 1, usosMax: o.cantidad ?? 1 };
   if (h.cargas && h.cargas > 0 && o.cargasMax) {
     return { usos: Math.floor((o.cargas ?? 0) / h.cargas), usosMax: Math.floor(o.cargasMax / h.cargas) };
   }
@@ -53,7 +54,7 @@ export function lineasUso(h: HabilidadObjeto, o?: Pick<Objeto, 'nombre'>): strin
     h.recuperaEspacio ? `Recupera un espacio de conjuro${h.recuperaEspacio < 9 ? ` de nivel ${h.recuperaEspacio} o menos` : ''}` : '',
     h.alUsar?.modificadores.length ? `Mientras dura: ${h.alUsar.modificadores.map(describirMod).join(', ')}` : '',
     h.paraSiempre?.length ? `Para siempre: ${h.paraSiempre.map(describirMod).join(', ')}` : '',
-    h.consume ? 'Se gasta al usarlo' : '',
+    gastaElObjeto(h) ? 'Se gasta al usarlo' : '',
     h.cargas ? `Gasta ${h.cargas} ${h.cargas === 1 ? 'carga' : 'cargas'}${o ? ` de ${o.nombre}` : ''}` : '',
   ].filter(Boolean);
 }
@@ -86,13 +87,20 @@ export function habilidadesDeObjetos(e: Pick<Estado, 'objetos'>, p: Pick<Persona
   return activosDe(e as Estado, p.id).flatMap((o) => (o.habilidades ?? []).map((h) => rasgoDeHabilidadObjeto(o, h)));
 }
 
-/** La habilidad de objeto de ese id (si el objeto sigue haciéndole efecto a ese personaje), ya como rasgo. */
+/** La habilidad de objeto de ese id (si el objeto sigue haciéndole efecto a ese personaje), ya como rasgo; si va contra otros, como algo que se lanza. */
 export function rasgoHabilidadObjeto(e: Pick<Estado, 'objetos'>, pjId: string, id: string): HabilidadPj | undefined {
   const ref = deIdHabilidadObjeto(id);
   if (!ref) return undefined;
   const o = activosDe(e as Estado, pjId).find((x) => x.id === ref.objetoId);
   const h = o?.habilidades?.find((x) => x.id === ref.habId);
-  return o && h ? rasgoDeHabilidadObjeto(o, h) : undefined;
+  const r = o && h ? rasgoDeHabilidadObjeto(o, h) : undefined;
+  return r && (comoLanzable(r, o!.nombre) ?? r);
+}
+
+/** El poder de un objeto que se lanza como un conjuro (poderesLanzables.ts), o null si ese rasgo no es de esos. */
+export function poderLanzable(e: Pick<Estado, 'objetos'>, pjId: string, h: HabilidadPj): HabilidadPj | null {
+  const r = h.conjuro ? undefined : rasgoHabilidadObjeto(e, pjId, h.id);
+  return r?.conjuro ? r : null;
 }
 
 /**
@@ -108,7 +116,7 @@ export function usarHabilidadObjeto(e: Estado, pjId: string, id: string, delta: 
   if (!ref || !o || !h) throw new Error('Ese objeto ya no tiene esa habilidad');
   // Solo quien lo lleva (y el permiso de la acción es el de ese personaje)
   if (o.propietario.tipo !== 'personaje' || o.propietario.id !== pjId) throw new Error(`${o.nombre} ya no lo lleva ese personaje`);
-  if (h.consume) {
+  if (gastaElObjeto(h)) {
     // Lo que sirve varias veces (Healer's Kit): las que le quedan a la unidad abierta van en sus cargas
     const porUnidad = deIdConsumible(id) ? usosPorUnidad(o) : 1;
     if (porUnidad > 1) {

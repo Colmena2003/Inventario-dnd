@@ -15,12 +15,13 @@ import { edicionPj, type Edicion } from './ediciones';
 import { modoAutomatismo } from './automatismos';
 import { modoReaccion } from './preferencias';
 import { gastoDeRasgo, piesActores, tieneMarca } from './proteger';
+import { deIdHabilidadObjeto, habilidadesDeObjetos, poderLanzable } from './habilidadesObjeto';
 import { recetaDe } from './rasgosAuto';
 import { armasOportunidad } from './oportunidad';
 import { reservaSuperioridad } from './maniobras';
 import type { AtaqueArma } from './hoja';
 import { norm } from './texto';
-import type { EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
+import type { EfectoAtaque, EntradaRegistro, Estado, HabilidadPj, Personaje } from './tipos';
 
 /** Lo que se tiene para decidirlo tras resolverse el golpe. */
 export const VIGENCIA_CONTRAATAQUE = 45_000;
@@ -39,6 +40,10 @@ interface Def {
   pies?: number;
   /** El atacante es Grande o mayor. */
   grande?: true;
+  /** Es de un objeto mágico: con sus cargas o sus usos. */
+  objeto?: true;
+  /** Con esa arma y no con otra, y con ventaja. */
+  propia?: 'ventaja' | 'normal';
   /** La marca suya que tiene que llevar quien ataca. */
   marca?: string;
   lema: string;
@@ -66,17 +71,32 @@ const TABLA: Def[] = [
   { id: 'chilling', nombre: /^chilling retribution$/, clase: 'rasgo', cuando: 'te-da', lema: 'Salva SAB o queda aturdido' },
   { id: 'sun-shield', nombre: /^sun shield$/, clase: 'rasgo', cuando: 'te-da', cac: true, lema: '5 + SAB de daño radiante, si tu luz está encendida' },
   { id: 'represion', nombre: /^(?:hellish rebuke|represion infernal)$/, clase: 'conjuro', cuando: 'te-da', pies: 60, lema: 'Fuego contra quien te ha dañado: salvación de DES, mitad si supera' },
+  // Objetos mágicos. Con la propia arma: «make one melee attack with it against any creature in your reach that deals damage to you»
+  { id: 'respondona', nombre: /^sword of answering\b/, objeto: true, clase: 'arma', propia: 'ventaja', cuando: 'te-da', lema: 'Te ha hecho daño: un ataque con la espada, con ventaja. Ignora su resistencia y su inmunidad (a mano)' },
+  // [EGW] «when you are hit by a melee attack, you can make a melee attack with Ruin's Wake with advantage against the attacker»
+  { id: 'ruina', nombre: /^ruin's wake \((?:dormant|awakened|exalted)\)(?: · reaccion)?$/, objeto: true, clase: 'arma', propia: 'ventaja', cuando: 'te-da', cac: true, lema: 'Te ha golpeado: un ataque con la lanza, con ventaja' },
+  // [MOT] Khrusor: «On a hit, the spear deals damage as normal, and the creature is blinded until the start of its next turn»
+  { id: 'khrusor', nombre: /^sun's retaliation$/, objeto: true, clase: 'arma', propia: 'normal', cuando: 'te-da', pies: 5, lema: 'Te ha hecho daño: un ataque con la lanza. Si impacta, queda cegado hasta su próximo turno' },
+  // Las demás se lanzan contra quien ha golpeado (poderesLanzables.ts)
+  { id: 'vara-castigo', nombre: /^rod of retribution\b/, objeto: true, clase: 'conjuro', cuando: 'te-da', pies: 60, lema: '2d10 de relámpago a quien te ha dañado; mitad si supera DES' },
+  { id: 'rodela', nombre: /^sapphire buckler\b/, objeto: true, clase: 'conjuro', cuando: 'te-da', pies: 5, lema: '2d6 de trueno a quien te ha dañado' },
+  { id: 'runa-uven', nombre: /^deadly rebuke\b/, objeto: true, clase: 'conjuro', cuando: 'te-da', cac: true, lema: '3d6 necrótico a quien te ha golpeado' },
+  { id: 'fin-sangriento', nombre: /^the bloody end \((?:awakened|exalted)\)/, objeto: true, clase: 'conjuro', cuando: 'te-da', cac: true, lema: 'Daño psíquico a quien te ha golpeado' },
+  { id: 'deslumbra', nombre: /^(?:dazzling|radiant) weapon(?: · reaccion)?(?: \[|$)/, objeto: true, clase: 'conjuro', cuando: 'te-da', lema: 'Salva CON o queda cegado hasta el final de su próximo turno' },
+  { id: 'repulsion', nombre: /^repulsion shield\b/, objeto: true, clase: 'conjuro', cuando: 'te-da', cac: true, pies: 5, lema: 'Lo empujas hasta 15 pies, si es Grande o más pequeño' },
 ];
+
+const CIEGA: EfectoAtaque = { id: 'khrusor-ciega', nombre: "Sun's Retaliation", disparo: 'impacto', tipo: 'condicion', condicion: 'Cegado', dura: 'inicioSuyo' };
 
 const GRANDES = new Set(['grande', 'enorme', 'gargantuesco']);
 
-export interface Contraataque { entradaId: string; atacanteId: string; clase: ClaseContra; id: string; lema: string; habilidad: HabilidadPj }
+export interface Contraataque { entradaId: string; atacanteId: string; clase: ClaseContra; id: string; lema: string; habilidad: HabilidadPj; /** Solo con el arma que da el poder. */ propia?: 'ventaja' | 'normal' }
 
 /** El contraataque de la tabla que es esa habilidad, en esa edición (para la lista de preferencias). */
-export const contraataqueDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Pick<Def, 'id' | 'lema'> | undefined => definicion(h, ed);
+export const contraataqueDeRasgo = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'id'>, ed: Edicion): Pick<Def, 'id' | 'lema'> | undefined => definicion(h, ed);
 
-const definicion = (h: Pick<HabilidadPj, 'nombre' | 'conjuro'>, ed: Edicion): Def | undefined =>
-  TABLA.find((d) => (!d.ed || d.ed === ed) && (d.clase === 'conjuro') === !!h.conjuro && d.nombre.test(norm(h.nombre)));
+const definicion = (h: Pick<HabilidadPj, 'nombre' | 'conjuro' | 'id'>, ed: Edicion): Def | undefined =>
+  TABLA.find((d) => (!d.ed || d.ed === ed) && !!d.objeto === !!deIdHabilidadObjeto(h.id) && (!!d.objeto || (d.clase === 'conjuro') === !!h.conjuro) && d.nombre.test(norm(h.nombre)));
 
 type Tarjeta = Extract<EntradaRegistro, { tipo: 'lanzamiento' }>;
 /** El conjuro que acaba de lanzar una criatura (no su segunda tarjeta ni lo que se repite en su área). */
@@ -93,8 +113,11 @@ export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegist
   const ed = edicionPj(e, p);
   const ataques = x.lanzamiento.ataques ?? [], mios = ataques.filter((a) => a.actorId === p.id), otros = ataques.filter((a) => a.actorId !== p.id);
   let pies: number | undefined | null = null;
-  return sinRazaSeparada(p.habilidades ?? []).flatMap((h): Contraataque[] => {
+  // Un mismo objeto puede traer la reacción en dos poderes (The Bloody End exaltada): una sola vez
+  const vistas = new Set<string>();
+  return [...sinRazaSeparada(p.habilidades ?? []), ...habilidadesDeObjetos(e, p).map((h) => poderLanzable(e, p.id, h) ?? h)].flatMap((h): Contraataque[] => {
     const d = definicion(h, ed);
+    if (d?.objeto && (d.clase === 'conjuro') !== !!h.conjuro) return [];
     if (!d || modoReaccion(p, d.id) === 'nunca') return [];
     const sirve = d.cuando === 'conjuro' ? esConjuro(x) : d.cuando === 'ataca' ? ataques.length > 0 : (d.cuando === 'a-otro' || d.cuando === 'da-a-otro' ? otros : mios).some((a) =>
       (!d.cac || a.cac) && (d.cuando === 'te-ataca' || d.cuando === 'a-otro' || (d.cuando === 'te-falla' ? !a.impacta : a.impacta)));
@@ -104,7 +127,8 @@ export function contraataquesDe(e: Estado, personajeId: string, x: EntradaRegist
     if (d.pies && pies !== undefined && pies > d.pies) return [];
     if (d.clase === 'conjuro' ? !opcionesDe(p, h, [], ed).some((o) => !o.ritual) : !gastoDeRasgo(e, p, h)) return [];
     if (d.clase === 'rasgo' && !recetaDe(e, p, h)?.opciones?.length) return [];
-    return [{ entradaId: x.id, atacanteId, clase: d.clase, id: d.id, lema: d.lema, habilidad: h }];
+    if (d.objeto) { const k = `${d.id}:${h.origen}`; if (vistas.has(k)) return []; vistas.add(k); }
+    return [{ entradaId: x.id, atacanteId, clase: d.clase, id: d.id, lema: d.lema, habilidad: h, ...(d.propia ? { propia: d.propia } : {}) }];
   });
 }
 
@@ -120,8 +144,11 @@ export function contraataquesPendientes(e: Estado, personajeId: string, ahora: n
 
 /** Con qué se puede devolver ese golpe: sus armas cuerpo a cuerpo que lleguen. El Riposte lleva su dado de superioridad en el daño. */
 export function armasContra(e: Estado, p: Personaje, c: Contraataque): AtaqueArma[] {
-  const pies = piesActores(e, p.id, c.atacanteId);
+  const pies = piesActores(e, p.id, c.atacanteId), suya = c.propia ? deIdHabilidadObjeto(c.habilidad.id)?.objetoId : undefined;
   return armasOportunidad(e, p)
+    .filter((a) => !c.propia || a.objeto.id === suya)
+    .map((a): AtaqueArma => (c.propia === 'ventaja' ? { ...a, modoBase: a.modoBase === 'desventaja' ? undefined : 'ventaja' } : a))
+    .map((a) => (c.id === 'khrusor' ? { ...a, efectos: [...(a.efectos ?? []), CIEGA] } : a))
     .filter((a) => pies === undefined || pies <= Math.max(5, a.alcancePies?.cuerpo ?? 5))
     .map((a) => (c.id === 'riposte' ? { ...a, extras: [...a.extras, { dado: reservaSuperioridad(p)?.dado ?? '1d8', ...(a.tipo ? { tipo: a.tipo } : {}), origen: 'Riposte' }] } : a));
 }

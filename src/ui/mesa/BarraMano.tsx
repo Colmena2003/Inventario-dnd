@@ -65,7 +65,7 @@ import { fichaArma, fichaHabilidad, fichaObjeto, iconoHabilidad, useInfoHud, typ
 import { Interruptores } from './AlGusto';
 import { MedallonClase } from './MedallonClase';
 import { useVistaObjeto } from './VistaObjetoMesa';
-import { deIdHabilidadObjeto, habilidadesDeObjetos } from '../../domain/habilidadesObjeto';
+import { deIdHabilidadObjeto, habilidadesDeObjetos, poderLanzable } from '../../domain/habilidadesObjeto';
 import { conArma, costesArma, costesHabilidad, costesObjeto, sinPagar } from '../../domain/costesBarra';
 import { CostesIcono, textoCostes } from './CostesIcono';
 import { useLienzo } from '../lienzo';
@@ -395,6 +395,9 @@ function Centro({ p, a, d, onD }: { p: Personaje; a?: Actor; d: DisposicionBarra
     }
     // Lo que se elige cada vez que se usa (Golpe astuto, el aliento dracónico…): su ventana con una carta por opción
     if (tieneOpcionesDeUso(x)) { setEligiendo(x); return; }
+    // El que va contra otros (la parálisis de una varita, el cono de un cuerno) se apunta y se lanza como un conjuro
+    const poder = deIdHabilidadObjeto(x.id) ? poderLanzable(estado, p.id, x) : null;
+    if (poder) { lanzar(e, poder); return; }
     // El poder de un objeto: un clic lo usa (gasta lo suyo y hace su efecto) y deja su tarjeta con los dados y la salvación
     if (deIdHabilidadObjeto(x.id)) { acciones.usarPoder(x); return; }
     menu(e, [
