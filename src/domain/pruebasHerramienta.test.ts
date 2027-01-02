@@ -6,7 +6,7 @@ import { rasgoDeEntrada, type EntradaRaza } from './compendio';
 import { heroe } from './heroePrueba';
 import { nombreHerramienta } from './competenciasEquipo';
 import { hoja } from './hoja';
-import { prepararForzar } from './pedidas';
+import { prepararForzar, prepararRespuesta, textoQue, validarPedida } from './pedidas';
 import { carHerramienta, LADRON, pruebaHerramienta } from './pruebasHerramienta';
 import { conCaracteristica, prepararTiradaDeHoja, tiradasDeHoja } from './tiradasHoja';
 import type { Estado, HabilidadPj, Personaje } from './tipos';
@@ -66,5 +66,12 @@ describe('pruebas con herramientas', () => {
     expect(tiradasDeHoja(conLaud, conLaud.personajes[0]).filter((x) => x.herramienta).map((x) => x.motivo)).toContain('Laúd');
     expect(conCaracteristica(hoja(e, p), f, 'int').car).toBe('int');
     expect(prepararTiradaDeHoja(e, p, f, 'normal', null, () => 10)).toMatchObject({ motivo: 'Herramientas de ladrón (DES)', modificador: 5 });
+  });
+  it('el Máster la pide y se tira con la hoja de cada uno', () => {
+    const e = mesa('clase:rogue', 1), q = { tipo: 'herramienta' as const, herramienta: LADRON, car: 'des' as const }, id = e.personajes[0].id;
+    expect(textoQue(q)).toBe('Herramientas de ladrón (DES)');
+    expect(validarPedida(e, { que: q, a: [id], cd: 15 })).toBe(null);
+    const t = prepararRespuesta(e, { id: 'x', fecha: 1, autor: 'DM', quien: 'dm', tipo: 'pedida', que: q, a: [id] } as never, id, () => 10)!;
+    expect(t).toMatchObject({ modificador: 5, motivo: 'Herramientas de ladrón (DES)' });
   });
 });

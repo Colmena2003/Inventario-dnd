@@ -85,10 +85,23 @@ const SEGUN_TEXTO: Record<string, (texto: string) => ModoConjuro[] | undefined> 
     }));
   },
 };
+/** Alter Self: el compendio lo cuenta en notas; aquí, lo que la hoja puede sumar. Del dado del golpe desarmado se encarga desarmado.ts. */
+const ALTERAR: Record<string, (de2014: boolean) => ModificadorEscalado[]> = {
+  'Adaptación acuática': () => [{ objetivo: 'vel:nadar', texto: 'caminar' }, nota('Respira bajo el agua')],
+  // [2014] «you have a +1 bonus to the attack and damage rolls you make using it»
+  'Armas naturales': (de2014) => (de2014 ? [nota('Golpe desarmado mágico de 1d6 de {elegido}'), { objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }] : [nota('Golpe desarmado de 1d6 de {elegido} con tu característica de lanzamiento')]),
+};
+function alterado(h: HabilidadPj): HabilidadPj {
+  const de2014 = /\+1 bonus to the attack/i.test(h.descripcion ?? '');
+  return { ...h, conjuro: { ...h.conjuro!, modos: h.conjuro!.modos!.map((m) => {
+    const mods = m.conjuro?.efecto && ALTERAR[m.nombre]?.(de2014);
+    return mods ? { ...m, conjuro: { ...m.conjuro, efecto: { ...m.conjuro!.efecto!, modificadores: mods } } } : m;
+  }) } };
+}
 const conFormas = (h0: HabilidadPj): HabilidadPj => {
   const h = conTransformacion(h0), clave = h.nombre.trim().toLowerCase();
   const modos = h.conjuro && !h.conjuro.modos ? FORMAS[clave] ?? SEGUN_TEXTO[clave]?.(h.descripcion ?? '') : undefined;
-  if (!modos) return h;
+  if (!modos) return clave === 'alter self' && h.conjuro?.modos ? alterado(h) : h;
   const conjuro = { ...h.conjuro!, modos };
   // Si cada forma dice lo suyo (o nada), lo que quedaba a mano sobra ya antes de elegir
   if (modos.every((m) => m.conjuro && 'pendiente' in m.conjuro)) delete conjuro.pendiente;

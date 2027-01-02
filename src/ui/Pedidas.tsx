@@ -12,6 +12,8 @@ import { danoPorSalvacion, resultadoPedida, textoQue, type Pedida } from '../dom
 import { TIPOS_DANO } from './vidaCombate';
 import { primerNombre } from '../domain/reglas';
 import { percepcionAlSol } from '../domain/sol';
+import { HERRAMIENTAS_CONOCIDAS } from '../domain/herramientasManual';
+import { carHerramienta, LADRON, rotuloHerramienta } from '../domain/pruebasHerramienta';
 import type { Caracteristica, Habilidad, QueTirada } from '../domain/tipos';
 import { useCofre } from '../store/cofre';
 import { useAvisar } from './avisos';
@@ -23,6 +25,7 @@ import { EntradaNumero } from './EntradaNumero';
 
 const CARS = Object.keys(ABREV_CAR) as Caracteristica[];
 type TipoQue = QueTirada['tipo'];
+const HERRAMIENTAS = [...HERRAMIENTAS_CONOCIDAS].sort((a, b) => rotuloHerramienta(a).localeCompare(rotuloHerramienta(b), 'es'));
 
 export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
   const { estado, pedirTirada } = useCofre();
@@ -37,7 +40,10 @@ export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
   const [grupo, setGrupo] = useState(false);
   const [oculta, setOculta] = useState(false);
   const [motivo, setMotivo] = useState('');
-  const que: QueTirada = tipo === 'habilidad' ? { tipo, habilidad: hab } : { tipo, car };
+  const [herr, setHerr] = useState(LADRON);
+  const que: QueTirada = tipo === 'habilidad' ? { tipo, habilidad: hab } : tipo === 'herramienta' ? { tipo, herramienta: herr, car } : { tipo, car };
+  // Cada herramienta propone su característica
+  const elegirHerramienta = (n: string) => { setHerr(n); setCar(carHerramienta(n)); };
   const conmutar = (id: string) => setA((s) => { const r = new Set(s); if (r.has(id)) r.delete(id); else r.add(id); return r; });
 
   const pedir = () => {
@@ -55,8 +61,8 @@ export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
         <Esquinas />
         <header><h2 id="ped-t">Pedir una tirada</h2><p>A cada jugador le sale en el registro para tirarla con su hoja.</p></header>
         <div className="chips" role="radiogroup" aria-label="Qué tirada">
-          {([['salvacion', 'Salvación'], ['prueba', 'Prueba de característica'], ['habilidad', 'Habilidad']] as [TipoQue, string][]).map(([k, t]) => (
-            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`chip ${tipo === k ? 'on' : ''}`} onClick={() => setTipo(k)}>{t}</button>
+          {([['salvacion', 'Salvación'], ['prueba', 'Prueba de característica'], ['habilidad', 'Habilidad'], ['herramienta', 'Herramienta']] as [TipoQue, string][]).map(([k, t]) => (
+            <button key={k} type="button" role="radio" aria-checked={tipo === k} className={`chip ${tipo === k ? 'on' : ''}`} onClick={() => { setTipo(k); if (k === 'herramienta') setCar(carHerramienta(herr)); }}>{t}</button>
           ))}
         </div>
         <div className="ped-campos">
@@ -65,9 +71,16 @@ export function DialogoPedirTirada({ onCerrar }: { onCerrar: () => void }) {
               {[...HABILIDADES].sort((x, y) => x[1].localeCompare(y[1], 'es')).map(([k, n, c]) => <option key={k} value={k}>{n} ({ABREV_CAR[c]})</option>)}
             </select>
           ) : (
-            <div className="chips" role="radiogroup" aria-label="Característica">
-              {CARS.map((k) => <button key={k} type="button" role="radio" aria-checked={car === k} className={`chip ${car === k ? 'on' : ''}`} onClick={() => setCar(k)}>{ABREV_CAR[k]}</button>)}
-            </div>
+            <>
+              {tipo === 'herramienta' && (
+                <select value={herr} aria-label="Herramienta" onChange={(e) => elegirHerramienta(e.target.value)}>
+                  {HERRAMIENTAS.map((n) => <option key={n} value={n}>{rotuloHerramienta(n)}</option>)}
+                </select>
+              )}
+              <div className="chips" role="radiogroup" aria-label="Característica">
+                {CARS.map((k) => <button key={k} type="button" role="radio" aria-checked={car === k} className={`chip ${car === k ? 'on' : ''}`} onClick={() => setCar(k)}>{ABREV_CAR[k]}</button>)}
+              </div>
+            </>
           )}
           <label className="en-check"><input type="checkbox" checked={conCd} onChange={(e) => setConCd(e.target.checked)} />CD</label>
           {conCd && <EntradaNumero className="ped-cd" min={1} max={40} value={cd} aria-label="CD" onChange={(e) => setCd(Math.max(1, Math.min(40, Math.floor(Number(e.target.value)) || 10)))} />}

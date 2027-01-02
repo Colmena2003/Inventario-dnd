@@ -83,7 +83,24 @@ const telepatia = (x: ContextoRasgo): Parche => {
   return marca(`Habláis con la mente ${x.nivel} minutos, a ${millas === 1 ? 'una milla' : `${millas} millas`} como mucho`, efecto('Vínculo telepático', tiempo(x.nivel * MINUTO), [nota(`Se entiende con ${x.p.nombre.trim().split(/\s+/)[0]} si comparten idioma`)], { lanzadorId: x.p.id }), { objetivos: 'enemigo' });
 };
 
+const SOMBRA = 'Sombra capturada';
+
 export const REGLAS_SUBCLASE: Regla[] = [
+  {
+    // [2014] «capture its shadow using your reaction. You retain this shadow until you use it or you finish a long rest. You can use the shadow as an action… lasts for 1 hour»
+    nombre: /^mantle of whispers$/,
+    pon: (x) => {
+      const ya = activo(x, SOMBRA);
+      return ordena(ya, [
+        { ...estado(SOMBRA, 'Muere un humanoide a 30 pies: te guardas su sombra hasta usarla o hasta un descanso largo', { tipo: 'descanso', descanso: 'largo' }, [nota('Con una acción te da el aspecto de quien murió')]), id: 'capturar', texto: 'Capturar la sombra', recurso: 'reaccion' },
+        {
+          ...estado('Mantle of Whispers', 'Gastas la sombra: 1 hora con el aspecto de quien murió y lo que contaría a un conocido', tiempo(HORA),
+            [nota('+5 a Engaño contra la Perspicacia de quien sospeche'), nota('Se acaba antes con una acción adicional')]),
+          id: 'usar', texto: 'Ponerte su aspecto', coste: 0, recurso: 'accion', sustituye: [SOMBRA], ...(ya ? {} : { bloqueo: 'Captura antes una sombra' }),
+        },
+      ]);
+    },
+  },
   { nombre: /^invoke duplicity$/, pon: duplicidad },
   { nombre: /^twilight sanctuary$/, pon: santuario },
   { nombre: /^elemental smite$/, ed: '2024', pon: castigoElemental },

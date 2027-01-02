@@ -210,6 +210,11 @@ export const COMPANEROS = {
     }],
     mods: (x) => (x.nivel >= 7 ? [{ objetivo: 'resistencia', texto: x.elegido ?? ESENCIAS[0] }] : []),
   },
+  // [2014] «it gains temporary hit points equal to half your warlock level… has its own turns… a special bonus to its attack rolls equal to your Charisma modifier (minimum of +0)»
+  espectro: {
+    vale: clave('specter|mm'), clase: /brujo|warlock/, car: 'car', temporales: (x) => Math.floor(x.nivel / 2),
+    ajusta: (f, x) => { for (const h of f.habilidades) if (h.ataque?.tirada) h.ataque = { ...h.ataque, tirada: { ...h.ataque.tirada, bono: (h.ataque.tirada.bono ?? 0) + Math.max(0, x.mod) } }; },
+  },
   eco: {
     vale: clave('echo|egw'), clase: /guerrero|fighter/, car: 'con', cuantas: (x) => (x.nivel >= 18 ? 2 : 1),
     ajusta: (f, x) => { if (x.p.tokenUrl && x.p.tokenUrl.length < 1000) f.tokenUrl = x.p.tokenUrl; },
@@ -349,6 +354,7 @@ export const REGLAS_COMPANERO: Regla[] = [
   { nombre: /^drake companion$/, usos: () => DIA, pon: () => unaOEspacio('draco', 'Drake Companion', SIEMPRE, 'Tu draco aparece a 30 pies y se queda hasta que caiga') },
   { nombre: /^manifest echo$/, usos: () => null, pon: ({ nivel }) => trae('eco', 'Manifest Echo', SIEMPRE, nivel >= 18 ? 'Dos ecos tuyos a 15 pies' : 'Un eco tuyo a 15 pies', { texto: 'Manifestarlo' }) },
   { nombre: /^unleash incarnation$/, pon: ({ p }) => ({ lema: 'Con la acción de Atacar, un ataque cuerpo a cuerpo más desde tu eco', objetivos: 'yo', ataques: 1, ...(p.efectos?.some((x) => x.nombre === 'Manifest Echo') ? {} : { bloqueo: 'No tienes ningún eco' }) }) },
+  { nombre: /^accursed specter$/, usos: () => DIA, pon: () => trae('espectro', 'Accursed Specter', { tipo: 'descanso', descanso: 'largo' }, 'El humanoide que acabas de matar se levanta como espectro y te sirve hasta tu descanso largo', { texto: 'Levantarlo', sinAccion: true }) },
   { nombre: /^hound of ill omen$/, pon: () => trae('sabueso', 'Hound of Ill Omen', tiempo(5 * MINUTO), 'Un sabueso a 30 pies de su objetivo durante 5 minutos', { texto: 'Llamarlo' }) },
   {
     nombre: /^beasts of ill omen$/,

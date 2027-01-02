@@ -13,6 +13,9 @@ import type { Caracteristica, Personaje } from './tipos';
 
 export const LADRON = 'herramientas de ladrón';
 
+/** «Herramientas de ladrón»; de un instrumento basta su nombre: «Laúd». */
+export const rotuloHerramienta = (n: string) => { const x = n.match(/^instrumento musical \((.+)\)$/)?.[1] ?? n; return x.charAt(0).toUpperCase() + x.slice(1); };
+
 const CARACTERISTICA: [RegExp, Caracteristica][] = [
   [/de carpintero|de albanil|de herrero/, 'fue'],
   [/de alquimista|de cervecero|de soplador|de joyero|de alfarero|de herborista|de envenenador/, 'int'],

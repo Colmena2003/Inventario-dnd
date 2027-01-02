@@ -608,7 +608,7 @@ const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'cr
 function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const conEscudo = h.escudos.length > 0;
   const manosOcupadas = !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 0) || !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 1);
-  const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo });
+  const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo }, h.conjuros?.car);
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
   const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', 'ataque:desarmado', ...conFuerza(car, false)]), car);

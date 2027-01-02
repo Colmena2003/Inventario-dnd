@@ -2070,7 +2070,7 @@ export type EntradaRegistro = {
 );
 
 /** Qué tirada se pide: una salvación, una prueba de característica o una habilidad. */
-export type QueTirada = { tipo: 'salvacion'; car: Caracteristica } | { tipo: 'prueba'; car: Caracteristica } | { tipo: 'habilidad'; habilidad: Habilidad };
+export type QueTirada = { tipo: 'salvacion'; car: Caracteristica } | { tipo: 'prueba'; car: Caracteristica } | { tipo: 'habilidad'; habilidad: Habilidad } | { tipo: 'herramienta'; herramienta: string; car: Caracteristica };
 
 /** Lo que se aplica de un tipo de daño y, una vez hecho, lo que le entró. */
 export interface ParteAplicada { tipoDano?: string; cantidad: number; hecho?: number; defensa?: 'inmune' | 'resistente' | 'vulnerable' }

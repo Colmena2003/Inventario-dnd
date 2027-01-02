@@ -7,7 +7,7 @@ import { ABREV_CAR, CARACTERISTICAS, HABILIDADES } from './catalogo';
 import { azar, crearTirada, estiloDe, type Modo, type Tirada } from './dados';
 import type { Valor } from './efectos';
 import { hoja, type Hoja } from './hoja';
-import { pruebaHerramienta, pruebasHerramienta, type PruebaHerramienta } from './pruebasHerramienta';
+import { pruebaHerramienta, pruebasHerramienta, rotuloHerramienta, type PruebaHerramienta } from './pruebasHerramienta';
 import { primerNombre } from './reglas';
 import { reglasMesaDe } from './reglasMesa';
 import type { Rol } from './roles';
@@ -30,10 +30,8 @@ export interface FilaTirada {
   comp: 0 | 1 | 2;
 }
 
-/** «Herramientas de ladrón»; de un instrumento basta su nombre: «Laúd». */
-const rotulo = (n: string) => { const x = n.match(/^instrumento musical \((.+)\)$/)?.[1] ?? n; return x[0].toUpperCase() + x.slice(1); };
 const filaHerramienta = ({ nombre, car, valor, comp }: PruebaHerramienta): FilaTirada => ({
-  clave: `herramienta:${nombre}`, grupo: 'herramienta', motivo: rotulo(nombre), car, herramienta: nombre, valor, comp,
+  clave: `herramienta:${nombre}`, grupo: 'herramienta', motivo: rotuloHerramienta(nombre), car, herramienta: nombre, valor, comp,
 });
 /** La misma herramienta con otra característica: la que pida el Máster para lo que está haciendo. */
 export const conCaracteristica = (h: Hoja, f: FilaTirada, car: Caracteristica): FilaTirada => (f.herramienta ? filaHerramienta(pruebaHerramienta(h, f.herramienta, car)) : f);
