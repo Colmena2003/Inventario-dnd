@@ -307,7 +307,7 @@ const loDemas = (texto: string) => {
 type AtaqueTirado = Extract<EntradaRegistro, { tipo: 'tirada' }>;
 
 /** ¿Es cuerpo a cuerpo? El arma dice con cuál se tira; un conjuro, hasta dónde llega. Si no se sabe, que sí. */
-const esCuerpo = (x: AtaqueTirado) => (x.ataque ? x.ataque.ranura === 'cuerpoACuerpo' : Math.max(0, ...(x.alcance?.match(/\d+/g) ?? []).map(Number)) <= 15);
+export const esCuerpo = (x: AtaqueTirado) => (x.ataque ? x.ataque.ranura === 'cuerpoACuerpo' : Math.max(0, ...(x.alcance?.match(/\d+/g) ?? []).map(Number)) <= 15);
 
 /** ¿Ha entrado ya el daño de ese ataque a esa criatura? (la aplicación responde al ataque o a su tirada de daño). */
 function danoYaPuesto(e: Estado, ataqueId: string, id: string): boolean {

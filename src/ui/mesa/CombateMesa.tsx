@@ -34,7 +34,7 @@ import { FilaInsignias } from './Insignias';
 import { useMenuContextual, type OpcionMenu } from '../Menu';
 import { useLienzo } from '../lienzo';
 import { Token } from '../Token';
-import { TarjetaDivision, TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, TarjetaReaccion, useSiguePaso } from './SiguePaso';
+import { TarjetaDivision, TarjetaOportunidad, TarjetaPaso, TarjetaPropuesta, TarjetaReaccion, TarjetaReplica, useSiguePaso } from './SiguePaso';
 import { fotoTurno, resumenTurno, type Foto, type ParteResumen } from '../../domain/resumenTurno';
 import { enManoActual } from '../../store/enMano';
 import { propsSenalar } from '../../store/senalado';
@@ -569,7 +569,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
   // No queda ningún enemigo en pie: al Máster le sale terminar el combate, sin buscarlo en la cinta
   const claveGanado = esDm && sinEnemigos(estado) ? `${estado.encuentro?.orden.map((p) => p.id).join()}` : null;
   const [seguimos, setSeguimos] = useState<string | null>(null);
-  const ganado = !!claveGanado && claveGanado !== seguimos && !sigue.pasos.length && !sigue.propuestas.length && !sigue.reacciones.length && !sigue.divisiones.length;
+  const ganado = !!claveGanado && claveGanado !== seguimos && !sigue.pasos.length && !sigue.propuestas.length && !sigue.reacciones.length && !sigue.divisiones.length && !sigue.replicas.length;
   // D: el primer botón de lo que toca (tirar el daño, aplicarlo, la salvación, la iniciativa), sin ir a buscarlo
   const raiz = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -589,7 +589,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
     raiz.current?.querySelectorAll('[data-tecla-d]').forEach((x) => { if (x !== b) x.removeAttribute('data-tecla-d'); });
     b?.setAttribute('data-tecla-d', '');
   });
-  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !sigue.reacciones.length && !sigue.divisiones.length && !ganado) return null;
+  if (!ventana && !pendientes.length && !mios.length && !salvaciones.length && !sigue.pasos.length && !sigue.propuestas.length && !sigue.oportunidades.length && !sigue.reacciones.length && !sigue.divisiones.length && !sigue.replicas.length && !ganado) return null;
   const hacer = async (clave: string, f: () => Promise<string | null>) => {
     if (ocupado) return;
     setOcupado(clave);
@@ -616,6 +616,7 @@ export function EncimaBarra({ esDm }: { esDm: boolean }) {
         </div>
       ))}
       {sigue.oportunidades.map((x) => <TarjetaOportunidad key={x.id} x={x} onQuitar={sigue.quitar} />)}
+      {sigue.replicas.map((x) => <TarjetaReplica key={`${x.entradaId}:${x.instanciaId}`} x={x} onQuitar={sigue.quitar} />)}
       {sigue.divisiones.map((x) => <TarjetaDivision key={`${x.entradaId}:${x.instanciaId}`} x={x} onQuitar={sigue.quitar} />)}
       {sigue.reacciones.map((x) => <TarjetaReaccion key={`${x.ataqueId}:${x.instanciaId}`} x={x} onQuitar={sigue.quitar} />)}
       {sigue.propuestas.map((x) => <TarjetaPropuesta key={x.id} x={x} onQuitar={sigue.quitar} />)}
