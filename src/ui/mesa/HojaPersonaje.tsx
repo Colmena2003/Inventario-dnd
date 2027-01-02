@@ -14,9 +14,9 @@ import { pendientesDe, textoQue, type Pedida } from '../../domain/pedidas';
 import { conSigno, fmtKg } from '../../domain/reglas';
 import { percepcionAlSol } from '../../domain/sol';
 import {
-  avisosComunes, ordenarHabilidades, ORDENES_HABILIDADES, prepararTiradaDeHoja, tiradasDeHoja, type EleccionModo, type FilaTirada, type OrdenHabilidades,
+  avisosComunes, conCaracteristica, ordenarHabilidades, ORDENES_HABILIDADES, prepararTiradaDeHoja, tiradasDeHoja, type EleccionModo, type FilaTirada, type OrdenHabilidades,
 } from '../../domain/tiradasHoja';
-import type { Personaje } from '../../domain/tipos';
+import type { Caracteristica, Personaje } from '../../domain/tipos';
 import type { PestanaHoja } from '../../domain/ventanasHoja';
 import { useCofre } from '../../store/cofre';
 import { ConLaVista } from '../ConLaVista';
@@ -205,6 +205,9 @@ function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
     setOrden(o);
     try { localStorage.setItem(CLAVE_ORDEN, o); } catch { /* solo esta vez */ }
   };
+  // Herramientas: cada una con su característica de costumbre o, para la próxima, con la que pida el Máster
+  const [carHerr, setCarHerr] = useState<Caracteristica | null>(null);
+  const herramientas = grupo('herramienta').map((f) => (carHerr ? conCaracteristica(h, f, carHerr) : f));
   const avisos = useMemo(() => avisosComunes(filas), [filas]);
 
   return (
@@ -248,6 +251,25 @@ function PestanaTiradas({ p, h }: { p: Personaje; h: Hoja }) {
           </button>
         ))}
       </div>
+      {herramientas.length > 0 && (
+        <>
+          <Titulo extra={(
+            <span className="hm-orden" role="group" aria-label="Característica de la prueba con herramientas">
+              {CARACTERISTICAS.map(([k, , n]) => <button key={k} type="button" aria-pressed={carHerr === k} title={`Tirar con ${n}`} onClick={() => setCarHerr(carHerr === k ? null : k)}>{ABREV_CAR[k]}</button>)}
+            </span>
+          )}>Herramientas</Titulo>
+          <div className="hm-habs hm-herr">
+            {herramientas.map((f) => (
+              <button key={f.clave} type="button" className="hm-hab" aria-label={`${f.motivo} ${conSigno(f.valor.total)}, ${COMPETENCIA[f.comp].toLowerCase()}`} onClick={(e) => { lanzar(f)(e); setCarHerr(null); }} {...ficha(f)}>
+                <i className={`hm-marca c${f.comp}`} />
+                <Imagen src={iconoCar(f.car)} alt="" siFalla={<i className="hm-sin-icono" />} />
+                <span>{f.motivo}</span><small>{ABREV_CAR[f.car]}</small>
+                <b className={claseBono(f.valor)}>{conSigno(f.valor.total)}</b>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <p className="hm-leyenda">
         <span><i className="hm-marca c1" />Competencia</span><span><i className="hm-marca c2" />Pericia</span>
         <span><b className="hm-desv">+1</b>con desventaja</span><span><b className="hm-vent">+1</b>con ventaja</span>

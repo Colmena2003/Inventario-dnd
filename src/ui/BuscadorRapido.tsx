@@ -101,7 +101,7 @@ function Ventana({ enMesa, irAPestana, onPersonaje, onCerrar, onLeer }: Props & 
   const fijos = useMemo<Hallazgo[]>(() => {
     const res: Hallazgo[] = [];
     if (pj && !mirando) {
-      const CLAVES = { iniciativa: 'tirar', habilidad: 'habilidad tirar', salvacion: 'tirar ts', prueba: 'tirar caracteristica' };
+      const CLAVES = { iniciativa: 'tirar', habilidad: 'habilidad tirar', salvacion: 'tirar ts', prueba: 'tirar caracteristica', herramienta: 'tirar herramienta' };
       for (const f of tiradasDeHoja(estado, pj)) {
         res.push({
           id: `tirar-${f.clave}`, grupo: 'Tirar', texto: f.motivo, detalle: conSigno(f.valor.total), claves: CLAVES[f.grupo], d20: true, icono: <Icono d={DADOS.d20} size={20} />,

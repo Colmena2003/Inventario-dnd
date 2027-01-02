@@ -1,20 +1,21 @@
 // Lo que un personaje puede tirar con un d20 sin gastar nada: la iniciativa, las seis pruebas, las seis salvaciones y las
-// dieciocho habilidades, con los números de su hoja (hoja.ts: competencias, objetos, efectos y condiciones ya sumados). Lo
+// dieciocho habilidades, y las herramientas en las que es competente (pruebasHerramienta.ts), con los números de su hoja (hoja.ts: competencias, objetos, efectos y condiciones ya sumados). Lo
 // usan la hoja del tablero (ui/mesa/HojaPersonaje.tsx) y el buscador rápido (Ctrl + K). Igual en 2014 y en 2024. Puro.
 
 import { tiradaDeValor } from './ataques';
-import { CARACTERISTICAS, HABILIDADES } from './catalogo';
+import { ABREV_CAR, CARACTERISTICAS, HABILIDADES } from './catalogo';
 import { azar, crearTirada, estiloDe, type Modo, type Tirada } from './dados';
 import type { Valor } from './efectos';
 import { hoja, type Hoja } from './hoja';
+import { pruebaHerramienta, pruebasHerramienta, type PruebaHerramienta } from './pruebasHerramienta';
 import { primerNombre } from './reglas';
 import { reglasMesaDe } from './reglasMesa';
 import type { Rol } from './roles';
 import { conSol, percepcionAlSol } from './sol';
 import type { Caracteristica, Estado, Habilidad, Personaje } from './tipos';
 
-export type GrupoTirada = 'iniciativa' | 'prueba' | 'salvacion' | 'habilidad';
-export type ClaveTirada = 'iniciativa' | `prueba:${Caracteristica}` | `salvacion:${Caracteristica}` | `habilidad:${Habilidad}`;
+export type GrupoTirada = 'iniciativa' | 'prueba' | 'salvacion' | 'habilidad' | 'herramienta';
+export type ClaveTirada = 'iniciativa' | `prueba:${Caracteristica}` | `salvacion:${Caracteristica}` | `habilidad:${Habilidad}` | `herramienta:${string}`;
 
 export interface FilaTirada {
   clave: ClaveTirada;
@@ -23,10 +24,19 @@ export interface FilaTirada {
   motivo: string;
   car: Caracteristica;
   habilidad?: Habilidad;
+  herramienta?: string;
   valor: Valor;
   /** 0, sin competencia; 1, competente; 2, pericia. */
   comp: 0 | 1 | 2;
 }
+
+/** «Herramientas de ladrón»; de un instrumento basta su nombre: «Laúd». */
+const rotulo = (n: string) => { const x = n.match(/^instrumento musical \((.+)\)$/)?.[1] ?? n; return x[0].toUpperCase() + x.slice(1); };
+const filaHerramienta = ({ nombre, car, valor, comp }: PruebaHerramienta): FilaTirada => ({
+  clave: `herramienta:${nombre}`, grupo: 'herramienta', motivo: rotulo(nombre), car, herramienta: nombre, valor, comp,
+});
+/** La misma herramienta con otra característica: la que pida el Máster para lo que está haciendo. */
+export const conCaracteristica = (h: Hoja, f: FilaTirada, car: Caracteristica): FilaTirada => (f.herramienta ? filaHerramienta(pruebaHerramienta(h, f.herramienta, car)) : f);
 
 /** Todo lo que puede tirar, en orden. `conLaVista`: a pleno sol, la Percepción de quien es sensible va con desventaja. */
 export function tiradasDeHoja(e: Estado, p: Personaje, h: Hoja = hoja(e, p), conLaVista = true): FilaTirada[] {
@@ -40,6 +50,7 @@ export function tiradasDeHoja(e: Estado, p: Personaje, h: Hoja = hoja(e, p), con
       valor: k === 'percepcion' ? conSol(h.habilidades[k], sol) : h.habilidades[k],
       comp: h.habilidades[k].pericia ? 2 : h.habilidades[k].competente ? 1 : 0,
     })),
+    ...pruebasHerramienta(h).map(filaHerramienta),
   ];
 }
 
@@ -96,7 +107,7 @@ export function prepararTiradaDeHoja(e: Estado, p: Personaje, fila: FilaTirada, 
   const porMaster = rol?.tipo === 'dm';
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p),
-    ...tiradaDeValor(conEleccion(fila.valor, modo), fila.motivo, { salvacion: fila.grupo === 'salvacion' }),
+    ...tiradaDeValor(conEleccion(fila.valor, modo), fila.herramienta ? `${fila.motivo} (${ABREV_CAR[fila.car]})` : fila.motivo, { salvacion: fila.grupo === 'salvacion' }),
     // Un 20 o un 1 natural solo son especiales al atacar y en las salvaciones de muerte [2014 y 2024]
     sinCritico: true,
     ...(porMaster ? { por: 'dm' as const } : {}),

@@ -48,6 +48,15 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 136 del repaso: pruebas con herramientas
+- No había forma de tirar con una herramienta, salvo las de ladrón en la cerradura de un cofre. `pruebasHerramienta.ts` da la prueba de cada
+  una: la característica que dice su ficha de 2024 (en 2014 se propone la misma), competencia, Talento fiable y los `+1d4` de las marcas del dragón y
+  del vedalken, que solo eran una nota. Salen en la pestaña Tiradas de la hoja del tablero, con FUE a CAR para cambiar la característica de la
+  próxima, y en el buscador rápido (Ctrl + K).
+- **Pericia:** Experto del pícaro con las de ladrón no contaba en ningún sitio, tampoco al forzar un cofre; Tool Expertise (artífice 2014) y Fire
+  Rune (caballero de las runas), tampoco. Aprendiz de mucho se sumaba a la competencia entera al forzar: corregido.
+- **A mano:** los vehículos tiran con DES, que los manuales no fijan; la ventaja de 2024 por dominar a la vez la herramienta y la habilidad.
+
 ### 2027-01-03 · Ronda 135 del repaso: inspiración mágica del bardo y reacciones en el móvil
 - **Magical Inspiration** [TCE, 2014, bardo 2] no hacía nada: el dado solo salía en las tiradas de d20. Ahora `inspiracionMagica.ts` lo apunta en el
   efecto de quien lo recibe. Al lanzar, `LanzarConjuro` enseña «Inspiración +1dN» en curas y daño sin ataque: el dado va a un solo objetivo (en

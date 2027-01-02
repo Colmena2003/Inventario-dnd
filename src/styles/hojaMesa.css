@@ -138,11 +138,13 @@ button.hm-dato, .hm-ini, .hm-car, .hm-celda, .hm-hab { cursor: pointer; }
 .hm-kg b { color: var(--t-f2e6c8); }
 .hm-orden { display: flex; gap: 12px; }
 .hm-orden button { padding: 2px 0; border: 0; border-bottom: 1px solid transparent; background: none; font: 15px var(--f-texto); color: var(--texto-3); cursor: pointer; }
-.hm-orden [aria-checked="true"] { color: var(--t-f1dfb0); border-color: var(--oro); }
+.hm-orden :is([aria-checked="true"], [aria-pressed="true"]) { color: var(--t-f1dfb0); border-color: var(--oro); }
 .hm-habs { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(9, auto); grid-auto-flow: column; gap: 4px 12px; }
+.hm-habs.hm-herr { grid-template-rows: none; grid-auto-flow: row; }
 .hm-hab { min-width: 0; height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 9px; border: 1px solid var(--t-2c2419); background: rgb(from var(--t-0e0b09) r g b / .75); color: var(--texto); font: 17px var(--f-texto); text-align: left; }
 .hm-hab img, .hm-sin-icono { flex: none; width: 26px; height: 26px; object-fit: contain; }
 .hm-hab span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-herr .hm-hab span { white-space: normal; line-height: 1.05; }
 .hm-hab small { font-size: 14px; color: var(--texto-3); }
 .hm-hab b { width: 30px; text-align: right; font: 700 19px var(--f-datos); }
 .hm-leyenda { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px; color: var(--texto-2); }
