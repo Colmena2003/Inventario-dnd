@@ -19,6 +19,8 @@ export interface EquipoDesarmado {
   conEscudo: boolean;
   /** Ni arma cuerpo a cuerpo ni escudo en las manos. */
   manosLibres: boolean;
+  /** El nombre de la Demon Armor que lleva puesta: sus guanteletes golpean con 1d8 cortante. */
+  guanteletes?: string;
 }
 
 export interface Desarmado {
@@ -72,11 +74,15 @@ const ESTILO_DESARMADO = /combate (desarmado|sin armas)|lucha (desarmada|sin arm
 const FORMA_BESTIA = /forma de la bestia|form of the beast/;
 const BRAZOS_ASTRALES = /brazos? (del yo astral|astral)|arms of the astral self/;
 
+/** Llevan «fang» en el nombre y no son un arma suya: los colmillos del draco (Drakewarden) y los de fuego del monje, que duran un turno. */
+const NO_SON_ARMA = /^(?:bond of fang and scale|fangs of the fire snake)$/;
+
 /** Un rasgo de arma natural con sus dados y su tipo de daño, o lo normal en esa arma si no los dice. */
 function armaNatural(h: HabilidadPj): Fuente | null {
   // Uno casero ya dice lo que hace con sus piezas: por llamarse «Colmillos» no cambia además el puñetazo
   if (h.tipo === 'conjuro' || (h.casero && !modoDeRasgo(h.casero).includes('nota'))) return null;
   const nombre = norm(h.nombre);
+  if (NO_SON_ARMA.test(nombre)) return null;
   const arma = ARMAS_NATURALES.find((x) => x.re.test(nombre));
   if (!arma) return null;
   const tirada = (h.tiradas ?? []).find((t) => t.tipo === 'dano');
@@ -125,6 +131,8 @@ export function reglasDesarmado(p: Personaje, edicion: Edicion, eq: EquipoDesarm
 
   // Estilo de combate: 1d6, o 1d8 sin armas ni escudo en las manos
   const estilo = tiene(ESTILO_DESARMADO);
+  // Demon Armor: «unarmed strikes with your hands… deal slashing damage, with… a damage die of 1d8»
+  if (eq.guanteletes) fuentes.push({ dado: '1d8', tipo: 'cortante', origen: eq.guanteletes });
   if (estilo) {
     fuentes.push({ dado: eq.manosLibres ? '1d8' : '1d6', tipo: 'contundente', origen: estilo.nombre });
     notas.push(eq.manosLibres ? `${estilo.nombre}: 1d8 con las manos libres (1d6 con arma o escudo)` : `${estilo.nombre}: 1d6 con arma o escudo en la mano (1d8 con las manos libres)`);

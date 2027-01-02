@@ -4,7 +4,8 @@
 import { garroteDe } from './trucosArma';
 import { carDeConjuro, carsDeClases, lanzaConInt, lanzaConSab } from './carDeClase';
 import { copiaMunicion, municionCargada, valeMunicion } from './municion';
-import { conPasivas, datosArmadura, modsDeObjeto, pideSoloEsta, soloADistancia, vaSinCompetencia } from './pasivasObjeto';
+import { competentePorObjeto, conArmasDeObjeto, conPasivas, datosArmadura, esArmaduraDemonio, modsDeObjeto, pideSoloEsta, soloADistancia, usaCarisma, vaSinCompetencia } from './pasivasObjeto';
+import { CANTO, SERPIENTE } from './piezasRasgo';
 import { datosDeClase, golpesCaseros } from './rasgosCaseros';
 import { efectoMaestria, maestriaDeArma } from './maestrias';
 import { textoEnPies } from './distancias';
@@ -160,6 +161,8 @@ export interface Hoja {
   armaduraSinComp: string | null;
   /** [5e] Long-Limbed: los pies de más que alcanzan sus golpes cuerpo a cuerpo, solo en su turno. */
   brazos: number;
+  /** Pies de más solo con golpes desarmados (Elemental Attunement de 2024, Fangs of the Fire Snake). */
+  punos: number;
   /** Battering Roots, si es su turno: +10 pies con un arma pesada o versátil. */
   raices?: string;
   avisos: string[];
@@ -252,7 +255,7 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     && (o.tipo === 'escudo' || (!!o.bonoCa && o.equipadoEn.ranura === 'cuerpoACuerpo')));
   // [5e] Armadura sin competencia (2014 y 2024: desventaja en lo de FUE y DES y sin conjuros). El escudo sin competencia:
   // en 2014 es una armadura más; en 2024 solo pierde su bonificador a la CA
-  const compEquipo = competenciasEquipo(p, edicion);
+  const compEquipo = conArmasDeObjeto(competenciasEquipo(p, edicion), activos);
   const escudoAjeno = escudos.find((o) => o.tipo === 'escudo' && !competenteConArmadura(compEquipo, 'escudo'));
   const armaduraSinComp = (datosArm && !vaSinCompetencia(armadura) && !competenteConArmadura(compEquipo, datosArm.tipo) ? armadura!.nombre : null)
     ?? (escudoAjeno && edicion === '2014' ? escudoAjeno.nombre : null);
@@ -543,7 +546,8 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
     compEquipo,
     armaduraSinComp,
     // «When you make a melee attack on your turn»: en el turno de otro (un ataque de oportunidad), lo de siempre
-    brazos: (rasgoRacial(p, /^long-limbed$/) && !(e.encuentro?.activo && e.encuentro.turno !== p.id) ? 5 : 0) + (p.efectos?.some((x) => ALARGA.test(x.nombre)) ? 10 : 0) + brazosDeGigante(p),
+    brazos: (rasgoRacial(p, /^long-limbed$/) && !(e.encuentro?.activo && e.encuentro.turno !== p.id) ? 5 : 0) + alargan(p, ALARGA) + brazosDeGigante(p),
+    punos: alargan(p, ALARGA_PUNOS),
     raices: e.encuentro?.activo && e.encuentro.turno !== p.id ? undefined : raicesDe(p, edicion),
     avisos,
   };
@@ -557,8 +561,14 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
 /** Lo que los ataques necesitan de la hoja. */
 type BaseAtaque = Omit<Hoja, 'ataques' | 'desarmado' | 'naturales'>;
 
-/** Living Shadow y Boon of Looming Shadows (2024): +10 pies de alcance cuerpo a cuerpo mientras dura su efecto. */
-const ALARGA = /^(?:Golpe alargado|Estirón sombrío)$/;
+/**
+ * Los pies de alcance cuerpo a cuerpo que da un efecto mientras dura, por su nombre: Living Shadow y Boon of Looming Shadows
+ * (2024), Dreadnaught («your reach increases by 5 feet»), Lunging Attack (2014) y la Potion of Giant Size.
+ */
+const ALARGA: Record<string, number> = { 'Golpe alargado': 10, 'Estirón sombrío': 10, 'Estatura de gigante': 5, Estocada: 5, 'Tamaño de gigante': 5 };
+/** Los que solo alargan el golpe desarmado. */
+const ALARGA_PUNOS: Record<string, number> = { 'Sintonía elemental': 10, [SERPIENTE]: 10 };
+const alargan = (p: Personaje, tabla: Record<string, number>) => Object.entries(tabla).reduce((s, [n, pies]) => s + (p.efectos?.some((x) => x.nombre === n) ? pies : 0), 0);
 const conBrazos = (h: Pick<BaseAtaque, 'brazos'>, a: AlcanceArma): AlcanceArma => (h.brazos && a.cuerpo !== undefined ? { ...a, cuerpo: a.cuerpo + h.brazos } : a);
 
 /** Ventaja, desventaja y penalizaciones que el estado del personaje pone a cualquier ataque. */
@@ -616,7 +626,7 @@ const rebajaCritico = (h: BaseAtaque) => h.mods.filter((x) => x.objetivo === 'cr
 function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   const conEscudo = h.escudos.length > 0;
   const manosOcupadas = !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 0) || !!equipadoEn(e, h.p.id, 'cuerpoACuerpo', 1);
-  const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo }, h.conjuros?.car);
+  const r = reglasDesarmado(h.p, h.edicion, { conArmadura: !!h.armadura, conEscudo, manosLibres: !manosOcupadas && !conEscudo, guanteletes: activosDe(e, h.p.id).find(esArmaduraDemonio)?.nombre }, h.conjuros?.car);
   // En un empate, la primera: la Fuerza
   const car = r.cars.reduce((a, b) => (h.mod[b] > h.mod[a] ? b : a));
   const bono = conEstado(h, aplicar(sumar(valor(h.mod[car], ABREV_CAR[car]), 'Competencia', h.competencia.total), h.mods, ['ataque', 'ataque:cac', 'ataque:desarmado', ...conFuerza(car, false)]), car);
@@ -632,9 +642,9 @@ function ataqueDesarmado(e: Estado, h: BaseAtaque): AtaqueArma {
   return {
     objeto: { id: ID_DESARMADO, nombre: NOMBRE_DESARMADO }, ranura: 'cuerpoACuerpo', indice: 0, car, bono, dado: r.dado, danoMod,
     dano: fijo ? String(Math.max(0, Number(r.dado) + n)) : r.dado + (n === 0 ? '' : (n > 0 ? '+' : '−') + Math.abs(n)),
-    tipo: pasivaActiva(h.p, 'golpe-fuerza', h.edicion) ? 'fuerza' : r.tipo, extras: [...extrasActivos(h, false), ...deRasgo(h, { con: 'desarmado', distancia: false, car, dado: r.dado })], critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: `${5 + h.brazos} pies`,
+    tipo: pasivaActiva(h.p, 'golpe-fuerza', h.edicion) ? 'fuerza' : h.p.efectos?.some((x) => x.nombre === SERPIENTE) ? 'fuego' : r.tipo, extras: [...extrasActivos(h, false), ...deRasgo(h, { con: 'desarmado', distancia: false, car, dado: r.dado })], critico: Math.max(CRITICO_MIN, 20 - rebajaCritico(h)), notas, valido: true, alcance: `${5 + h.brazos} pies`,
     ...(camorrista ? { ajusteDados: { repetir: 1, origen: camorrista.nombre } } : {}), ...(elfica ? { tresD20: elfica } : {}),
-    ...(h.brazos ? { alcancePies: { cuerpo: 5 + h.brazos } } : {}),
+    ...(h.brazos + h.punos ? { alcance: `${5 + h.brazos + h.punos} pies`, alcancePies: { cuerpo: 5 + h.brazos + h.punos } } : {}),
   };
 }
 
@@ -782,6 +792,13 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const pacto = indice === 0 && !lanzada && !armaDist && h.mods.some((x) => x.objetivo === 'armaPacto');
   const maldito = indice === 0 && h.edicion === '2014' && (pacto || !props.has('dosManos')) && !!h.p.habilidades?.some((x) => !x.conjuro && norm(x.nombre) === 'hex warrior');
   if (((pacto && h.edicion === '2024') || maldito) && h.mod.car > h.mod[car]) car = 'car';
+  const magia = magiaActiva(o);
+  // Snicker-Snack: «you can use your Charisma modifier instead of your Strength modifier for attack and damage rolls»
+  if (magia && usaCarisma(o) && h.mod.car > h.mod[car]) car = 'car';
+  const competente = pacto || competenteConArma(h.compEquipo, o) || (magia && competentePorObjeto(h.compEquipo, o));
+  // [2024] Bladework: «Whenever you attack with a weapon with which you have proficiency, you can use your Intelligence modifier»
+  const canto = competente && h.edicion === '2024' && h.mod.int > h.mod[car] ? h.p.efectos?.find((x) => x.nombre === CANTO) : undefined;
+  if (canto) car = 'int';
   const garrote = distancia || lanzada ? null : garroteDe(h.p, h.edicion, o, otra, indice, h.conjuros?.car);
   if (garrote?.car && h.mod[garrote.car] > h.mod[car]) car = garrote.car;
   // Un truco que ataca con el arma puede cambiar su característica (True Strike 2024: trucosArma.ts)
@@ -789,10 +806,9 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   const guiado = delTruco.find((x) => x.golpe!.conCar);
   if (guiado) car = guiado.golpe!.conCar!;
   const m = h.mod[car];
-  const magia = magiaActiva(o);
   // Lo que hace siempre por ser la que es: su 20, su daño contra gigantes… (pasivasObjeto.ts)
   const suyo = magia ? conPasivas(o) : o;
-  const notas: string[] = guiado ? [`${guiado.nombre}: ataca con ${ABREV_CAR[car]}`] : [];
+  const notas: string[] = guiado ? [`${guiado.nombre}: ataca con ${ABREV_CAR[car]}`] : canto && car === 'int' ? [`${canto.nombre}: ataca con INT`] : [];
 
   // Mano secundaria [5e]: dos armas ligeras; el daño no suma el modificador si es positivo
   const secundaria = indice === 1;
@@ -802,7 +818,6 @@ function ataqueCon(h: BaseAtaque, o: Objeto, ranura: 'cuerpoACuerpo' | 'distanci
   if (secundaria) notas.push(valido ? 'Mano secundaria: acción adicional' : 'Para atacar con la mano secundaria las dos armas deben ser ligeras');
 
   // [5e] Sin competencia con el arma no se suma el bonificador por competencia (ni, en 2024, su maestría)
-  const competente = pacto || competenteConArma(h.compEquipo, o);
   if (pacto) notas.push(h.edicion === '2024' ? 'Arma del pacto: puede hacer necrótico, psíquico o radiante en vez de su daño' : 'Arma del pacto: cuenta como mágica');
   let bono = competente ? sumar(valor(m, ABREV_CAR[car]), 'Competencia', h.competencia.total) : valor(m, ABREV_CAR[car]);
   if (!competente) notas.push('Sin competencia: no suma tu bonificador por competencia');

@@ -8,7 +8,7 @@ import { caracteristica, modsPersonaje } from './efectos';
 import { cuentaComoMayor, osoFuerte } from './pasivasRaza';
 import { CAMPOS_FICHA } from './tipos';
 import type {
-  Categoria, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
+  Categoria, EfectoTemporal, Equipado, Estado, Monedas, Movimiento, Objeto, Personaje, Propietario, Rareza, TipoRanura,
 } from './tipos';
 import { igualDatos } from './igual';
 import { norm } from './texto';
@@ -55,8 +55,11 @@ export function cargaMaxDe(e: Estado, p: Personaje) {
   const mods = modsPersonaje(e, p);
   const extra = mods.filter((m) => m.objetivo === 'carga' && !m.fijar).reduce((s, m) => s + (m.valor ?? 0), 0);
   // Constitución poderosa y las suyas: «you count as one size larger when determining your carrying capacity», el doble
-  return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) * (cuentaComoMayor(p) ? 2 : 1) * (osoFuerte(p) ? 2 : 1) + extra);
+  return Math.max(0, cargaMaxKg(caracteristica(p, mods, 'fue').total) * (cuentaComoMayor(p) ? 2 : 1) * (osoFuerte(p) ? 2 : 1) * (p.efectos?.some(cargaDoble) ? 2 : 1) + extra);
 }
+
+/** Peerless Athlete (2014) y Bull's Strength: «your carrying capacity doubles» mientras dura. */
+const cargaDoble = (x: EfectoTemporal) => x.modificadores.some((m) => m.objetivo === 'nota' && /^(?:Cargas, empujas|Puede cargar el doble)/.test(m.texto ?? ''));
 
 /** Lo que puede llevar ahora: su carga máxima o, sin la herramienta «Peso y carga», lo que quiera. */
 export const limiteCargaDe = (e: Estado, p: Personaje) => (usa(e, 'peso') ? cargaMaxDe(e, p) : Infinity);

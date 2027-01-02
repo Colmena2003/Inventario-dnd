@@ -17,7 +17,7 @@ import { REGLAS_ORIGEN } from './efectosOrigen';
 import { REGLAS_SUBCLASE } from './efectosSubclase';
 import { REGLAS_SUELTAS } from './efectosSueltos';
 import { REGLAS_OPCION } from './opcionesSubclase';
-import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, marcaUsado, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
+import { alMenos1, CANTO, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, hastaTurno, marca, marcaUsado, nota, primero, salvaciones, tiempo, ventaja } from './piezasRasgo';
 import type { OpcionRasgo, RecetaRasgo } from './rasgosAuto';
 import { norm } from './texto';
 import type { Caracteristica, Estado, Modificador, Personaje } from './tipos';
@@ -113,11 +113,11 @@ const REGLAS: Regla[] = [
       const n = alMenos1(hj().mod.int);
       const estorba = e.objetos.find((o) => o.propietario.tipo === 'personaje' && o.propietario.id === p.id && o.equipadoEn
         && (o.tipo === 'escudo' || (o.armadura && o.armadura.tipo !== 'ropa' && (ed === '2024' || o.armadura.tipo !== 'ligera'))));
-      return estado('Canto de la hoja', `+${n} a la CA, +10 pies de velocidad y ventaja en Acrobacias`, tiempo(MINUTO), [
+      return estado(CANTO, `+${n} a la CA, +10 pies de velocidad y ventaja en Acrobacias`, tiempo(MINUTO), [
         { objetivo: 'ca', valor: n, sinEscudo: true, ...(ed === '2024' ? { sinArmadura: true } : {}) },
         { objetivo: 'vel:caminar', valor: 10 }, ventaja('Acrobacias', 'hab:acrobacias'),
-        nota(`+${n} a las salvaciones de CON para mantener la concentración`),
-        ...(ed === '2024' ? [nota('Con un arma con la que seas competente puedes usar INT para el ataque y el daño')] : []),
+        // 2014, «minimum of +1»; 2024, «you can add your Intelligence modifier», sin mínimo. Atacar con INT (2024) lo pone hoja.ts
+        { objetivo: 'salv:concentracion', valor: ed === '2024' ? Math.max(0, hj().mod.int) : n },
         nota(`Acaba si te pones ${ed === '2024' ? 'una armadura' : 'armadura media o pesada'} o un escudo, si atacas con un arma a dos manos o si quedas incapacitado`),
       ], estorba ? { bloqueo: `No puedes con ${estorba.nombre} puesto` } : {});
     },

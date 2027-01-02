@@ -10,12 +10,15 @@ import { ABREV_CAR, NOMBRE_HAB } from './catalogo';
 import { crearTirada, estiloDe, total, azar, type Tirada } from './dados';
 import { conSol, percepcionAlSol } from './sol';
 import type { QuePrueba } from './cofres';
-import { hoja, salvacionConcentracion } from './hoja';
+import { competentesEn } from './decisiones';
+import { activosDe, marcar, sumar, type Valor } from './efectos';
+import { hoja, salvacionConcentracion, type Hoja } from './hoja';
+import { esGuantesLadron } from './pasivasObjeto';
 import { concentracionDe } from './uso';
 import { LADRON, pruebaHerramienta, rotuloHerramienta } from './pruebasHerramienta';
 import { anotar } from './registro';
 import { primerNombre } from './reglas';
-import type { EntradaRegistro, Estado, QueTirada } from './tipos';
+import type { EntradaRegistro, Estado, Personaje, QueTirada } from './tipos';
 
 export type Pedida = Extract<EntradaRegistro, { tipo: 'pedida' }>;
 
@@ -72,6 +75,21 @@ export function prepararRespuesta(e: Estado, x: Pedida, personajeId: string, gen
 }
 
 /**
+ * Forzar una cerradura con herramientas de ladrón. 2014 (Lock): «a creature proficient with thieves' tools can pick this lock with a
+ * successful DC 15 Dexterity check». 2024: «…DC 15 Dexterity (Sleight of Hand) check», así que también vale su Juego de manos, y con
+ * la competencia en las dos cosas hay ventaja (Player's Handbook 2024, Tool Proficiencies). Gloves of Thievery suma 5 en las dos.
+ */
+function alForzar(e: Estado, p: Personaje, h: Hoja): Valor {
+  const tool = pruebaHerramienta(h, LADRON);
+  const guantes = activosDe(e, p.id).find(esGuantesLadron);
+  const conHerr = guantes ? sumar(tool.valor, guantes.nombre, 5) : tool.valor;
+  if (h.edicion !== '2024') return conHerr;
+  const manos = h.habilidades.juegoDeManos;
+  const mejor = manos.total > conHerr.total ? manos : conHerr;
+  return tool.comp && competentesEn(p).includes('juegoDeManos') ? marcar(mejor, 'vent', 'Competente en la herramienta y en Juego de manos') : mejor;
+}
+
+/**
  * La tirada para forzar la cerradura de un cofre de botín (Cofres.tsx, CofresEnJuego.tsx): una habilidad, o con
  * herramientas de ladrón, prueba de DES más la competencia si la tiene [5e] (pruebasHerramienta.ts). El total lo juzga la app del Máster.
  */
@@ -80,7 +98,7 @@ export function prepararForzar(e: Estado, personajeId: string, prueba: QuePrueba
   if (!p) return null;
   const h = hoja(e, p);
   const conHerr = prueba === 'herramientas';
-  const v = conHerr ? pruebaHerramienta(h, LADRON).valor : h.habilidades[prueba];
+  const v = conHerr ? alForzar(e, p, h) : h.habilidades[prueba];
   const prep = tiradaDeValor(v, `${conHerr ? 'Herramientas de ladrón' : NOMBRE_HAB[prueba]} · forzar ${cofre}`);
   return crearTirada({
     quien: p.id, nombre: primerNombre(p.nombre), estilo: estiloDe(p), seleccion: prep.seleccion, modificador: prep.modificador,

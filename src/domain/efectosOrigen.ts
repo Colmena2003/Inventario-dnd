@@ -4,7 +4,7 @@
 // lo que se ofrece al recibir un golpe, en proteger.ts y contraataque.ts.
 
 import type { ContextoRasgo, Parche, Regla } from './efectosRasgo';
-import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, golpe, hastaTurno, invisible, marca, nota, primero, temporales, tiempo, ventaja } from './piezasRasgo';
+import { alMenos1, conSuma, dado, desventaja, efecto, ESTE_TURNO, estado, golpe, hastaTurno, invisible, marca, nota, primero, SERPIENTE, temporales, tiempo, ventaja } from './piezasRasgo';
 import { PROTECTORES } from './pasivasNivel';
 import { total } from './dados';
 import { nivelTotal } from './reglas';
@@ -340,8 +340,17 @@ const OPCIONES: Regla[] = [
     pon: ({ sup }) => ({ ...estado('Golpe con presa', `Intentas agarrar a quien acabas de golpear, con +1${sup} a Atletismo`, ESTE_TURNO, [{ objetivo: 'hab:atletismo', dado: `1${sup}` }]), dados: undefined, ataques: 1, pendiente: 'usa Agarrar: ya está pagado.' }),
   },
   {
+    // «Your reach with your unarmed strikes increases by 10 feet… A hit with such an attack deals fire damage… if you spend 1 ki point
+    // when the attack hits, it also deals an extra 1d10 fire damage»: dos gastos distintos
+    nombre: /^fangs of the fire snake$/, ed: '2014',
+    pon: () => [
+      { ...estado(SERPIENTE, '+10 pies de alcance desarmado este turno, y tus golpes hacen fuego', ESTE_TURNO, [nota('Tus golpes desarmados hacen daño de fuego y llegan 10 pies más lejos')]), id: 'colmillos', texto: 'Alargar los golpes', dados: undefined, sinAccion: true },
+      { id: 'usar', texto: 'Más fuego al impactar', lema: '1d10 de fuego más a quien acabas de golpear con ellos', objetivos: 'enemigo', dados: '1d10', tipoDados: 'dano', etiqueta: 'fuego', sinAccion: true },
+    ],
+  },
+  {
     nombre: /^lunging attack$/, ed: '2014',
-    pon: ({ sup }) => ({ ...estado('Estocada', `+5 pies de alcance en este ataque; si impacta, +1${sup} al daño`, ESTE_TURNO, [nota('+5 pies de alcance en un ataque cuerpo a cuerpo de este turno'), { objetivo: 'danoExtra', texto: `1${sup}`, condicion: 'el ataque de la estocada' }]), dados: undefined }),
+    pon: ({ sup }) => ({ ...estado('Estocada', `+5 pies de alcance en este ataque; si impacta, +1${sup} al daño`, ESTE_TURNO, [{ objetivo: 'danoExtra', texto: `1${sup}`, condicion: 'el ataque de la estocada' }]), dados: undefined }),
   },
   // Runas del Caballero rúnico (2014)
   { nombre: /^frost rune$/, pon: () => estado('Runa de escarcha', '+2 a pruebas y salvaciones de Fuerza y Constitución durante 10 minutos', tiempo(10 * MINUTO), (['prueba:fue', 'prueba:con', 'salv:fue', 'salv:con'] as const).map((objetivo) => ({ objetivo, valor: 2 }))) },

@@ -3,6 +3,7 @@
 // matagigantes… Va por su nombre en inglés, así que vale para los que ya tienen los personajes. Lo que el objeto ya lleve
 // puesto (o el Máster haya escrito a mano) manda: aquí solo se añade lo que falta. Puro.
 
+import { competenteConArma, type CompetenciasEquipo } from './competenciasEquipo';
 import type { Edicion } from './ediciones';
 import type { DanoExtra, EfectoAtaque, Modificador, Objeto } from './tipos';
 
@@ -59,6 +60,8 @@ const POR_LA_ESPALDA: Pasiva = {
 
 type Entrada = Pasiva | Partial<Record<Edicion, Pasiva>>;
 
+/** La nota que apuntar.ts convierte en desventaja contra quien lleva el anillo. */
+export const ELEMENTALES = 'Los elementales te atacan con desventaja';
 const TABLA: Record<string, Entrada> = {
   // Lo que se lleva puesto
   'boots of elvenkind': { mods: [SIGILO] },
@@ -69,8 +72,7 @@ const TABLA: Record<string, Entrada> = {
   'robe of eyes': { mods: [VISTA] },
   'eyes of minute seeing': { mods: [ventaja('Investigación de algo a 1 pie o menos')] },
   'gloves of thievery': {
-    2014: { mods: [{ objetivo: 'hab:juegoDeManos', valor: 5 }, nota('+5 también al forzar cerraduras')] },
-    2024: { mods: [{ objetivo: 'hab:juegoDeManos', valor: 5 }] },
+    mods: [{ objetivo: 'hab:juegoDeManos', valor: 5 }],
   },
   'gloves of swimming and climbing': { mods: [{ objetivo: 'vel:trepar', texto: 'caminar' }, { objetivo: 'vel:nadar', texto: 'caminar' }, nota('+5 en Atletismo para trepar o nadar')] },
   'cloak of displacement': { mods: [nota('Le atacan con desventaja, hasta que reciba daño (vuelve al empezar su turno)')] },
@@ -107,7 +109,7 @@ const TABLA: Record<string, Entrada> = {
   'orb of damara': { mods: [{ objetivo: 'vel:volar', valor: 60, fijar: true }] },
   'shrieking greaves': { mods: [{ objetivo: 'desventaja', texto: 'Salvaciones contra asustado' }] },
   ...Object.fromEntries(['air', 'earth', 'fire', 'water'].map((x): [string, Entrada] => [`ring of elemental command (${x})`, { 2024: { mods: [
-    ventaja('Al atacar a elementales'), nota('Los elementales te atacan con desventaja'), ...(x === 'water' ? [{ objetivo: 'vel:nadar', valor: 60, fijar: true } as Modificador] : []),
+    ventaja('Al atacar a elementales'), nota(ELEMENTALES), ...(x === 'water' ? [{ objetivo: 'vel:nadar', valor: 60, fijar: true } as Modificador] : []),
   ] } }])),
   'shard of the ise rune': { mods: [ventaja('Sigilo en la nieve')] },
   'claw of the wyrm rune': { mods: [nota('Resistencia al aliento de los dragones')] },
@@ -131,7 +133,7 @@ const TABLA: Record<string, Entrada> = {
   'gloomwrought armor': { mods: [ventaja('Salvaciones contra asustado')] },
   'zephyr armor': { mods: [ventaja('Acrobacias', 'hab:acrobacias'), ventaja('Salvaciones de DES', 'salv:des')] },
   'armor of invulnerability': { 2014: { mods: resiste(...FISICO.map((t) => `${t} de ataques no mágicos`)) }, 2024: { mods: resiste(...FISICO) } },
-  'demon armor': { mods: [{ objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }, nota('Tus golpes desarmados hacen 1d8 cortante'), nota('Maldición: desventaja al atacar a demonios y en las salvaciones contra ellos')] },
+  'demon armor': { mods: [{ objetivo: 'ataque:desarmado', valor: 1 }, { objetivo: 'dano:desarmado', valor: 1 }, nota('Maldición: desventaja al atacar a demonios y en las salvaciones contra ellos')] },
   'shield of missile attraction': { mods: [nota('Resistencia al daño de las armas a distancia'), nota('Maldición: los ataques a distancia contra alguien a 10 pies van a ti')] },
   dragonguard: { mods: [ventaja('Salvaciones contra el aliento de los dragones')] },
   'mind carapace armor': { mods: [ventaja('Salvaciones de INT, SAB y CAR', 'salv:int', 'salv:sab', 'salv:car'), { objetivo: 'inmuneCondicion', texto: 'asustado' }] },
@@ -185,7 +187,7 @@ const TABLA: Record<string, Entrada> = {
   'stonemaker war pick': { efectos: [deja('Petrificar (menos de 100 PV)', 'con', 15, 'Petrificado', { disparo: 'critico', dura: 8 * 3600, descripcion: 'Gasta una de sus 1d6 + 1 cargas' })] },
   'adze of annam': { mods: [nota('Hace el doble de daño a objetos y estructuras')], extras: [{ dado: '3d12', tipo: 'fuerza' }] },
   'blade of avernus': { efectos: [SIN_CABEZA] },
-  'snicker-snack': { mods: [nota('Puedes atacar y hacer daño con Carisma en vez de con Fuerza')], efectos: [SIN_CABEZA] },
+  'snicker-snack': { efectos: [SIN_CABEZA] },
   tearulai: { efectos: [al20('14', 'cortante', 'Tira otro d20: con un 20, le cortas un miembro')] },
   'flail of tiamat': { extras: ['ácido', 'frío', 'fuego', 'relámpago', 'veneno'].map((tipo) => ({ dado: '5d4', tipo, condicion: 'elige uno de los cinco' })) },
   'grovelthrash (dormant)': { mods: [MENTIRA], extras: [GROVELTHRASH] },
@@ -205,7 +207,6 @@ const TABLA: Record<string, Entrada> = {
   'orb of skoraeus': { mods: [{ objetivo: 'salv:concentracion', valor: 2 }] },
   'shield of the tortoise': { mods: [{ objetivo: 'velocidadMitad', valor: 1 }, nota('Maldición: en la iniciativa tu d20 cuenta como un 1')] },
   'staff of the lost': { mods: [{ objetivo: 'desventaja', texto: 'Supervivencia para orientarte' }] },
-  'bracers of archery': { mods: [nota('Competencia con el arco largo y el corto')] },
   ...Object.fromEntries([1, 2, 3].map((n): [string, Entrada] => [`+${n} dragonhide belt`, { mods: [nota(`+${n} a la CD de tus rasgos de ki`)] }])),
   // Munición (municion.ts): se carga y cada disparo gasta una
   'walloping ammunition': { efectos: [deja('Derribar', 'fue', 10, 'Derribado')] },
@@ -321,6 +322,25 @@ export function conPasivas<T extends ObjetoLeido>(o: T): T {
 
 /** Con esta arma encima, los ataques con cualquier otra van con desventaja (las dos hachas y espadas malditas). */
 export const pideSoloEsta = (o: Pick<Objeto, 'nombre'>) => /^(?:berserker axe|sword of vengeance|(?:javelin|spear) of backbiting)$/.test(nombreOriginal(o.nombre));
+
+/** Las armas que enseña llevar un objeto puesto: «you have proficiency with the longbow and shortbow», «…with greatswords». */
+const ENSENA: Record<string, string[]> = { 'bracers of archery': ['longbow', 'shortbow'], 'snicker-snack': ['greatsword'] };
+export function conArmasDeObjeto(c: CompetenciasEquipo, activos: readonly Objeto[]): CompetenciasEquipo {
+  const mas = activos.flatMap((o) => ENSENA[nombreOriginal(o.nombre)] ?? []);
+  return c.armas && mas.length ? { ...c, armas: [...new Set([...c.armas, ...mas])] } : c;
+}
+/** «If you are proficient with shortswords or longswords, you are proficient with the sun blade»; el Storm Boomerang, con la jabalina. */
+const VALE_OTRA: Record<string, string[]> = {
+  ...Object.fromEntries(['sun blade', 'dawnbringer', 'sunsword'].map((x) => [x, ['Shortsword', 'Longsword']])), 'storm boomerang': ['Javelin'],
+};
+export const competentePorObjeto = (c: CompetenciasEquipo, o: Objeto): boolean =>
+  !!VALE_OTRA[nombreOriginal(o.nombre)]?.some((armaBase) => competenteConArma(c, { nombre: armaBase, armaBase }));
+/** Snicker-Snack ataca y hace daño con Carisma. */
+export const usaCarisma = (o: Pick<Objeto, 'nombre'>) => nombreOriginal(o.nombre) === 'snicker-snack';
+/** Demon Armor: sus guanteletes hacen 1d8 cortante al golpear desarmado (desarmado.ts). */
+export const esArmaduraDemonio = (o: Pick<Objeto, 'nombre'>) => nombreOriginal(o.nombre) === 'demon armor';
+/** Gloves of Thievery: +5 también al forzar cerraduras (pedidas.ts). */
+export const esGuantesLadron = (o: Pick<Objeto, 'nombre'>) => nombreOriginal(o.nombre) === 'gloves of thievery';
 
 /** «Any critical hit against you becomes a normal hit»: la armadura de adamantina. */
 export const quitaCriticos = (o: Pick<Objeto, 'nombre' | 'tipo'>) => o.tipo === 'armadura' && /^(?:adamantine |armadura de adamantina|.* de adamantina$)/.test(clave(o.nombre));
