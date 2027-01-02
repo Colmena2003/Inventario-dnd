@@ -13,6 +13,9 @@
 // Lo que sube la CA del objetivo (Duelista defensivo, Defensa gloriosa) se hace restando al ataque: da lo mismo para
 // saber si impacta y la nota lo dice («Duelista defensivo: −3»).
 
+import { temporalesGanados } from './pasivasDote';
+import { estallaMota, leerMota } from './mota';
+import { DUENO } from './usoTexto';
 import { normalizar } from './actor';
 import { indiceD20, type AjusteTirada } from './ajustesTirada';
 import { cambiarCondiciones } from './condiciones';
@@ -56,7 +59,9 @@ export type GastoAtajo =
 /** Lo que va en la acción: quién lo usa, qué gasta y si gasta su reacción. */
 export type UsoAtajo = { personajeId: string; gastos: GastoAtajo[]; reaccion?: true;
   /** El efecto que deja, y en quién (en 2024, la Parada de Duelista defensivo y Protección duran hasta su próximo turno). */
-  deja?: { id: string; efecto: EfectoTemporal } };
+  deja?: { id: string; efecto: EfectoTemporal };
+  /** PV temporales que gana quien lo usa. */
+  temporales?: number };
 
 export interface Atajo {
   /** El de la tabla o, en uno casero (P4), `casero-<id del rasgo>`. */
@@ -67,9 +72,11 @@ export interface Atajo {
   titulo: string;
   /** Los dados que hay que tirar (en la mesa) antes de ajustar; sin ellos, el número ya se sabe (Duelista defensivo). */
   seleccion?: Seleccion;
-  /** El ajuste con lo que salió en esos dados (0 si no hay dados). */
-  ajuste: (n: number) => AjusteTirada;
+  /** El ajuste con lo que salió en esos dados (0 si no hay dados); `dados`, cada uno por separado. */
+  ajuste: (n: number, dados?: readonly number[]) => AjusteTirada;
   uso: UsoAtajo;
+  /** Lo que además deja, según lo que ha salido. */
+  tras?: (n: number) => Partial<UsoAtajo>;
 }
 
 /** De quién es la tirada y para qué, para saber qué atajos salen. */
@@ -124,7 +131,8 @@ export function conPuntos(p: Personaje, re: RegExp, max: number, n: number): { q
   return q >= n ? { q, gasto: { tipo: 'usos', habilidadId: h.id, max, n } } : null;
 }
 export const PUNTOS_HECHICERIA = /^(puntos? de hechiceria|sorcery points?|fuente de magia|font of magic)/;
-export const PUNTOS_KI = /^(ki|puntos? de (ki|foco|enfoque|concentracion)|(ki|focus) points?)$/;
+/** En 2024 se llama «Monk's Focus». */
+export const PUNTOS_KI = DUENO.ki;
 
 const sel = (caras: number) => ({ [`d${caras}`]: 1 }) as Seleccion;
 const desventaja = (n: number): AjusteTirada => ({ tipo: 'modo', modo: 'desventaja', valor: n });
@@ -154,10 +162,14 @@ export function atajosPara(e: Estado, personajeId: string, c: ContextoTirada): A
   // Inspiración bárdica que lleva encima: en una tirada suya con d20
   const insp = (p.efectos ?? []).find((x) => esInspiracion(x.nombre));
   if (insp && mia && d20) {
+    const mota = leerMota(insp), ataque = !!c.objetivos?.length || /· ataque/i.test(c.t.motivo ?? '');
     const caras = Number(insp.modificadores.map((m) => ('texto' in m ? m.texto ?? '' : '')).join(' ').match(/1d(\d+)/)?.[1] ?? 6);
     r.push({
       id: 'inspiracion', nombre: 'Inspiración bárdica', etiqueta: `Inspiración +1d${caras}`, titulo: `Gasta tu inspiración bárdica: suma 1d${caras}`,
       seleccion: sel(caras), ajuste: (n) => sumar(n, `1d${caras}`), uso: uso([{ tipo: 'efecto', efectoId: insp.id }]),
+      ...(mota && salv ? { tras: (n) => ({ temporales: Math.max(1, n + mota.car) }) } : {}),
+      ...(mota && ataque ? { ajuste: (n) => sumar(n, `1d${caras}; ${estallaMota(mota.cd, n)}`) } : {}),
+      ...(mota && !salv && !ataque ? { seleccion: { [`d${caras}`]: 2 } as Seleccion, ajuste: (n, dados) => sumar(dados?.length ? Math.max(...dados) : n, `1d${caras}, el mejor de dos`) } : {}),
     });
   }
 
@@ -593,6 +605,7 @@ export function gastarAtajo(e: Estado, u: UsoAtajo): Estado {
     };
   }
   if (u.deja) r = aplicarEfecto(r, [u.deja.id], u.deja.efecto);
+  if (u.temporales) r = { ...r, personajes: r.personajes.map((x) => (x.id === id ? { ...x, pvTemporales: Math.max(x.pvTemporales ?? 0, temporalesGanados(x, u.temporales!)) } : x)) };
   return r;
 }
 

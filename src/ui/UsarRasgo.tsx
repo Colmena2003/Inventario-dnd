@@ -239,7 +239,7 @@ function DialogoReceta({ p, h, receta, onCerrar, inicial }: PropsRasgo) {
           <div className="lz-bloque">
             {conCartas ? (
               <CartasEleccion titulo={cartasApuntan ? 'Elige y apunta en el mapa' : 'Qué hace'} conTexto {...(cartasApuntan ? { onPulsar: (id: string) => { setOpcionId(id); void apuntar(id); } } : { valor: opcion?.id, onElegir: setOpcionId })}
-                opciones={receta.opciones.map((o) => ({ valor: o.id, nombre: `${o.texto}${o.coste === 0 && !o.conEspacio ? ' (sin gastar uso)' : ''}`, texto: o.lema, imagen: iconoBg3DeNombre(o.icono) ?? undefined }))} />
+                opciones={receta.opciones.map((o) => ({ valor: o.id, nombre: `${o.texto}${o.coste === 0 && !o.conEspacio && quedan != null ? ' (sin gastar uso)' : ''}`, texto: o.lema, imagen: iconoBg3DeNombre(o.icono) ?? undefined }))} />
             ) : <>
             <h3>Qué hace</h3>
             <div className="chips" role="radiogroup" aria-label="Opciones del rasgo">

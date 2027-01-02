@@ -27,9 +27,9 @@ export function BotonesConcentracion({ personajeId, f, enMesa }: { personajeId: 
   const [usando, setUsando] = useState(false);
   const usar = (a: Atajo) => {
     setUsando(true);
-    tirarAtajo(a, (ajuste) => {
+    tirarAtajo(a, (ajuste, _n, uso) => {
       setUsando(false);
-      const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: f.entradaId, ajuste, origen: a.nombre, autor: primerNombre(estado.personajes.find((p) => p.id === personajeId)?.nombre ?? 'DM'), atajo: a.uso });
+      const m = hacerMesa({ tipo: 'ajustar-tirada', entradaId: f.entradaId, ajuste, origen: a.nombre, autor: primerNombre(estado.personajes.find((p) => p.id === personajeId)?.nombre ?? 'DM'), atajo: uso });
       if (m) { avisar(m, true); return; }
       // No ha bastado y era lo último que tenía
       if (total(ajustarTirada(f.tirada, ajuste)) < f.cd && f.remedios.length < 2) perderConcentracion(personajeId);

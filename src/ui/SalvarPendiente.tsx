@@ -88,12 +88,12 @@ export function BotonPendiente({ entradaId, actorId, pendiente, conNombre, alSal
   };
   if (fallo) {
     const aceptar = () => { setFallo(null); hacerMesa({ tipo: 'salvar-pendiente', entradaId, actorId, salvacion: fallo.salvacion, ...fallo.extra }); };
-    const usar = (a: Atajo) => tirarAtajo(a, (ajuste) => {
+    const usar = (a: Atajo) => tirarAtajo(a, (ajuste, _n, uso) => {
       const t = ajustarTirada(fallo.tirada, ajuste);
       const nuevo = total(t);
       const salvacion: SalvacionTirada = { ...fallo.salvacion, total: nuevo, supera: nuevo >= fallo.salvacion.cd, dados: t.dados.filter((d) => d.tipo === 'd20').map((d) => d.valor), mod: t.modificador };
       setFallo(null);
-      hacerMesa({ tipo: 'salvar-pendiente', entradaId, actorId, salvacion, atajo: a.uso, nota: `${a.nombre}: ${fallo.salvacion.total} → ${nuevo}`, ...fallo.extra });
+      hacerMesa({ tipo: 'salvar-pendiente', entradaId, actorId, salvacion, atajo: uso, nota: `${a.nombre}: ${fallo.salvacion.total} → ${nuevo}`, ...fallo.extra });
     });
     return (
       <span className="pend-botones pend-fallo">
