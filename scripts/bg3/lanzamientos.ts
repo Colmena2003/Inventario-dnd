@@ -154,7 +154,7 @@ export const LANZAMIENTOS: Record<string, FichaLanzamiento> = {
   'Cloud of Daggers': { tipo: 'dano', objetivos: ZONA, duracion: min(1), porNivel: '2d4', pendiente: 'Vuelve a hacer el daño a quien entre o empiece el turno dentro' },
   'Crown of Madness': control('sab', 1, undefined, min(1), 'Ataca a quien tú elijas; repite la salvación cada turno'),
   Darkness: zona(min(10), 'Oscuridad mágica de 15 pies'),
-  'Darkvision (spell)': { tipo: 'mejora', objetivos: aliado(), efecto: ef(horas(8), { objetivo: 'sentido:oscuridad', valor: 18, fijar: true }) },
+  'Darkvision (spell)': { tipo: 'mejora', objetivos: aliado(), efecto: ef(horas(8), { objetivo: 'sentido:oscuridad', valor: 60, fijar: true }) },
   'Detect Thoughts': { tipo: 'utilidad', objetivos: YO, efecto: ef(min(1), nota('Lee pensamientos superficiales')) },
   'Enhance Ability': { tipo: 'mejora', objetivos: aliado(1, sube1), elige: { titulo: 'Característica', opciones: ['Fuerza', 'Destreza', 'Constitución', 'Inteligencia', 'Sabiduría', 'Carisma'] }, efecto: ef(horas(1), vent('pruebas de {elegido}')) },
   'Enlarge/Reduce': { tipo: 'mejora', objetivos: aliado(), efecto: ef(min(1), vent('pruebas y salvaciones de Fuerza', ['salv:fue', 'prueba:fue']), { objetivo: 'danoExtra', texto: '1d4' }), pendiente: 'Son los datos de Agrandar; para Reducir, quita el efecto y aplica −1d4 y desventaja a mano' },

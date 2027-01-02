@@ -58,6 +58,11 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 139 del repaso general: efectos en criaturas.** Comparados los modificadores que dejan los conjuros con lo que
+  lee una instancia. `actor.ts`: velocidades que no tenía, que fijan o que igualan a la de caminar (`velocidadCon`), CA fija o de otra
+  fórmula (`caCon`) y Death Ward (`herir`). `vision.ts`: sentidos de un efecto. `iniciativa.ts` y `esconderse.ts`: bonos, dados, ventaja
+  y desventaja. `ataqueCriatura.ts`: ataques con Fuerza (`atacaConFuerza`). Darkvision venía en metros (18) del compendio: su regla pone
+  los pies de cada edición. A mano: Aid y Heroes' Feast no suben los PV máximos de una criatura. Prueba: `efectosEnCriatura.test.ts`.
 - **2027-01-03 · Ronda 134 del repaso general: un combate desde la tableta.** Nueva clase `sin-lado` en `.mesa-tv` (compacto y menos de
   900 de ancho; incluye a `estrecha`): el Registro no se abre solo, los mandos del turno van debajo de los retratos y los letreros,
   debajo de ellos. En tableta tumbada con el Registro abierto se corren la iniciativa, el paso siguiente, la tira del conjuro y los

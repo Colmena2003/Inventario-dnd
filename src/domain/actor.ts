@@ -9,7 +9,8 @@ import { plantillaDe } from './plantilla';
 import { conDanoCriatura } from './formaSalvaje';
 import { AGOTAMIENTO_MAX, cambiarCondiciones, condicionDe, conDerribado, efectosCondiciones, reglaDe } from './condiciones';
 import { modsEfectos, type ModActivo } from './efectos';
-import { modsPasivas, salvacionesDeFicha } from './fichaCriatura';
+import { modDe, modsPasivas, salvacionesDeFicha } from './fichaCriatura';
+import { noCaeDeEfecto } from './pasivasNivel';
 import { conTurno } from './duracionTurno';
 import { alMorir } from './rafagaTexto';
 import { absorbido, cdAguante, noSeCura, sigueEnPie, trasHerida, type ParteDano, type Rasgos } from './rasgosCriatura';
@@ -133,8 +134,18 @@ function velocidadCon(v0: Partial<Record<Movimiento5e, number>>, cond: ReturnTyp
   let v = v0;
   if (mods.some((m) => m.objetivo.startsWith('vel'))) {
     const tope = Math.min(...mods.filter((m) => m.objetivo === 'velocidadMax').map((m) => m.valor ?? Infinity));
-    v = Object.fromEntries((Object.entries({ caminar: 30, ...v0 }) as [Movimiento5e, number][]).map(([k, n]) => {
-      const conSuma = n > 0 ? n + sumaMods(mods, 'velocidad') + sumaMods(mods, `vel:${k}`) : n;
+    const todas: Partial<Record<Movimiento5e, number>> = { caminar: 30, ...v0 };
+    // Y las que no tenía y le da un efecto: Fly a un lobo, Spider Climb, Freedom of Movement
+    for (const m of mods) if (m.objetivo.startsWith('vel:')) todas[m.objetivo.slice(4) as Movimiento5e] ??= 0;
+    /** Su velocidad en ese modo: con lo que suma, la que fija («a flying speed of 60 feet») y la que iguala a la de caminar. */
+    const suya = (k: Movimiento5e, n: number): number => {
+      const conModo = Math.max(n + sumaMods(mods, `vel:${k}`), ...fijosDe(mods, `vel:${k}`));
+      const igual = k === 'caminar' ? undefined : mods.find((m) => m.objetivo === `vel:${k}` && /^caminar(?: ×2)?$/.test(m.texto ?? ''));
+      const base = conModo > 0 ? conModo + sumaMods(mods, 'velocidad') : conModo;
+      return igual ? Math.max(base, suya('caminar', todas.caminar!) * (igual.texto === 'caminar' ? 1 : 2)) : base;
+    };
+    v = Object.fromEntries((Object.entries(todas) as [Movimiento5e, number][]).map(([k, n]) => {
+      const conSuma = suya(k, n);
       const doble = hay('velocidadDoble') ? conSuma * 2 : conSuma;
       return [k, Math.max(0, Math.min(tope, hay('velocidadMitad') ? Math.floor(doble / 2) : doble))];
     }));
@@ -176,7 +187,7 @@ export function actorDe(e: Estado, id: string): Actor | undefined {
   const caBase = i.forma ? c?.ca : i.ca ?? c?.ca;
   return {
     tipo: 'criatura', id, nombre: i.nombre, imagenUrl: c?.imagenUrl, tokenUrl: c?.tokenUrl,
-    pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caBase + sumaMods(mods, 'ca'),
+    pvActual: i.pvActual, pvMax: i.pvMax, pvTemporales: i.pvTemporales ?? 0, ca: caBase === undefined ? undefined : caCon(caBase, c, mods),
     condiciones: i.condiciones, detalleCondiciones: i.detalleCondiciones ?? {}, agotamiento: i.agotamiento ?? 0, efectos: i.efectos ?? [], ...(i.turnoHecho ? { turnoHecho: i.turnoHecho } : {}),
     salvaciones: salvacionesCriatura(c), velocidad: velocidadCon(velocidadesDeTexto(c?.velocidad), cond, mods),
     tamano: tamanoDe(c?.tamano), espacio: espacioDe(tamanoDe(c?.tamano), (i.forma ? null : espacioDeTexto(i.espacio)) ?? espacioCriatura(c)),
@@ -230,6 +241,16 @@ export function listaDefensas(texto?: string): string[] {
 /** Lo que cambia a una criatura: sus pasivas automáticas (de la plantilla) y los efectos que lleva (la instancia). */
 export const modsCriatura = (c: Criatura | undefined, i: Pick<Instancia, 'efectos'>): ModActivo[] => [...modsPasivas(c), ...modsEfectos(i)];
 const textosMods = (mods: ModActivo[], objetivo: ModActivo['objetivo']) => [...new Set(mods.filter((m) => m.objetivo === objetivo && m.texto?.trim()).map((m) => m.texto!.trim()))];
+const fijosDe = (mods: ModActivo[], objetivo: ModActivo['objetivo']) => mods.flatMap((m) => (m.objetivo === objetivo && m.fijar && m.valor != null ? [m.valor] : []));
+/**
+ * Su CA con lo que lleva encima, como en un personaje (hoja.ts): otra forma de calcularla si sale mejor (Mage Armor: 13 más su
+ * Destreza), lo que suma y la que no baja de un número (Barkskin: 16, o 17 en 2024).
+ */
+const caCon = (base: number, c: Criatura | undefined, mods: ModActivo[]): number => {
+  const otras = mods.flatMap((m) => (m.objetivo === 'caBase' && m.valor != null
+    ? [Math.min(m.hasta ?? Infinity, [...(m.sumaCar ? [m.sumaCar] : []), ...(m.sumaCars ?? [])].reduce((s, k) => s + (c ? modDe(c, k) : 0), m.valor))] : []));
+  return Math.max(Math.max(base, ...otras) + sumaMods(mods, 'ca'), ...fijosDe(mods, 'ca'));
+};
 const sumaMods = (mods: ModActivo[], objetivo: ModActivo['objetivo']) => mods.filter((m) => m.objetivo === objetivo && !m.fijar).reduce((s, m) => s + (m.valor ?? 0), 0);
 
 /** Las condiciones a las que es inmune una criatura: las de su ficha y las de sus pasivas o efectos. */
@@ -336,6 +357,9 @@ function herir(e: Estado, id: string, dano: number, o: { tipos?: readonly (strin
     const i = conTrasHerida(e, i0, o.tipos ?? []);
     const { aguanta: _a, explota: _x, ...r } = conDanoCriatura(i, dano);
     if (i.pvActual <= 0 || r.pvActual > 0 || i.forma) return r;
+    // Death Ward: «the target instead drops to 1 Hit Point, and the spell ends»
+    const lleva = noCaeDeEfecto(e, i);
+    if (lleva) return { ...r, pvActual: lleva.pv, efectos: (r.efectos ?? []).filter((x) => x.id !== lleva.efecto.id) };
     const hs = plantillaDe(e, i)?.habilidades;
     const h = sigueEnPie(hs, dano, i.usosGastados);
     if (h) return { ...r, pvActual: 1, usosGastados: { ...i.usosGastados, [h.id]: (i.usosGastados?.[h.id] ?? 0) + 1 } };
