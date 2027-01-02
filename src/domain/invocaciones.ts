@@ -260,7 +260,7 @@ export function tareasInvocacion(e: Estado): TareaInvocacion[] {
 /** Un número fijo para un texto (FNV-1a): la semilla del azar repetible. */
 const semillaDe = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
-const fichaDe = (e: Estado, actorId: string): Ficha | undefined => {
+export const fichaDe = (e: Estado, actorId: string): Ficha | undefined => {
   const activa = e.mesa?.activa;
   return (activa && fichaDeActor(e, activa, actorId)) || fichasDe(e).find((f) => f.actorId === actorId);
 };
@@ -273,7 +273,7 @@ function fueraDeEscena(e: Estado, personajeId: string, efectoId: string): Instan
 }
 
 /** Cada una, en el hueco libre más cercano a quien la trae. */
-function fichasJuntoA(e: Estado, f: Ficha, van: readonly Instancia[], fecha: number): Ficha[] {
+export function fichasJuntoA(e: Estado, f: Ficha, van: readonly Instancia[], fecha: number): Ficha[] {
   const ocupadas = fichasDeEscena(e, f.escenaId).map((y) => ({ x: y.x, y: y.y, ...casillasDe(e, y) }));
   return van.map((i): Ficha => {
     const tam = casillasDe(e, { actorId: i.id });

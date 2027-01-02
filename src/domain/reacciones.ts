@@ -19,6 +19,7 @@ import { anotar } from './registro';
 import type { EntradaRegistro, Estado, HabilidadCriatura, HabilidadPj, Personaje, PlantillaEfecto } from './tipos';
 import { aplicarEfecto, quitarEfectosSi } from './uso';
 import { edicionDeActor, edicionPj, type Edicion } from './ediciones';
+import { divisionDe, partirEnDos, seParte } from './divide';
 import { ataqueTirado } from './efectosAtaque';
 import { ajustarEnRegistro, esReciente, motivoNoAjustar } from './ajustesTirada';
 import { contraCa } from './objetivos';
@@ -392,11 +393,14 @@ export function usarReaccionCriatura(e: Estado, instanciaId: string, habilidadId
     : cambio?.que === 'mitad' ? `recibe la mitad del daño de ese ataque${loDemas(dice)}`
       : cambio?.que === 'resta' ? `${quita} menos de daño de ese ataque (1d${cambio.caras}: ${dado}${cambio.mas ? ` + ${cambio.mas}` : ''})${loDemas(dice)}`
         : cambio ? `desventaja a ese ataque (${dado})${loDemas(dice)}` : dice;
-  const texto = `${i.nombre} usa ${r.habilidad.nombre}${hace ? `: ${hace}` : ''}`.slice(0, 500);
+  const parte = seParte(r.habilidad);
+  if (parte && !divisionDe(e, instanciaId)) throw new Error(`${i.nombre} no se puede partir: tiene que ser Mediana o mayor y tener al menos 10 PV`);
+  const texto = `${i.nombre} usa ${r.habilidad.nombre}${parte ? ': se parte en dos, cada una con la mitad de sus PV y un tamaño menos' : hace ? `: ${hace}` : ''}`.slice(0, 500);
   const tras = suma ? conMasCa(e, instanciaId, ataqueId!, suma.n)
     : cambio?.que === 'desventaja' ? ajustarEnRegistro(e, { entradaId: ataqueId!, ajuste: { tipo: 'modo', modo: 'desventaja', valor: dado! }, origen: r.habilidad.nombre ?? 'Reacción', autor: i.oculta ? 'Máster' : i.nombre ?? 'Criatura' })
       : cambio ? conMenosDano(e, instanciaId, ataqueId!, cambio.que === 'mitad' ? { mitad: true } : { resta: quita }) : e;
-  return anotar(gastar(tras, instanciaId, 'reaccion'), { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
+  const gastada = gastar(parte ? partirEnDos(tras, instanciaId, `${base.id}-mitad`, base.fecha) : tras, instanciaId, 'reaccion');
+  return anotar(gastada, { ...base, quien: QUIEN_DM, tipo: 'mensaje', texto, ...(i.oculta ? { para: QUIEN_DM } : {}) } as EntradaRegistro);
 }
 
 /** El último golpe de un personaje a cada criatura que aún puede reaccionar a él: al Máster le sale encima de la barra, sin abrir el registro. */

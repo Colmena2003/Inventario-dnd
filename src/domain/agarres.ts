@@ -2,10 +2,11 @@
 
 import { actorDe } from './actor';
 import { condicionDe } from './condiciones';
+import { TAMANOS } from './distancias';
 import { edicionDeActor } from './ediciones';
-import type { DetalleCondicion, Estado, Tamano } from './tipos';
+import type { DetalleCondicion, Estado } from './tipos';
 
-export const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
+export { TAMANOS };
 
 /** Su condición de agarrado y quién le agarra (null si no lo está). */
 export function agarradoPor(e: Estado, id: string): { condicion: string; origen?: string } | null {

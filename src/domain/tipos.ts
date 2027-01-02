@@ -1594,6 +1594,8 @@ export interface Instancia {
   usosGastados?: Record<string, number>;
   /** Ha caído a 0 PV y le queda por tirar su salvación de Constitución para quedarse a 1 (aguante.ts): la CD. */
   aguanta?: number;
+  /** Se ha partido en dos (divide.ts): cuántas veces, que son los tamaños que ha perdido, y cuándo fue la última. */
+  dividida?: { veces: number; fecha: number };
   /** Ha caído y estalla al morir: el rasgo que aún no ha salido (rafagas.ts). */
   explota?: string;
   /** Convertida en otra criatura por un conjuro (polimorfar.ts): mientras dure, su plantilla es la de esa. */

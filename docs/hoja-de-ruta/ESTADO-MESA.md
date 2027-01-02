@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 154 del repaso general: las que se parten en dos.** Split del Ochre Jelly y del Black Pudding (`divide.ts`), en las dos
+  ediciones: con daño cortante o de relámpago, aunque sean inmunes, o al quedar a la mitad en 2024, al Máster le sale el aviso encima de la
+  barra. La segunda sale a su lado, en su iniciativa, las dos con la mitad de los PV y un tamaño menos (`Instancia.dividida`). Las
+  condiciones y los efectos se quedan en la primera.
 - **2027-01-03 · Ronda 153 del repaso general: los ataques de conjuro sin daño.** Un ataque se reconocía por su arma o por el daño que lleva
   detrás, así que Ray of Enfeeblement, Contagion y Plane Shift de 2014 se quedaban sin «Impacta / Falla», sin gastar lo que acaba al
   atacar y sin reacciones de criaturas, y un 20 natural no dejaba su efecto. Ahora todo pregunta a `ataqueTirado` (`efectosAtaque.ts`).

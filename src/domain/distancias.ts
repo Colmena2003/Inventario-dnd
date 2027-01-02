@@ -97,6 +97,8 @@ const TAMANO_DE: Record<string, Tamano> = {
  * Tamaño a partir de un texto libre del bestiario o de 5etools («Grande», «Huge», «H», «Mediano o Pequeño»): la
  * primera palabra que sea un tamaño. null si no hay ninguno.
  */
+/** De menor a mayor. */
+export const TAMANOS: Tamano[] = ['diminuto', 'pequeño', 'mediano', 'grande', 'enorme', 'gargantuesco'];
 export function tamanoDe(texto: string | undefined): Tamano | null {
   for (const palabra of (texto ?? '').toLowerCase().split(/[^\p{L}]+/u)) {
     const t = TAMANO_DE[palabra];

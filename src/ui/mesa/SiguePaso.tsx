@@ -12,6 +12,7 @@ import { alternarExtra, extrasOfrecidos } from '../../domain/furtivo';
 import { conMarcas } from '../../domain/marcas';
 import { primerNombre } from '../../domain/reglas';
 import { pasosPendientes, propuestasPendientes, VIGENCIA_PASO, type Paso } from '../../domain/siguePaso';
+import { divisionesPendientes, type DivisionPendiente } from '../../domain/divide';
 import { golpesParaReaccionar, lemaReaccion, type GolpeParaReaccionar } from '../../domain/reacciones';
 import type { AtaqueArma } from '../../domain/hoja';
 import type { EntradaRegistro, Estado, Personaje } from '../../domain/tipos';
@@ -42,13 +43,14 @@ export function useSiguePaso(esDm: boolean) {
   const propuestas = esDm ? propuestasPendientes(estado).filter((x) => !quitados.includes(x.id)) : [];
   const oportunidades = propio || esDm ? oportunidadesPendientes(estado, { esDm, personajes: propio ? [propio] : [] }, Date.now()).filter((x) => !quitados.includes(x.id)) : [];
   const reacciones = esDm ? golpesParaReaccionar(estado, Date.now(), VIGENCIA_PASO).filter((x) => !quitados.includes(`${x.ataqueId}:reaccion:${x.instanciaId}`)) : [];
-  const hay = pasos.length > 0 || oportunidades.length > 0 || reacciones.length > 0;
+  const divisiones = esDm ? divisionesPendientes(estado, Date.now(), VIGENCIA_PASO).filter((x) => !quitados.includes(`${x.entradaId}:se-parte:${x.instanciaId}`)) : [];
+  const hay = pasos.length > 0 || oportunidades.length > 0 || reacciones.length > 0 || divisiones.length > 0;
   useEffect(() => {
     if (!hay) return;
     const t = setInterval(() => repasar((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, [hay]);
-  return { pasos, propuestas, oportunidades, reacciones, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
+  return { pasos, propuestas, oportunidades, reacciones, divisiones, quitar: (clave: string) => setQuitados((l) => [...l.slice(-40), clave]) };
 }
 
 function Tarjeta({ titulo, que, onQuitar, children }: { titulo: ReactNode; que: ReactNode; onQuitar: () => void; children: ReactNode }) {
@@ -222,6 +224,18 @@ export function TarjetaReaccion({ x, onQuitar }: { x: GolpeParaReaccionar; onQui
       {x.habilidades.slice(0, 2).map((h) => (
         <button key={h.id} type="button" className="btn sec peq" title={h.descripcion} onClick={() => reaccionCriatura(x.instanciaId, h.id, x.ataqueId)}>{h.nombre}{lemaReaccion(h)}</button>
       ))}
+      <button type="button" className="btn sec peq" onClick={quitar}>Nada</button>
+    </Tarjeta>
+  );
+}
+
+/** Al Máster: un Ochre Jelly o un Black Pudding que acaba de recibir daño cortante o de relámpago se puede partir en dos. */
+export function TarjetaDivision({ x, onQuitar }: { x: DivisionPendiente; onQuitar: (clave: string) => void }) {
+  const { estado, reaccionCriatura } = useCofre();
+  const quitar = () => onQuitar(`${x.entradaId}:se-parte:${x.instanciaId}`);
+  return (
+    <Tarjeta titulo={`${nombres(estado, [x.instanciaId])} se puede partir en dos`} que="Cada una, con la mitad de sus PV y un tamaño menos · gasta su reacción" onQuitar={quitar}>
+      <button type="button" className="btn sec peq" title={x.habilidad.descripcion} onClick={() => reaccionCriatura(x.instanciaId, x.habilidad.id)}>{x.habilidad.nombre}</button>
       <button type="button" className="btn sec peq" onClick={quitar}>Nada</button>
     </Tarjeta>
   );
