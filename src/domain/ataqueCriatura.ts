@@ -40,6 +40,7 @@ import { activosDe, aplicar, sumar, valor, type ModActivo } from './efectos';
 import { quitaCriticos } from './pasivasObjeto';
 import {
   bonoAtaque, cdSalvacion, competenciaDe, costeLegendario, disparosDe, efectoDePasiva, formulaParte, gastoDe, idPasiva, modDe, NOMBRE_GASTO, unaVezPorRonda,
+  nombreDano,
 } from './fichaCriatura';
 import { gastarLegendarias, leerAccion, legendariasMax } from './monstruo';
 import { recargaDe, usarRecarga } from './porTurno';
@@ -478,7 +479,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
   const tirarDanos = (partes: ParteResuelta[], critico: boolean, etiqueta: string) => partes.map((p, k) => {
     const formula = critico ? formulaCritica(p.formula, p.critExtra, reglasMesaDe(e).critico) : p.formula;
     const conBono = k === 0 && bonoDano ? `${formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : formula;
-    const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${p.tipo}` : ''}${critico ? ' (crítico)' : ''}`, generar, k === 0 ? restan : []);
+    const t = tirarFormula(i, conBono, `${nombre} · ${etiqueta}${p.tipo ? ` ${nombreDano(p.tipo)}` : ''}${critico ? ' (crítico)' : ''}`, generar, k === 0 ? restan : []);
     return t ? { t, tipo: p.tipo, ...(critico ? { normal: sinCritico(t, k === 0 && bonoDano ? `${p.formula}${bonoDano > 0 ? '+' : '-'}${Math.abs(bonoDano)}` : p.formula) } : {}) } : null;
   }).filter((x) => !!x);
   /**
@@ -619,7 +620,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         if (sinCritico !== undefined) (det.normal ??= []).push(parteGolpe(sinCritico, ajustarDano(objetivo, sinCritico, tipo, magico, d.plateada).dano, tipo, magico, d.plateada));
         bruto.push({ ...(tipo ? { tipo } : {}), base, normal: sinCritico ?? base });
         suma += aj.dano;
-        if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
+        if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ? nombreDano(tipo) : 'daño'}`);
       }
       sumarDano(id, suma);
       curarse(id, det.impacto);
@@ -636,7 +637,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const aj = ajustarDano(yo, x.dano, x.tipo, true);
         sumarDano(i.id, aj.dano);
         det.devuelto = (det.devuelto ?? 0) + aj.dano;
-        res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño ${x.tipo}`);
+        res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño ${nombreDano(x.tipo)}`);
       }
       // Y lo que quema a quien le golpea: su cuerpo o un conjuro (devolverGolpe.ts)
       const devuelve = represaliasContra(e, i.id, id, { cac: d.cac }).filter((x) => !x.gasta || !plan.devueltos?.some((y) => y.efectoId === x.gasta!.efectoId));
@@ -650,7 +651,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const aj = ajustarDano(yo, Math.max(0, total(t)), tipo, true);
         sumarDano(i.id, aj.dano);
         det.devuelto = (det.devuelto ?? 0) + aj.dano;
-        res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño${tipo ? ` ${tipo}` : ''}`);
+        res(i.id).cambios.push(`${x.nombre} de ${nombreDe(e, id)}: ${aj.dano} de daño${tipo ? ` ${nombreDano(tipo)}` : ''}`);
       }
     }
     // Instinctive Charm (desviar.ts): si puede desviar el golpe, se deja tirado cómo le iría a cada otro
@@ -665,7 +666,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     const libra = s && (!s.soloSiImpacta || impacta) ? noLeAfecta(e, id, s.aQuien) : null;
     if (libra) { res(id).cambios.push(`${nombre}: no le afecta, ${libra}`); s = undefined; }
     // Lo que frena, quita la reacción, da desventaja…: lo del impacto, con él; lo de la salvación, según salga
-    const efectosDe = (...cuando: Secuela['cuando'][]) => efectosDeSecuelas(e, i, id, h, secuelas.filter((x) => cuando.includes(x.cuando)));
+    const efectosDe = (...cuando: Secuela['cuando'][]) => efectosDeSecuelas(e, i, id, h, secuelas.filter((x) => cuando.includes(x.cuando)), s);
     const conSecuelas = (donde: 'impacta' | 'otras', ...cuando: Secuela['cuando'][]) => {
       const efectos = efectosDe(...cuando);
       if (!efectos.length) return;
@@ -725,7 +726,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
             if (det.normal && s.soloSiImpacta) det.normal.push(parteGolpe(base, aj.dano, tipo, true));
             if (evade && !evasionAnotada.has(id)) { evasionAnotada.add(id); res(id).cambios.push('Evasión'); }
             suma += aj.dano;
-            if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ?? 'daño'}`);
+            if (aj.defensa) res(id).cambios.push(`${aj.defensa === 'inmune' ? 'Inmune' : aj.defensa === 'resistente' ? 'Resiste' : 'Vulnerable'} al ${tipo ? nombreDano(tipo) : 'daño'}`);
           }
           sumarDano(id, suma);
           curarse(id, s.soloSiImpacta && d.ataque !== undefined ? det.impacto : det.otro);

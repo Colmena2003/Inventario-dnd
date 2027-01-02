@@ -9,7 +9,7 @@ import { noSonDano } from './ayudaCriatura';
 import { instancia, modsCriatura, normalizar, plantillaDe, salvacionesCriatura, tipoDano } from './actor';
 import { ataqueEscrito, type AtaqueEscrito } from './ataqueEscrito';
 import { CARACTERISTICA_DE_NOMBRE } from './texto';
-import { bonoHabilidadFicha, recursosDe } from './fichaCriatura';
+import { bonoHabilidadFicha, nombreDano, recursosDe } from './fichaCriatura';
 import { modificador } from './reglas';
 import { tiradaDeValor } from './ataques';
 import { ABREV_CAR, CARACTERISTICAS, HABILIDADES, HABILIDAD_INGLES, TIPOS_DANO } from './catalogo';
@@ -84,7 +84,7 @@ export function prepararAtaque(e: Estado, instanciaId: string, h: HabilidadCriat
   const nombre = h.nombre || 'Ataque';
   const prep = tiradaDeValor(conCondiciones(e, i, valor(d.ataque, 'Ataque'), 'ataque'), `${nombre} · ataque`, { salvacion: false });
   const tirada = crearTirada({ ...base(i), seleccion: prep.seleccion, modificador: prep.modificador, motivo: prep.motivo, ...(prep.modo ? { modo: prep.modo } : {}) }, generar);
-  const partes = d.danos.map((x) => ({ formula: x.formula, motivo: `${nombre} · daño${x.tipo ? ` ${x.tipo}` : ''}` }));
+  const partes = d.danos.map((x) => ({ formula: x.formula, motivo: `${nombre} · daño${x.tipo ? ` ${nombreDano(x.tipo)}` : ''}` }));
   return { tirada, ...(partes.length ? { siguiente: { ...partes[0], ...(partes.length > 1 ? { mas: partes.slice(1) } : {}) } } : {}) };
 }
 
@@ -95,7 +95,7 @@ export function prepararDano(e: Estado, instanciaId: string, h: HabilidadCriatur
   const nombre = h.nombre || 'Daño';
   return leerAccion(h).danos.flatMap((x) => {
     const f = parsearFormula(x.formula, CASEROS);
-    return f ? [crearTirada({ ...base(i), seleccion: f.seleccion, modificador: f.modificador, minimo: 0, motivo: `${nombre} · daño${x.tipo ? ` ${x.tipo}` : ''}` }, generar)] : [];
+    return f ? [crearTirada({ ...base(i), seleccion: f.seleccion, modificador: f.modificador, minimo: 0, motivo: `${nombre} · daño${x.tipo ? ` ${nombreDano(x.tipo)}` : ''}` }, generar)] : [];
   });
 }
 

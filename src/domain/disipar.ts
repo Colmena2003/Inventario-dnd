@@ -93,4 +93,4 @@ export const noGastaSiFalla = (e: Estado, p: Personaje) => edicionPj(e, p) === '
 /** Lo que acaba Remove Curse, por su texto: las que se llaman maldición y las que dicen que ese conjuro las quita. */
 const MALDICIONES = /\bcurse\b|maldicion|^hex$|^geas$|^modify memory$/;
 /** Las maldiciones que lleva: conjuros o rasgos (la Maldición del filo), por el lanzamiento o por su efecto. */
-export const maldicionesDe = (e: Estado, id: string) => { const a = deQuien(e, id); return (a?.efectos ?? []).filter((ef) => MALDICIONES.test(norm(ef.nombre)) && !soloLoMantiene(a!, ef)); };
+export const maldicionesDe = (e: Estado, id: string) => { const a = deQuien(e, id); return (a?.efectos ?? []).filter((ef) => (ef.maldicion || MALDICIONES.test(norm(ef.nombre))) && !soloLoMantiene(a!, ef)); };
