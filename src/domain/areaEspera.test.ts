@@ -91,6 +91,10 @@ describe('las áreas que el compendio no traía', () => {
   });
 });
 
+it.each(['2014', '2024'] as const)('Gust of Wind (%s): «60 feet long and 10 feet wide»', (ed) => {
+  expect(alcanceDe(conjuro('Gust of Wind', ed).conjuro).area).toEqual({ forma: 'linea', pies: 60, ancho: 10 });
+});
+
 it('«each creature of your choice»: los tuyos quedan fuera al apuntar', () => {
   const l = fichas.filter((h) => designaInafectados(h.descripcion) && alcanceDe(conjuro(h.nombre, h.version as Edicion).conjuro, h.descripcion).area).map((h) => `${h.nombre} ${h.version}`);
   for (const n of ['Slow 2014', 'Slow 2024', 'Destructive Wave 2014', 'Destructive Wave 2024', 'Spirit Guardians 2014', 'Conjure Volley 2024', 'Weird 2024']) expect(l).toContain(n);

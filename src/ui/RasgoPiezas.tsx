@@ -265,7 +265,7 @@ function SelectorResistencia({ h, acciones }: { h: HabilidadPj; acciones: Accion
     <div className="rs-mods rs-resistencia" data-sin-arrastre>
       <h4>{titulo}</h4>
       <div className="chips" role="radiogroup" aria-label={`${titulo} de ${h.nombre}`}>
-        <button type="button" role="radio" disabled={acciones.ajena} aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>Ninguna</button>
+        <button type="button" role="radio" disabled={acciones.ajena} aria-checked={!actual} className={`chip ${!actual ? 'on' : ''}`} onClick={() => actual && acciones.cambiarResistencia(h, undefined)}>{v.de.length ? 'Ninguna' : 'Ninguno'}</button>
         {v.de.map((t) => {
           const { d, tipo } = iconoDano(t);
           const on = actual === t;
