@@ -421,7 +421,7 @@ export function conEfectoDeRasgo(receta: RecetaRasgo, nombre: string, x: Context
   const puesto = regla.pon(x);
   const lista = Array.isArray(puesto) ? puesto : [puesto];
   const opciones = lista.map((o): OpcionRasgo => {
-    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto && o.coste !== 0 ? `; ${gasto}` : ''}` };
+    const r: OpcionRasgo = { ...base, ...o, lema: `${o.lema}${gasto && o.coste !== 0 ? `; ${o.coste ? gasto.replace('los que elijas de tus', `${o.coste} de tus`) : gasto}` : ''}` };
     // Una salvación que solo valía para lo que decía el texto no se queda en lo que ahora va sobre sí o sobre un aliado
     if (r.objetivos !== 'enemigo' || r.marca) { delete r.salvacion; if (!o.condicion) delete r.condicion; }
     // Una vez por turno o por descanso: la marca que dejó al usarlo

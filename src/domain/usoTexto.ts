@@ -384,7 +384,8 @@ const CONTENEDOR = /^(?:totem spirit|totemic attunement|hunter's prey|multiattac
 const memoria = new Map<string, UsoTexto | null>();
 
 /** Los que son una reserva con varias cosas dentro o se gastan desde otra ventana: su receta manda (rasgosAuto.ts). */
-const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcery points?|metamagic|channel divinity|combat superiority|superiority dice|arcane shot|canalizar divinidad|spellcasting|pact magic|weapon mastery|sneak attack|extra attack|wild shape|circle forms|combat wild shape|cunning strike|devious strikes|mystic arcanum.*|signature spells|improved cunning strike|heightened focus|arcane apotheosis)$/;
+// Wild Resurgence va en la ventana de Forma salvaje (formasDruida.ts); Eventide's Splendor, en Moon's Inspiration
+const CON_RECETA = /^(?:ki|focus|focus points?|monk's focus|font of magic|sorcery points?|metamagic|channel divinity|combat superiority|superiority dice|arcane shot|canalizar divinidad|spellcasting|pact magic|weapon mastery|sneak attack|extra attack|wild shape|circle forms|combat wild shape|cunning strike|devious strikes|mystic arcanum.*|signature spells|improved cunning strike|heightened focus|arcane apotheosis|eventide's splendor|wild resurgence|disciple of the elements)$/;
 
 /**
  * En 2014 lo que sube un rasgo es otro rasgo: «Bardic Inspiration (d8)», «Action Surge (two uses)». Si la ficha tiene el primero, este no es

@@ -26,6 +26,10 @@ export interface ConjuroPagado {
   sinConcentracion?: true;
   /** Lo que la app no hace sola. */
   pendiente?: string;
+  /** El nivel desde el que se puede pagar, si no es el del rasgo. */
+  nivel?: number;
+  /** «As a Magic action… you cast that spell»: con una acción, tarde lo que tarde. */
+  conAccion?: true;
   /** El rasgo hace algo más que eso: conserva su botón. */
   conBoton?: true;
 }
@@ -39,7 +43,10 @@ export const CONJUROS_PAGADOS: ConjuroPagado[] = [
   { de: 'clase:monk', rasgo: 'Empty Body', conjuros: ['Astral Projection'], reserva: 'ki', cuesta: 8, car: 'sab', pendiente: 'Solo viajas tú: así no puedes llevar a nadie', conBoton: true },
   // «When you cast either spell in this way, the spell doesn't require Concentration»
   { de: 'subclase:cleric-war-2024', rasgo: "War God's Blessing", conjuros: ['Shield of Faith', 'Spiritual Weapon'], reserva: 'canalizar', cuesta: 1, car: 'sab', sinConcentracion: true },
-  { de: 'subclase:sorcerer-shadow-xge', rasgo: 'Eyes of the Dark', conjuros: ['Darkness'], reserva: 'hechiceria', cuesta: 2, car: 'car', conBoton: true },
+  { de: 'subclase:sorcerer-shadow-xge', rasgo: 'Eyes of the Dark', conjuros: ['Darkness'], reserva: 'hechiceria', cuesta: 2, car: 'car', nivel: 3 },
+  // «Choose one spell from the Divination school on the Knowledge Domain Spells table… you cast that spell without expending a spell slot»
+  ...([[3, 'Comprehend Languages', 'Detect Magic', 'Detect Thoughts', 'Identify', 'Mind Spike'], [5, 'Tongues'], [7, 'Arcane Eye'], [9, 'Legend Lore', 'Scrying']] as [number, ...string[]][])
+    .map(([nivel, ...conjuros]): ConjuroPagado => ({ de: 'subclase:cleric-knowledge-2024-frhof', rasgo: 'Mind Magic', conjuros, reserva: 'canalizar', cuesta: 1, car: 'sab', nivel, conAccion: true })),
 ];
 
 /** Los que esos rasgos enseñan sin más: se lanzan como cualquier otro de los suyos. */
@@ -49,8 +56,7 @@ export const CONJUROS_CONOCIDOS: { de: string; rasgo: string; conjuro: string; n
   // «When you reach 3rd level in this class, you learn the darkness spell»
   { de: 'subclase:sorcerer-shadow-xge', rasgo: 'Eyes of the Dark', conjuro: 'Darkness', nivel: 3, car: 'car' },
 ];
-/** El nivel desde el que se puede pagar, si no es el del rasgo. */
-export const nivelDePagado = (x: ConjuroPagado, nivelRasgo: number) => (x.rasgo === 'Eyes of the Dark' ? 3 : nivelRasgo);
+export const nivelDePagado = (x: ConjuroPagado, nivelRasgo: number) => x.nivel ?? nivelRasgo;
 
 export const origenPagado = (x: Pick<ConjuroPagado, 'de' | 'rasgo'>) => `${x.de}:gratis:pago-${norm(x.rasgo).replace(/[^a-z0-9]+/g, '-')}`;
 
@@ -59,7 +65,7 @@ const EN_COSTE: Record<ReservaConjuro, string> = { ki: 'Ki', canalizar: 'Canaliz
 /** Cómo queda en la ficha: innato, con su precio, y con lo que el rasgo le cambia. */
 export function comoPagado(h: HabilidadPj, x: ConjuroPagado): HabilidadPj {
   const minuto: Duracion = { tipo: 'tiempo', segundos: MINUTO };
-  const base = (h.coste ?? '').split(' · ').filter((t) => !(x.sinConcentracion && /^concentraci/i.test(t))).map((t) => (x.adicional && t === 'Acción' ? 'Acción adicional' : t));
+  const base = (h.coste ?? '').split(' · ').filter((t) => !(x.sinConcentracion && /^concentraci/i.test(t))).map((t, i) => (x.conAccion && !i ? 'Acción' : x.adicional && t === 'Acción' ? 'Acción adicional' : t));
   const conjuro: DatosConjuro = { ...h.conjuro!, innato: true, caracteristica: x.car, ...(x.pendiente ? { pendiente: x.pendiente } : {}) };
   if (x.sinConcentracion) {
     delete conjuro.concentracion;
@@ -125,7 +131,7 @@ export function topeDePrecio(p: Personaje, h: Partial<Pick<HabilidadPj, 'origen'
 
 /** Un rasgo que solo lanza conjuros que ya van en la ficha: no lleva botón propio (usoTexto.ts). */
 export const soloLanza = (h: Partial<Pick<HabilidadPj, 'nombre' | 'descripcion'>>) =>
-  /\bto cast\b/i.test(h.descripcion ?? '') && CONJUROS_PAGADOS.some((x) => !x.conBoton && norm(x.rasgo) === norm(h.nombre ?? ''));
+  /\b(?:to|can|you) cast\b/i.test(h.descripcion ?? '') && CONJUROS_PAGADOS.some((x) => !x.conBoton && norm(x.rasgo) === norm(h.nombre ?? ''));
 
 /** «If you cast it with sorcery points, you can see through the darkness» (hechicero); «You can see within the spell's area when you cast it with this feature» (monje de 2024). */
 export function veSuOscuridad(h: HabilidadPj): boolean {

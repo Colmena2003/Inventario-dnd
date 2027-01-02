@@ -48,6 +48,17 @@ El PC 2 lo corrige si algo ya está hecho en una rama que no está aquí.)
 
 ## Diario
 
+### 2027-01-03 · Ronda 130 del repaso: rasgos que cobraban y no hacían nada
+- Los barridos de las rondas 122 y 123 miraban `soloTexto`; un rasgo que gasta puntos de otro («Gasta 1 punto de ki») no lo lleva y se
+  escapaba. Ahora `soloCobran.test.ts` tiene un trinquete con ellos: los 13 que quedan hacen lo suyo en la tirada que mejoran.
+- Con efecto (`REGLAS_COBRADAS` en `efectosSueltos.ts`): Revelation in Flesh (2014 y 2024), Sharpen the Blade, Touch of Death (clérigo de
+  2014), Relentless (2024). Mind Magic, en `conjurosPagados.ts` (`nivel` y `conAccion`, nuevos).
+- Dicen qué hacer a mano: Waxing and Waning, Empowered Healing, Artisan's Blessing.
+- Sin botón, porque ya van en otro sitio: Wild Resurgence (ventana de Forma salvaje), Eyes of the Dark, Eventide's Splendor, Disciple of the Elements.
+- Una velocidad «doble que la de caminar» se escribe `texto: 'caminar ×2'` (`hoja.ts`).
+- Comparados todos los nombres que buscan las expresiones de `src/domain` con los del compendio: no queda ninguno que no exista.
+- Sin SQL.
+
 ### 2027-01-03 · Ronda 129 del repaso: artífice, monje místico y bardo de la Creación
 - **Arreglo.** «Monk's Focus» (2024) no estaba en la expresión que busca los puntos de ki en `atajosTirada`: Disciplined Survivor no salía
   nunca. Había seis copias distintas de esa expresión; ahora todas usan `DUENO.ki` (`usoTexto.ts`).

@@ -378,9 +378,10 @@ function calcularHoja(e: Estado, p0: Personaje): Hoja {
       v = { ...v, total: Math.max(0, v.total) };
     }
     if (m === 'caminar') caminar = v.total;
-    // «A flying speed equal to your walking speed»: la de caminar ya con todo lo suyo
-    const igual = m === 'caminar' ? undefined : plegadas.find((x) => x.objetivo === `vel:${m}` && x.texto === 'caminar');
-    if (igual && caminar > v.total) v = sumar(v, igual.origen, caminar - v.total);
+    // «A flying speed equal to your walking speed», «twice your walking speed»: la de caminar ya con todo lo suyo
+    const igual = m === 'caminar' ? undefined : plegadas.find((x) => x.objetivo === `vel:${m}` && /^caminar(?: ×2)?$/.test(x.texto ?? ''));
+    const comoCaminar = igual?.texto === 'caminar' ? caminar : 2 * caminar;
+    if (igual && comoCaminar > v.total) v = sumar(v, igual.origen, comoCaminar - v.total);
     return [m, v];
   })) as Record<Movimiento5e, Valor>;
 

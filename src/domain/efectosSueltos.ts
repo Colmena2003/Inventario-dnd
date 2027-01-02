@@ -90,6 +90,45 @@ function burlarMuerte(x: ContextoRasgo): Parche[] {
   return [...mios.map((o) => con(`deshacer-${o.id}`, `Deshacer ${o.nombre}`, [o])), ...mios.slice(1).map((_, i) => con(`deshacer-${i + 2}`, `Deshacer ${i + 2}`, mios.slice(0, i + 2)))];
 }
 
+// ── Lo que solo cobraba ──────────────────────────────────────────────
+
+/** Revelation in Flesh: un punto por cada cambio, a la vez, durante 10 minutos. Las 15 maneras de juntarlos, de uno a los cuatro. */
+function carneRevelada({ hj }: ContextoRasgo): Parche[] {
+  const pies = hj().velocidad.caminar.total;
+  const cambios: [string, string, string, Modificador[]][] = [
+    ['ver', 'Ver lo invisible', 've lo invisible a 60 pies', [nota('Ve a las criaturas invisibles a 60 pies, si no tienen cobertura total')]],
+    ['volar', 'Volar', `vuela ${pies} pies y flota`, [{ objetivo: 'vel:volar', texto: 'caminar' }, nota('Flota')]],
+    ['nadar', 'Nadar', `nada ${2 * pies} pies y respira bajo el agua`, [{ objetivo: 'vel:nadar', texto: 'caminar ×2' }, nota('Respira bajo el agua')]],
+    ['fluir', 'Escurrirse', 'pasa por huecos de 1 pulgada', [nota('Pasa por huecos de 1 pulgada sin apretarse, y con 5 pies de movimiento se libra de un agarre o de ataduras no mágicas')]],
+  ];
+  return Array.from({ length: 15 }, (_, i) => cambios.filter((_c, k) => (i + 1) & (1 << k))).sort((a, b) => a.length - b.length).map((l) => {
+    const que = listaCon(l.map((c) => c[2]));
+    return {
+      ...estado('Revelación en la carne', `${que[0].toUpperCase()}${que.slice(1)} durante 10 minutos`, tiempo(10 * MINUTO), l.flatMap((c) => c[3])),
+      id: l.map((c) => c[0]).join('-'), texto: l.length === 4 ? 'Los cuatro' : listaCon(l.map((c, k) => (k ? c[1].toLowerCase() : c[1]))), coste: l.length, libre: undefined,
+    };
+  });
+}
+
+const REGLAS_COBRADAS: Regla[] = [
+  { nombre: /^revelation in flesh$/, pon: carneRevelada },
+  // [XGE] «grant one kensei weapon you touch a bonus to attack and damage rolls… no effect on a magic weapon that already has a bonus»
+  {
+    nombre: /^sharpen the blade$/, pon: () => [1, 2, 3].map((n) => ({
+      ...estado('Hoja afilada', `+${n} al ataque y al daño con un arma de kensei durante 1 minuto`, tiempo(MINUTO), [
+        ...(['ataque:cac', 'ataque:dist', 'dano:cac', 'dano:dist'] as const).map((objetivo): Modificador => ({ objetivo, valor: n })), nota('Solo con el arma de kensei que has tocado, y nada si ya tiene bonificador mágico'),
+      ]), id: `mas-${n}`, texto: `+${n}`, coste: n, libre: undefined,
+    })),
+  },
+  // [2014, dominio de la Muerte] «extra necrotic damage… equals 5 + twice his or her cleric level»
+  { nombre: /^touch of death$/, ed: '2014', pon: ({ nivel }) => golpe(`Al golpear cuerpo a cuerpo: +${5 + 2 * nivel} necrótico`, String(5 + 2 * nivel), 'necrótico', undefined, { sinAccion: true }) },
+  // [2024] «Once per turn, when you use a maneuver, you can roll 1d8 and use the number rolled instead of expending a Superiority Die»
+  { nombre: /^relentless$/, ed: '2024', usos: () => null, pon: () => ({ ...dado('1d8', 'En lugar del dado de superioridad'), lema: 'Al usar una maniobra, una vez por turno: tira 1d8 y usa ese número sin gastar un dado de superioridad', coste: 0, sinAccion: true, unaVez: 'turno' }) },
+  { nombre: /^waxing and waning$/, pon: () => ({ lema: 'Acción adicional: cambias tu fase lunar', objetivos: 'yo', pendiente: 'elige la fase nueva en los conjuros de tu ficha (Fase lunar).' }) },
+  { nombre: /^empowered healing$/, pon: () => ({ lema: 'Al curar tú o un aliado a 5 pies, una vez por turno: repites los dados que quieras de esa cura', objetivos: 'yo', sinAccion: true, unaVez: 'turno', pendiente: 'repite los dados de la cura que quieras y corrige los PV con lo que salga.' }) },
+  { nombre: /^artisan's blessing$/, pon: () => ({ lema: 'Un rito de 1 hora: creas un objeto no mágico con algo de metal, de 100 po como mucho', objetivos: 'yo', sinAccion: true, pendiente: 'pon el objeto en tu inventario y quita metal o monedas por su valor.' }) },
+];
+
 // ── El tótem espiritual ──────────────────────────────────────────────
 
 const totem = (nivel: number): Parche[] => {
@@ -116,6 +155,7 @@ const tumba = ({ p, ed, nivel, hj }: ContextoRasgo): Parche[] => {
 const UNA_LARGO = () => ({ max: 1, recarga: 'Descanso largo' });
 
 export const REGLAS_SUELTAS: Regla[] = [
+  ...REGLAS_COBRADAS,
   { nombre: /^magic item tinker$/, ed: '2024', usos: () => null, pon: retoques },
   {
     nombre: /^experimental elixir$/, pon: elixires,

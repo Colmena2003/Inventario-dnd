@@ -42,7 +42,7 @@ function enMapa(e: Estado, casillas: Record<string, number>, instancias: Partial
 }
 
 it('cada regla es de un rasgo que existe en su edición', () => {
-  const nombres = clases.flatMap((c) => [...(c.rasgos ?? []), ...(c.subclases ?? []).flatMap((s) => s.rasgos)].map((r) => ({ v: c.version, n: r.nombre.toLowerCase() })));
+  const nombres = clases.flatMap((c) => [...(c.rasgos ?? []), ...(c.subclases ?? []).flatMap((s) => s.rasgos)].map((r) => ({ v: c.version, n: r.nombre.toLowerCase().replace(/^channel divinity: /, '') })));
   for (const r of REGLAS_SUELTAS) expect(nombres.some((x) => r.nombre.test(x.n) && (!r.ed || r.ed === x.v)), String(r.nombre)).toBe(true);
 });
 
