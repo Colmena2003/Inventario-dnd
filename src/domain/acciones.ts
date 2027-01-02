@@ -51,7 +51,7 @@ import { aplicarMonedas, cambiarMonedasCampana, creaMonedas, type Bolsa, type Ca
 import { acabarAl, aplicarEfecto, editarEfecto, pasarTiempo, quitarEfecto, terminarConcentracion, type PlanUso } from './uso';
 import { colorAreaEfecto, resolverAreaEnTurno, type Plantilla } from './areasMesa';
 import { moverAreaPisando } from './pisadas';
-import { anotarEfecto, confirmarImpacto } from './efectosAtaque';
+import { anotarEfecto, ataqueTirado, confirmarImpacto } from './efectosAtaque';
 import { cambiarDatosCampana, type DatosCampana } from './campanas';
 import { cambiarCondicionesActor, curarActor, danarActor, descansarCondiciones, esActor, fijarPvTemporalesActor, instancia, pasarTiempoCondiciones } from './actor';
 import {
@@ -957,8 +957,8 @@ function reducir(e: Estado, a: Accion): Estado {
       const x = anotarEfecto(e, conGolpeEspera(e, a.entrada));
       if (x === e) return e;
       const r = { ...(a.entrada.tipo === 'tirada' && !a.entrada.respondeA ? gastarMunicion(x, a.entrada.ataque) : x), records: sumarTirada(e.records, a.tirada, { objeto: a.objeto, rasgo: a.rasgo }) };
-      // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar
-      return a.entrada.tipo === 'tirada' && !a.entrada.respondeA && (a.entrada.ataque || a.entrada.siguiente)
+      // Un ataque (el de un arma lleva `ataque`; el de un conjuro, su daño detrás) gasta lo que acaba al atacar; el que no hace daño (Ray of Enfeeblement) solo lleva lo que deja
+      return a.entrada.tipo === 'tirada' && (ataqueTirado(a.entrada) || (!a.entrada.respondeA && a.entrada.siguiente))
         ? trasFallar(golpeTirado(aplicarAlImpactar(trasAtacar(r, a.entrada.quien, a.entrada.objetivos), a.entrada.id, a.fecha), a.entrada.id), a.entrada.id)
         // El daño también dice que el ataque dio: lo que deja al impactar llega ya
         : a.entrada.tipo === 'tirada' ? trasDanoArma(aplicarAlImpactar(r, a.entrada.respondeA, a.fecha), a.entrada) : r;

@@ -74,6 +74,8 @@ export interface ReglaConjuro {
   supera?: Quizas<Deja>;
   /** Al impactar su ataque. */
   impacta?: Quizas<Deja>[];
+  /** Si su ataque falla no queda nada que mantener: se acaba la concentración. */
+  acabaSiFalla?: true;
   /** Al impactar, además tiene que salvar o le pasa esto. */
   impactaSalva?: { car: Caracteristica; deja: Deja };
   /** Espera al siguiente impacto con un arma de quien lo lanza (los castigos de 2014). El daño de más, en su efecto. */
@@ -666,7 +668,7 @@ const TABLA: Record<string, Entrada> = {
   "raulothim's psychic lance": { falla: { condiciones: ['Incapacitado'], dura: 'inicio-tuyo' }, queda: null },
   'ravenous void': { falla: preso('fue'), dificil: 'todos', queda: 'Arrastra al centro a quien falle' },
   'ray of enfeeblement': {
-    2014: { impacta: [{ repite: { car: 'con', cuando: 'fin' }, nota: 'Hace la mitad de daño con armas que usen Fuerza' }], queda: 'Aplica la mitad de su daño con armas de Fuerza' },
+    2014: { acabaSiFalla: true, impacta: [{ repite: { car: 'con', cuando: 'fin' }, nota: 'Hace la mitad de daño con armas que usen Fuerza' }], queda: 'Aplica la mitad de su daño con armas de Fuerza' },
     2024: {
       falla: restaDano('1d8', { mods: [desv('pruebas de Fuerza', 'prueba:fue', 'hab:atletismo'), desv('salvaciones de Fuerza', 'salv:fue'), desv('ataques con Fuerza', 'ataque:cac:fue')], repite: FIN }),
       supera: { mods: [DESV_ATAQUE], acabaAl: 'atacar', dura: 'inicio-tuyo' }, queda: null,
@@ -714,7 +716,7 @@ const TABLA: Record<string, Entrada> = {
   'power word fortify': { conjuro: { tipo: 'mejora', efecto: { nombre: 'Power Word Fortify', duracion: { tipo: 'indefinida' }, modificadores: [], pvTemporales: { fijo: 120, reparte: true } } }, queda: 'Van a partes iguales: si los queréis de otra forma, cambiadlos en su vida' },
   'ice knife': { tiradas: [ATAQUE, dano('1d10', 'perforante', { sinEscala: true })], explota: { pies: 5, car: 'des', exito: 'no le afecta', tiradas: [dano('2d6', 'frío')] }, queda: null },
   'incendiary cloud': { queda: 'Dentro no se ve. Al empezar tu turno se aleja 10 pies de ti: arrastra su área' },
-  thunderwave: { queda: null }, 'thorn whip': { queda: null }, 'witch bolt': { queda: null }, 'warding bond': { queda: null },
+  thunderwave: { queda: null }, 'thorn whip': { queda: null }, 'witch bolt': { 2014: { acabaSiFalla: true, queda: null }, 2024: { queda: null } }, 'warding bond': { queda: null },
   goodberry: solo('Goodberry', 86400, [nota('Diez bayas: cada una cura 1 PV y alimenta un día entero')]),
   // Ocupa 2 × 2 casillas: 10 pies desde su borde son 15 desde su centro
   'guardian of faith': {

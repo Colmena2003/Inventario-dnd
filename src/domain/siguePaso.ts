@@ -5,7 +5,7 @@
 
 import { aplicacionesDe, type Aplicacion } from './aplicar';
 import { criticoDe } from './dados';
-import { resolucionDe, tiradasDeEfecto } from './efectosAtaque';
+import { ataqueTirado, resolucionDe, tiradasDeEfecto } from './efectosAtaque';
 import { segundosAtaques, type SegundoAtaque } from './otroAtaque';
 import { faltanParaDano } from './salvacionesPendientes';
 import type { EfectoAtaque, EntradaRegistro, Estado } from './tipos';
@@ -51,8 +51,8 @@ export function pasosPendientes(e: Estado, mio: (x: EntradaRegistro) => boolean,
       if (x.lanzamiento.danoPendiente && !tirado && faltanParaDano(x.lanzamiento) === 0) r.push({ paso: 'conjuro', id: x.id, lanzamiento: x });
       continue;
     }
-    // Un ataque con arma o de conjuro (su daño va en `siguiente`); una prueba suelta no tiene pasos
-    if (x.tipo !== 'tirada' || x.respondeA || !(x.ataque || (x.siguiente && x.tirada.dados.some((d) => d.tipo === 'd20')))) continue;
+    // Un ataque con arma o de conjuro; una prueba suelta no tiene pasos
+    if (x.tipo !== 'tirada' || !ataqueTirado(x)) continue;
     const crit = criticoDe(x.tirada);
     const resol = resolucionDe(lista, x.id, crit);
     if (resol && !resol.impacta) {
@@ -67,7 +67,8 @@ export function pasosPendientes(e: Estado, mio: (x: EntradaRegistro) => boolean,
     if (dano) {
       if (!aplicacionesDe(e, dano.tirada.id).length) r.push({ paso: 'aplicar', id: x.id, ataque: x, dano });
       otro(x);
-    } else if (resol) r.push({ paso: 'dano', id: x.id, ataque: x, critico: crit === 'exito' || !!x.criticoSiImpacta });
+    } else if (resol && !x.ataque && !x.siguiente) continue; // No hace daño: ya ha dejado lo suyo
+    else if (resol) r.push({ paso: 'dano', id: x.id, ataque: x, critico: crit === 'exito' || !!x.criticoSiImpacta });
     else r.push({ paso: 'impacto', id: x.id, ataque: x });
   }
   return r;
