@@ -49,6 +49,7 @@ import { golpeADoble, romperDobles } from './dobles';
 import { ayudaDeCriatura, type AyudaCriatura } from './ayudaCriatura';
 import { estaMuerto } from './personajes';
 import { usarCaPropia } from './caPropia';
+import { aplicarDrenaje, danoDrenado, drenajeDe, drenajesDe, lemaDrenaje, type DrenajeHecho } from './drenaje';
 import { usarInvisible } from './invisibles';
 import { defensaMultiple } from './opcionesMapa';
 import { esquivaAlIrse } from './opcionesSubclase';
@@ -422,6 +423,7 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       ...(h.descripcion ? { descripcion: h.descripcion.slice(0, 600) } : {}),
     },
   };
+  const drena = drenajeDe(h);
   /** A quién le ha valido la Evasión (para decirlo una vez en su fila). */
   const evasionAnotada = new Set<string>();
   const golpes: GolpeObjetivo[] = [];
@@ -647,6 +649,9 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
     // 5. La salvación, si le afecta («a creature other than an elf or undead»)
     const libra = s && (!s.soloSiImpacta || impacta) ? noLeAfecta(e, id, s.aQuien) : null;
     if (libra) { res(id).cambios.push(`${nombre}: no le afecta, ${libra}`); s = undefined; }
+    // El mordisco que drena: con la salvación resuelta aquí, al aplicar; con la suya pendiente, en su rama
+    const marcarDrenaje = () => { if (!drena) return; const { siFalla: _s, ...x } = drena; det.drena = { ...x, nombre }; res(id).cambios.push(lemaDrenaje(x)); };
+    if (drena && (s ? s.soloSiImpacta && !drena.siFalla && impacta : impacta)) marcarDrenaje();
     if (s && (!s.soloSiImpacta || impacta) && pedirSalv) {
       // Cada uno tira la suya con su botón (salvacionesPendientes.ts): el daño se tira ya y cada rama queda calculada
       const partes = s.danos?.length ? s.danos : !d.ataque && d.danos.length ? d.danos : [];
@@ -659,14 +664,21 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
       const danoSi = (supera: boolean) => baseSi(supera).reduce((n, p) => n + ajustarDano(objetivo, p.base, p.tipo, true).dano, 0);
       const deja = estadosDeLeidas(id, (s.falla ?? []).filter((x) => !x.porCinco), s), cinco = estadosDeLeidas(id, (s.falla ?? []).filter((x) => x.porCinco), s, false, deja.estados), igual = estadosDeLeidas(id, s.supera ?? [], s);
       const cae = caeACero(s, objetivo);
+      const drenaSi = (supera: boolean): { drena?: DrenajeHecho } => {
+        if (!drena || det.drena || (drena.siFalla && supera)) return {};
+        const { siFalla: _s, ...x } = drena;
+        const n = danoDrenado(x, drena.siFalla ? det.impacto : baseSi(supera).map((y) => ({ tipo: y.tipo, n: ajustarDano(objetivo, y.base, y.tipo, true).dano })));
+        return n > 0 ? { drena: { ...x, n, de: i.id, nombre } } : {};
+      };
+      const leDrena = (x: { drena?: DrenajeHecho }) => (x.drena ? [lemaDrenaje(x.drena)] : []);
       res(id).pendiente = {
         tipo: 'salvacion', car: s.car, cd: s.cd,
         falla: {
           ...(cae ? { dano: objetivo.pvActual + colchon(objetivo) } : tiradasS.length ? { dano: danoSi(false), partes: baseSi(false) } : {}), ...consecuencias([...deja.estados, ...dormido(id)], i.id),
-          ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
-          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...(s.alFallar ? [s.alFallar] : [])],
+          ...drenaSi(false), ...(cinco.estados.length ? { porCinco: { ...consecuencias(cinco.estados, i.id), cambios: cinco.cambios } } : {}),
+          cambios: [...(evade ? ['Evasión'] : []), ...(cae ? ['Cae a 0 PV'] : []), ...deja.cambios, ...leDrena(drenaSi(false)), ...(s.alFallar && !drena?.siFalla ? [s.alFallar] : [])],
         },
-        supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...consecuencias([...igual.estados, ...dormido(id)], i.id), ...(evade || igual.cambios.length ? { cambios: [...(evade ? ['Evasión'] : []), ...igual.cambios] } : {}) },
+        supera: { ...(tiradasS.length ? { dano: danoSi(true), partes: baseSi(true) } : {}), ...consecuencias([...igual.estados, ...dormido(id)], i.id), ...drenaSi(true), ...(evade || igual.cambios.length || drenaSi(true).drena ? { cambios: [...(evade ? ['Evasión'] : []), ...igual.cambios, ...leDrena(drenaSi(true))] } : {}) },
       };
     } else if (s && (!s.soloSiImpacta || impacta)) {
       const st = tirarSalvacion(e, id, s.car, s.cd, `Salvación de ${ABREV_CAR[s.car]} · ${nombre} (CD ${s.cd})`, generar, undefined,
@@ -700,7 +712,8 @@ export function prepararAtaqueCriatura(e: Estado, el: EleccionAtaqueCriatura, ge
         const deja = estadosDeLeidas(id, st.supera ? s.supera ?? [] : (s.falla ?? []).filter((x) => !x.porCinco || porCinco), s, deImpacto);
         plan.estados.push(...deja.estados, ...dormido(id));
         res(id).cambios.push(...deja.cambios);
-        if (!st.supera && s.alFallar) res(id).cambios.push(s.alFallar);
+        if (!st.supera && s.alFallar && !drena?.siFalla) res(id).cambios.push(s.alFallar);
+        if (!det.drena && !(drena?.siFalla && st.supera)) marcarDrenaje();
       }
     }
   }
@@ -828,10 +841,13 @@ export function aplicarAtaqueCriatura(e: Estado, plan: PlanAtaqueCriatura, entra
     const sin = alMorir ? conInstancia(e, i.id, (x) => { const { explota: _x, ...resto } = x; return resto; }) : e;
     return anotar(aplicarResultado(sin, i.id, plan.danos, plan.curas, plan.estados, entrada.fecha), entrada);
   }
-  const r = aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha);
+  const r = drenar(aplicarResultado(sinDobles(alAtacar(gastarCoste(e, i, h), i.id, entrada), plan), plan.instanciaId, plan.danos, plan.curas, plan.estados, entrada.fecha), plan.instanciaId, plan.detalle);
   const conTemp = (plan.temporales ?? []).reduce((x, { actorId, n }) => ((actorDe(x, actorId)?.pvTemporales ?? n) < n ? fijarPvTemporalesActor(x, actorId, n) : x), r);
   return anotar(usarCaPropia(usarInvisible(conTemp, i.id, h), i.id, h, plan.tarjeta.objetivos[0]?.personajeId), entrada);
 }
+
+/** Lo que drena cada golpe, con el daño que ha llegado. */
+const drenar = (e: Estado, de: string, detalle: readonly DetalleGolpe[]) => drenajesDe(de, detalle).reduce((r, x) => (actorDe(r, x.actorId) ? aplicarDrenaje(r, x.actorId, x.d) : r), e);
 
 /** Baja la vida, cura y pone los estados (el daño ya lleva contadas sus defensas: se aplica tal cual). */
 function aplicarResultado(e: Estado, instanciaId: string, danos: readonly { actorId: string; n: number; critico?: true; tipos?: string[] }[], curas: readonly { actorId: string; n: number }[], estados: readonly EstadoGolpe[], desde: number): Estado {
@@ -899,7 +915,7 @@ export function resolverAtaqueCriatura(e: Estado, entradaId: string): Estado {
     ...previos.filter((g) => !nuevos.some((n) => n.personajeId === g.personajeId)),
     ...nuevos.map((n) => { const p = previos.find((g) => g.personajeId === n.personajeId); return p ? { ...n, n: n.n + p.n } : n; }),
   ];
-  const r = aplicarResultado(e, w.atacanteId, danosDe(w.atacanteId, w.detalle), w.curas, estadosDe(w.estados, w.detalle), x.fecha);
+  const r = drenar(aplicarResultado(e, w.atacanteId, danosDe(w.atacanteId, w.detalle), w.curas, estadosDe(w.estados, w.detalle), x.fecha), w.atacanteId, w.detalle);
   const { espera: _w, golpes: _g, ...resto0 } = x.lanzamiento;
   // La salvación que solo pide el impacto ya no toca si una reacción lo ha hecho fallar
   const libre = (id: string) => !!resto0.salvacion?.soloSiImpacta && w.detalle.some((d) => d.actorId === id && d.ataque && !d.impacta);
