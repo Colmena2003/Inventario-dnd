@@ -58,6 +58,10 @@ Cada entrada: fecha, tarea, qué se hizo y dónde, qué falta, rama o PR, y si h
 
 ## Diario
 
+- **2027-01-03 · Ronda 131 del repaso general: la tableta en vertical.** El modo compacto agrandaba el diseño sin tope hasta que el alto
+  fuera 720: a 820 × 1180 salía a 1,64, un móvil ampliado. `ESCALA_MAX_COMPACTO` (1,15, `ui/lienzo.ts`) lo limita y el sitio de sobra
+  va al mapa. Móvil y tableta apaisada, igual que antes, salvo las grandes (1366 × 1024 táctil, de 1,42 a 1,15). De paso, medidas las
+  ventanas de usar un rasgo con más opciones en escritorio, tableta y móvil: nada cortado. Sin probar en una tableta de verdad.
 - **2027-01-01 · Ronda 100 del repaso general: a la vez y con cortes.** Máster y dos jugadores mandando acciones al azar a la vez, con
   respuestas perdidas, contra el servidor local: sin repetidos, dinero negativo ni pantallas distintas. Con un corte, el tablero no
   decía nada: ahora `useAvisoConexion` (`ui/avisos.ts`) avisa a los 4 s y al volver, y `SinConexion` (`Mesa.tsx`) sale en la tira solo
