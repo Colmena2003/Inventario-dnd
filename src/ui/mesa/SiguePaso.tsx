@@ -3,6 +3,7 @@
 // que los botones de su tarjeta allí (Chat.tsx), así que da igual dónde se pulse. La × solo lo quita de aquí.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { porRecoger } from '../../domain/municion';
 import { actorDe, plantillaDe } from '../../domain/actor';
 import { avisoReaccion, type Aplicacion } from '../../domain/aplicar';
 import { danoConResta, tiradaDano } from '../../domain/ataques';
@@ -269,6 +270,20 @@ export function TarjetaDivision({ x, onQuitar }: { x: DivisionPendiente; onQuita
     <Tarjeta titulo={`${nombres(estado, [x.instanciaId])} se puede partir en dos`} que="Cada una, con la mitad de sus PV y un tamaño menos · gasta su reacción" onQuitar={quitar}>
       <button type="button" className="btn sec peq" title={x.habilidad.descripcion} onClick={() => reaccionCriatura(x.instanciaId, x.habilidad.id)}>{x.habilidad.nombre}</button>
       <button type="button" className="btn sec peq" onClick={quitar}>Nada</button>
+    </Tarjeta>
+  );
+}
+
+/** Al acabar el combate: la mitad de las flechas que ha disparado se pueden recoger. */
+export function TarjetaMunicion({ personajeId }: { personajeId: string }) {
+  const { estado, recogerMunicion } = useCofre();
+  const avisar = useAvisar();
+  const l = porRecoger(estado, personajeId), texto = l.map((x) => `${x.n} de ${x.de} ${x.objeto.nombre}`).join(', ');
+  const hacer = (dejar?: true) => { const m = recogerMunicion(personajeId, dejar); if (m || !dejar) avisar(m ?? `Recuperas ${l.map((x) => `${x.n} ${x.objeto.nombre}`).join(', ')}`, !!m); };
+  return (
+    <Tarjeta titulo="Recoger la munición" que={`${texto} · tardas 1 minuto en buscarla`} onQuitar={() => hacer(true)}>
+      <button type="button" className="btn-oro" onClick={() => hacer()}>Recoger</button>
+      <button type="button" className="btn sec peq" onClick={() => hacer(true)}>Dejarla</button>
     </Tarjeta>
   );
 }

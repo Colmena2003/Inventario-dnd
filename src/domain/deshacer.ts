@@ -50,7 +50,7 @@ export const DESHACER_MAX = 50;
  */
 export const DESHACIBLES: ReadonlySet<TipoAccion> = new Set<TipoAccion>([
   // Inventario
-  'mover-objeto', 'sintonizar', 'cargar-municion', 'crear-objeto', 'editar-objeto', 'infundir', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
+  'mover-objeto', 'sintonizar', 'cargar-municion', 'recoger-municion', 'crear-objeto', 'editar-objeto', 'infundir', 'eliminar-objeto', 'vaciar-bolsa', 'bolsa-privada', 'ocultar-ficha',
   'visibilidad-objeto', 'identificar-objeto',
   'cantidad', 'ordenar', 'usar-objeto', 'comer', 'saciedad', 'recuperar-ficha', 'olvidar-ficha', 'imagen-ficha', 'monedas', 'soltar-monedas', 'coger-monedas',
   // Ficha
@@ -377,7 +377,7 @@ const VERBOS: Partial<Record<TipoAccion, string>> = {
   'guardar-preparado': 'Cambios en el encuentro', 'borrar-preparado': 'Borrar el encuentro',
   'poner-pieza': 'Poner en el mapa', 'editar-pieza': 'Cambios en', 'quitar-pieza': 'Quitar del mapa',
   'crear-momento': 'Crear el momento', 'editar-momento': 'Cambios en el momento', 'cambiar-momento': 'Cambiar el mapa a', 'borrar-momento': 'Borrar el momento',
-  'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'cargar-municion': 'Cargar', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
+  'poner-cosa': 'Colocar en el mapa', 'dejar-en-suelo': 'Dejar en el suelo', 'mover-objeto': 'Mover', sintonizar: 'Sintonizar', 'cargar-municion': 'Cargar', 'recoger-municion': 'Recoger la munición de', 'crear-objeto': 'Crear', 'editar-objeto': 'Editar', 'eliminar-objeto': 'Eliminar',
   'vaciar-bolsa': 'Vaciar', 'bolsa-privada': 'Privacidad de', 'ocultar-ficha': 'Ocultar o mostrar', cantidad: 'Cantidad de',
   ordenar: 'Ordenar el inventario', 'usar-objeto': 'Usar', comer: 'Comer', saciedad: 'Cambiar el hambre', 'recuperar-ficha': 'Recuperar',
   'olvidar-ficha': 'Olvidar', 'imagen-ficha': 'Imagen de', monedas: 'Mover monedas', 'soltar-monedas': 'Dejar monedas en el suelo', 'coger-monedas': 'Coger monedas del suelo', 'cambiar-ficha': 'Cambios en la ficha de',

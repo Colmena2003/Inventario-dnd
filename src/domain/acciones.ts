@@ -11,7 +11,7 @@
 import { secuelas, soloLoSuyo } from './ajenas';
 import type { PagoDote } from './pagosDote';
 import { crearDePlano, infundir, infusionesAlDia, motivoCrear, motivoInfundir, quitarInfusion } from './infusiones';
-import { cargarMunicion, gastarMunicion, motivoCargar } from './municion';
+import { cargarMunicion, gastarMunicion, motivoCargar, recogerMunicion } from './municion';
 import { trasDanoConjuro } from './trasDanoConjuro';
 import { gastoForma, nivelDruida, puedeCurarseEnForma, recargaForma, sincronizarFormas, transformar, usosForma, volverDeForma, type Incapacita } from './formaSalvaje';
 import { sincronizarCirculos } from './circulosDruida';
@@ -118,6 +118,8 @@ export type CuerpoAccion =
   | { tipo: 'mover-objeto'; objetoId: string; destino: Destino; cantidad?: number; desde?: Propietario }
   // Cargar unas flechas, virotes o balas: suman lo suyo y cada disparo gasta una (municion.ts)
   | { tipo: 'cargar-municion'; objetoId: string; si: boolean }
+  /** Tras el combate, la mitad de lo disparado vuelve con él (o lo deja). */
+  | { tipo: 'recoger-municion'; personajeId: string; dejar?: true }
   | { tipo: 'sintonizar'; objetoId: string; sustituir?: string }
   /** La luz de la mano desde el token (luzMano.ts): ponerla en la mano libre (encendida), encenderla, apagarla o guardarla. */
   | { tipo: 'luz-mano'; personajeId: string; objetoId: string; modo: ModoLuz; entrada?: EntradaRegistro; sinGasto?: true }
@@ -405,6 +407,7 @@ export function motivoAccion(e: Estado, a: CuerpoAccion & { quien: Quien }): str
     }
     case 'sintonizar': case 'cargar-municion': case 'cantidad': case 'eliminar-objeto':
       return obj(a.objetoId);
+    case 'recoger-municion': return pj(a.personajeId);
     case 'infundir': {
       const m = pj(a.personajeId) ?? obj(a.objetoId);
       const p = e.personajes.find((x) => x.id === a.personajeId);
@@ -663,6 +666,7 @@ function reducir(e: Estado, a: Accion): Estado {
       if (motivo) throw new ErrorAccion(motivo);
       return cargarMunicion(e, a.objetoId, a.si);
     }
+    case 'recoger-municion': return recogerMunicion(e, a.personajeId, a.dejar);
     case 'sintonizar': return resultado(alternarSintonia(e, a.objetoId, a.sustituir));
     case 'infundir': {
       const p = personaje(e, a.personajeId), h = p?.habilidades?.find((x) => x.id === a.habilidadId);

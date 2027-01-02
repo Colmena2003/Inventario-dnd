@@ -858,6 +858,8 @@ export interface Personaje {
   edicion?: Edicion;
   /** Ids de la munición que tiene cargada, una de cada clase (municion.ts). */
   municion?: string[];
+  /** La munición corriente que ha disparado en este combate, para recoger la mitad al acabar (municion.ts). */
+  disparada?: { objeto: Objeto; n: number }[];
   /** Edición del catálogo de conjuros que usa, aparte de la de las reglas; si falta, la de `edicion`. */
   edicionConjuros?: Edicion;
   /** Se creó con las reglas opcionales de Tasha (origen personalizado), que son aparte de la edición. */
